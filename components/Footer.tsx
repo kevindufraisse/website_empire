@@ -4,11 +4,9 @@ import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
 import { Mail } from 'lucide-react'
-import { GiftFooterLink } from '@/components/GiftCountdownContext'
 import OnboardingLink from '@/components/OnboardingLink'
 import { partnerPayHref } from '@/lib/partner-festival-pricing'
 import JoinPartnersLabel from '@/components/JoinPartnersLabel'
-import { postitJoinUrl } from '@/lib/postit'
 import { openCookiePreferences } from '@/lib/marketingConsent'
 import { trackAmplitude } from '@/lib/amplitude'
 import { CTA_PRIMARY, CTA_SECONDARY, TrialReassurance } from '@/components/ui/cta'
@@ -65,7 +63,7 @@ export default function Footer() {
   return (
     <footer className="relative w-full border-t border-white/10 bg-black pb-[env(safe-area-inset-bottom)]">
       <div className="container py-8 md:py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
           {/* Brand */}
           <div className="flex flex-col items-center md:items-start">
             <span className="text-lg font-bold text-white mb-2">Empire Internet</span>
@@ -87,11 +85,14 @@ export default function Footer() {
               <a href="/" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 Empire Internet
               </a>
+              <a href="/legende" className="text-sm text-neutral-400 hover:text-empire transition-colors">
+                {lang === 'fr' ? 'Travailler en 1-to-1' : 'Work 1-to-1'}
+              </a>
+              <a href="/join-us" className="text-sm text-neutral-400 hover:text-empire transition-colors">
+                {lang === 'fr' ? 'Réserver une démo' : 'Book a demo'}
+              </a>
               <a href="/academy" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 {lang === 'fr' ? 'Programme partenaire' : 'Partner program'}
-              </a>
-              <a href="/demo" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                {lang === 'fr' ? 'Demander une démo' : 'Book a demo'}
               </a>
               <a href="/mission" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 {lang === 'fr' ? 'Ma mission' : 'My mission'}
@@ -100,29 +101,6 @@ export default function Footer() {
                 {lang === 'fr' ? 'Comparatifs' : 'Comparisons'}
               </a>
             </div>
-          </div>
-
-          {/* Ressources gratuites - self-serve funnel, off-topic for Légende */}
-          <div className="flex flex-col items-center md:items-start">
-            {!autopilot && (
-              <>
-                <p className="text-sm font-bold text-white mb-3">{lang === 'fr' ? 'Ressources gratuites' : 'Free resources'}</p>
-                <div className="flex flex-col gap-2 items-center md:items-start">
-                  {!isVslPage && (
-                    <a href="/vsl" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                      {lang === 'fr' ? 'Workshop gratuit : la formule du million de vues (30 min)' : 'Free workshop: the million-views formula (30 min)'}
-                    </a>
-                  )}
-                  <a href="/quiz" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                    {lang === 'fr' ? 'Quiz : quel créateur es-tu ?' : 'Quiz: what creator are you?'}
-                  </a>
-                  <a href={postitJoinUrl('footer')} className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                    {lang === 'fr' ? 'Live gratuit : Post it like it’s hot (lundi 14h)' : 'Free live: Post it like it’s hot (Mon 2 pm)'}
-                  </a>
-                  <GiftFooterLink />
-                </div>
-              </>
-            )}
           </div>
 
           {/* CTA */}

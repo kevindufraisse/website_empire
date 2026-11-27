@@ -2,7 +2,7 @@
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import s from './LeadMagnetJourney.module.css'
 import './PersistentJourneyViewport.css'
 
@@ -10,8 +10,8 @@ export const LEAD_RESULT_POSTER = '/demo/leadmagnet-result-synced-20261105.jpg'
 // The French preview is retimed against the original script's visual landmarks.
 // Both silent previews share a fifteen-second comparison timeline.
 const CLIPS = [
-  { key: 'source', title: 'Le Reel original', detail: 'Script original · anglais', video: '/demo/leadmagnet-source-opening-20261105.mp4', poster: '/demo/leadmagnet-source-synced-20261105.jpg' },
-  { key: 'result', title: 'Le clone de Kevin', detail: 'Même script traduit · français', video: '/demo/leadmagnet-result-synced-20261105.mp4', poster: LEAD_RESULT_POSTER },
+  { key: 'source', title: 'Le Reel viral', detail: 'Montage & structure repérés', video: '/demo/leadmagnet-source-opening-20261105.mp4', poster: '/demo/leadmagnet-source-synced-20261105.jpg' },
+  { key: 'result', title: 'Le clone de Kevin', detail: 'Même montage · adapté en français', video: '/demo/leadmagnet-result-synced-20261105.mp4', poster: LEAD_RESULT_POSTER },
 ] as const
 
 export default function LeadMagnetComparison({ staticMode = false }: { staticMode?: boolean }) {
@@ -148,41 +148,6 @@ export default function LeadMagnetComparison({ staticMode = false }: { staticMod
       restartPair.current = () => {}
     }
   }, [still])
-  function togglePlayback() {
-    controlsUsed.current = true
-    const videos = Array.from(root.current?.querySelectorAll('video') ?? [])
-    if (paused || autoplayBlocked) {
-      pausedRef.current = false
-      setPaused(false)
-      setAutoplayBlocked(false)
-      // Keep play() in the tap event. Mobile Safari can reject a retry made
-      // later by an effect because it no longer has user activation.
-      Promise.all(videos.map(video => {
-        video.muted = true
-        return video.play()
-      })).catch(() => {
-        // A play request issued while WebKit is finishing a seek can reject
-        // even though playback resumes a moment later. Only show the fallback
-        // when both decoders remain genuinely stopped.
-        setTimeout(() => {
-          const blocked = videos.every(video => video.paused && !video.seeking)
-          if (blocked) setAutoplayBlocked(true)
-        }, 350)
-      })
-    } else {
-      pausedRef.current = true
-      videos.forEach(video => video.pause())
-      setPaused(true)
-    }
-  }
-  function restart() {
-    controlsUsed.current = true
-    pausedRef.current = false
-    setAutoplayBlocked(false)
-    restartPair.current()
-    setPaused(false)
-  }
-  const waitingForTap = paused || autoplayBlocked
   return <div ref={root} className={s.comparison} data-lead-comparison>
     <div className={s.pair}>
       {CLIPS.map(clip => <figure key={clip.key} className={s.clip} data-lead-clip={clip.key}>
@@ -195,11 +160,6 @@ export default function LeadMagnetComparison({ staticMode = false }: { staticMod
       </figure>)}
       <span className={s.pairArrow} aria-hidden="true"><ArrowRight size={22}/></span>
     </div>
-    <div className={s.comparisonFooter}>
-      <p>Même script. Traduit en français, recréé avec Kevin.</p>
-      {!still && <div className={s.playback}><button type="button" onClick={togglePlayback} aria-label={waitingForTap ? 'Lire les deux vidéos' : 'Mettre les deux vidéos en pause'}>{waitingForTap ? <Play size={15}/> : <Pause size={15}/>}<span>{waitingForTap ? 'Lire' : 'Pause'}</span></button><button type="button" onClick={restart} aria-label="Revoir les deux vidéos depuis le début"><RotateCcw size={15}/><span>Revoir</span></button></div>}
-      <a href="https://www.instagram.com/reel/De1ncaACJuN/" target="_blank" rel="noreferrer">Voir le Reel de Kevin <ArrowRight size={13}/></a>
-    </div>
-    {failed && <p className={s.mediaError} role="status">La vidéo ne se charge pas. Les aperçus restent affichés ; le Reel de Kevin est accessible avec le lien ci-dessus.</p>}
+    {failed && <p className={s.mediaError} role="status">La vidéo ne se charge pas. Les aperçus restent affichés.</p>}
   </div>
 }

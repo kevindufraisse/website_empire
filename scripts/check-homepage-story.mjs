@@ -5,8 +5,6 @@ import { chromium, webkit } from 'playwright'
 
 const base = 'http://127.0.0.1:3100'
 const out = 'artifacts/homepage'
-const doneKey = 'empire-masterclass-requested-v16'
-const testEmail = 'homepage-smoke@example.invalid'
 await mkdir(out, { recursive: true })
 const server = spawn('npm', ['run', 'dev', '--', '--hostname', '127.0.0.1', '--port', '3100'], {
   stdio: ['ignore', 'pipe', 'pipe'], detached: true,
@@ -28,21 +26,24 @@ async function ready() {
   }
   throw new Error('Local homepage did not start')
 }
-async function at(page,t){
- const root=t>=.28&&t<=.698?'[data-unified-formats]':null
- if(root){
-  let raw
-  if(t>=.628)raw=.72+Math.min(.999,(t-.628)/.07)*.16
-  else if(t>=.595)raw=.88+(t-.595)/.033*.12
-  else{
-   const a=[.305,.35,.415,.475,.535,.590],b=[0,.08,.16,.24,.32,.40]
-   let i=a.findIndex((v,j)=>j<a.length-1&&t>=v&&t<a[j+1]);if(i<0)i=t<a[0]?0:4
-   raw=b[i]+(t-a[i])/(a[i+1]-a[i])*(b[i+1]-b[i])
+async function at(page, t) {
+  const root = t >= .28 && t <= .698 ? '[data-unified-formats]' : null
+  if (root) {
+    let raw
+    if (t >= .628) raw = .72 + Math.min(.999, (t - .628) / .07) * .16
+    else if (t >= .595) raw = .88 + (t - .595) / .033 * .12
+    else {
+      const a = [.305, .35, .415, .475, .535, .590], b = [0, .08, .16, .24, .32, .40]
+      let i = a.findIndex((v, j) => j < a.length - 1 && t >= v && t < a[j + 1]); if (i < 0) i = t < a[0] ? 0 : 4
+      raw = b[i] + (t - a[i]) / (a[i + 1] - a[i]) * (b[i + 1] - b[i])
+    }
+    await page.locator(root).evaluate((el, p) => scrollTo({ top: el.getBoundingClientRect().top + scrollY + Math.max(0, Math.min(1, p)) * (el.getBoundingClientRect().height - innerHeight), behavior: 'instant' }), raw)
+  } else if (t < .28) {
+    await page.locator('#formula-ideas').evaluate(el => el.scrollIntoView({ behavior: 'instant', block: 'start' }))
+  } else {
+    await page.locator('[data-story="distribution"]').evaluate((el, t) => scrollTo({ top: el.getBoundingClientRect().top + scrollY + (t - .768) / .432 * (el.getBoundingClientRect().height - innerHeight), behavior: 'instant' }), t)
   }
-  await page.locator(root).evaluate((el,p)=>scrollTo({top:el.getBoundingClientRect().top+scrollY+Math.max(0,Math.min(1,p))*(el.getBoundingClientRect().height-innerHeight),behavior:'instant'}),raw)
- }else if(t<.28||t<.768){await page.locator(t<.28?'#formula-ideas':'#formula-secret').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}))}
- else{await page.locator('[data-story="distribution"]').evaluate((el,t)=>scrollTo({top:el.getBoundingClientRect().top+scrollY+(t-.768)/.432*(el.getBoundingClientRect().height-innerHeight),behavior:'instant'}),t)}
- await page.waitForTimeout(600)
+  await page.waitForTimeout(600)
 }
 async function inside(page, locator, label) {
   await locator.waitFor({ state: 'visible' })
@@ -56,7 +57,6 @@ async function inside(page, locator, label) {
 async function screenshot(page, name) { await page.screenshot({ path: `${out}/${name}.png`, fullPage: false }) }
 async function contextFor(browser, viewport, reducedMotion = 'no-preference') {
   const context = await browser.newContext({ viewport, locale: 'fr-FR', reducedMotion })
-  // Start without any bypass/session flags. Block all third-party traffic.
   await context.route('**/*', route => {
     const url = route.request().url()
     if (url.startsWith(base) || url.startsWith('data:') || url.startsWith('blob:')) return route.continue()
@@ -67,42 +67,9 @@ async function contextFor(browser, viewport, reducedMotion = 'no-preference') {
 async function open(page) {
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 120000 })
   await page.locator('[data-story="formula"]').waitFor()
-  // DOMContentLoaded includes server-rendered controls. Wait for the shared
-  // completion hook to hydrate before filling a controlled React input.
-  await page.locator('#formula-secret[data-requested="false"]').waitFor({ state: 'attached' })
+  await page.locator('[data-story="distribution"]').waitFor({ state: 'attached' })
   const reject = page.getByRole('button', { name: /Tout refuser|Continuer sans accepter/i }).first()
   if (await reject.isVisible().catch(() => false)) await reject.click()
-}
-async function testInitialReceipt(browser, viewport, name) {
-  const context = await contextFor(browser, viewport)
-  const page = await context.newPage()
-  let requests = 0
-  await page.route('**/api/home-masterclass', route => {
-    requests++
-    assert.equal(route.request().postDataJSON().email, testEmail)
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) })
-  })
-  try {
-    await open(page)
-    const form = page.locator('#home-masterclass')
-    await form.locator('input[type="email"]').fill(testEmail)
-    assert.equal(await form.locator('input[type="email"]').inputValue(), testEmail)
-    await form.getByRole('button', { name: 'Recevoir la masterclass gratuite' }).click()
-    await form.getByRole('status').waitFor()
-    assert.equal(requests, 1)
-    await page.waitForTimeout(250)
-    const y = await page.evaluate(() => scrollY)
-    await page.waitForTimeout(3000)
-    assert(Math.abs(await page.evaluate(() => scrollY) - y) < 3, `${name}: initial success caused a timed scroll`)
-    assert(await form.getByRole('status').isVisible(), `${name}: receipt disappeared`)
-    assert.equal(await page.locator('[data-discovery-gate="true"], [data-locked="true"]').count(), 0)
-    await screenshot(page, `${name}-initial-receipt`)
-  } catch (error) {
-    await screenshot(page, `${name}-initial-failure`).catch(() => {})
-    await writeFile(`${out}/${name}-initial-failure.html`, await page.content()).catch(() => {})
-    await writeFile(`${out}/${name}-initial-diagnostics.json`, JSON.stringify({ requests, error: String(error), form: await page.locator('#home-masterclass').innerText() }, null, 2)).catch(() => {})
-    throw error
-  } finally { await context.close() }
 }
 try {
   await ready()
@@ -122,26 +89,19 @@ try {
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
-    let requests = 0
-    await page.route('**/api/home-masterclass', async route => {
-      requests++
-      const body = route.request().postDataJSON()
-      assert.equal(body.email, testEmail)
-      await route.fulfill({ status: requests === 1 ? 503 : 200, contentType: 'application/json', body: JSON.stringify({ success: requests !== 1 }) })
-    })
     try {
       await open(page)
-      assert.deepEqual(await page.locator('[data-home-section]').evaluateAll(nodes => nodes.map(n => n.dataset.homeSection)), ['demo', 'community', 'tracking', 'testimonials', 'results', 'trial', 'cost', 'apply'])
+      assert.deepEqual(
+        await page.locator('[data-home-section]').evaluateAll(nodes => nodes.map(n => n.dataset.homeSection)),
+        ['demo', 'community', 'tracking', 'results', 'trial', 'cost', 'apply']
+      )
       assert.equal(await page.locator('[data-story="formula"] nav').count(), 0)
-      assert.equal(await page.locator('[data-discovery-gate="true"], [data-locked="true"]').count(), 0)
-      const secret = page.locator('#formula-secret')
-      assert.equal(await secret.evaluate(el => !!el.closest('[data-viewport-stage]')), false, 'Form must not live inside a pinned scene')
-      assert.equal(await secret.evaluate(el => getComputedStyle(el).position), 'relative')
+      assert.equal(await page.locator('[data-discovery-gate="true"], [data-locked="true"], #home-masterclass, #formula-secret').count(), 0)
       await at(page, .18)
-      assert.equal((await page.locator('#formula-ideas h2').innerText()).replace(/\s+/g, ' ').trim(), 'Une idée en tête ? Dicte-la en vocal.')
+      assert.equal((await page.locator('#formula-ideas h2').innerText()).replace(/\s+/g, ' ').trim(), 'Une idée en tête ? Documentez-la en vocal.')
       await screenshot(page, `${name}-chat`)
       let firstPreview
-      for (const [t, kind] of [[.32, 0], [.385, 1], [.445, 2], [.505, 3], [.565, 4], [.614, 5]]) {
+      for (const [t, kind] of [[.32, 0], [.38, 1], [.44, 2], [.50, 3], [.56, 4], [.75, 5]]) {
         await at(page, t)
         const scene = page.locator(`[data-scene="formats"][data-format="${kind}"][aria-hidden="false"]`)
         await scene.waitFor({ state: 'visible' })
@@ -153,65 +113,13 @@ try {
         assert(preview.width > 50)
         if (kind === 0 || kind === 5) await screenshot(page, `${name}-${kind === 0 ? 'short' : 'long'}`)
       }
-      await at(page, .681)
+      await at(page, .64)
       await page.locator('[data-journey-pane="instagram"]').waitFor({ state: 'visible' })
       await screenshot(page, `${name}-lead-magnet`)
-      await at(page, .698)
+      await at(page, .67)
       assert(Number(await page.locator('[data-journey-pane="instagram"]').evaluate(el => getComputedStyle(el).opacity)) > .95, 'Final result must not fade into an empty frame')
-      await at(page, .735)
-      const input = secret.locator('input[type="email"]')
-      await input.waitFor({ state: 'visible' })
-      await screenshot(page, `${name}-secret-new`)
-      await input.fill(testEmail)
-      const originalInput = await input.elementHandle()
-      // Deliberately overshoot the animated sections and return: same input node and draft.
-      await at(page, 1.15)
-      await at(page, .18)
-      await at(page, .735)
-      assert(await originalInput.evaluate(el => el.isConnected), `${name}: scroll remounted the form`)
-      assert.equal(await input.inputValue(), testEmail)
-      if (viewport.width < 761) {
-        // A viewport-height change approximates opening/closing a mobile keyboard.
-        await input.focus()
-        await page.setViewportSize({ width: viewport.width, height: 480 })
-        await page.waitForTimeout(250)
-        assert.equal(await input.inputValue(), testEmail)
-        await page.setViewportSize(viewport)
-        await at(page, .735)
-        assert(await originalInput.evaluate(el => el.isConnected), `${name}: resize remounted the form`)
-        assert.equal(await input.inputValue(), testEmail)
-      }
-      assert.equal(requests, 0)
-      const submit = secret.getByRole('button', { name: 'Recevoir la masterclass gratuite' })
-      await submit.scrollIntoViewIfNeeded()
-      await submit.click()
-      await secret.getByRole('alert').waitFor({ state: 'visible' })
-      assert.equal(await input.inputValue(), testEmail)
-      assert.equal(await page.evaluate(key => localStorage.getItem(key), doneKey), null)
-      const heightBefore = await secret.evaluate(el => el.offsetHeight)
-      await submit.click()
-      await secret.getByRole('button', { name: 'Tester gratuitement' }).waitFor({ state: 'visible' })
-      assert.equal(requests, 2)
-      assert.equal(await page.evaluate(key => localStorage.getItem(key), doneKey), '1')
-      assert(await secret.evaluate(el => el.offsetHeight) >= heightBefore - 2, `${name}: success collapsed its section`)
-      await page.waitForTimeout(250)
-      const y = await page.evaluate(() => scrollY)
-      await page.waitForTimeout(3000)
-      assert(Math.abs(await page.evaluate(() => scrollY) - y) < 3, `${name}: success imposed a timed scroll`)
-      await secret.getByRole('status').waitFor({ state: 'visible' })
-      await at(page, .735)
-      await screenshot(page, `${name}-secret-returning`)
-      await page.evaluate(key => sessionStorage.removeItem(key), doneKey)
-      await page.reload({ waitUntil: 'domcontentloaded' })
-      await page.locator('[data-story="formula"]').waitFor()
-      await at(page, .735)
-      await secret.getByRole('button', { name: 'Tester gratuitement' }).waitFor({ state: 'visible' })
-      assert.equal(await secret.locator('input[type="email"]').count(), 0)
-      await secret.getByRole('link', { name: 'Continuer la découverte' }).click()
-      await page.waitForTimeout(1200)
-      await page.locator('[data-scene="diffusion"][aria-hidden="false"]').waitFor({ state: 'visible' })
-      assert.equal(new URL(page.url()).hash, '#formula-diffusion')
       await at(page, .89)
+      await page.locator('[data-scene="diffusion"][aria-hidden="false"]').waitFor({ state: 'visible' })
       await screenshot(page, `${name}-diffusion`)
       await at(page, 1.07)
       assert.equal(await page.locator('[data-story="distribution"]').getAttribute('data-step'), 'multi-accounts')
@@ -219,9 +127,8 @@ try {
       await page.locator('[data-scene="republication"][aria-hidden="false"]').waitFor({ state: 'visible' })
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), `${name}: horizontal overflow`)
       assert.deepEqual(errors, [], `${name}: browser errors`)
-      await testInitialReceipt(browser, viewport, name)
-      report.push({ name, viewport, result: 'passed', formsMocked: requests, persistentDraft: true, noTimedScroll: true, shortLongColumnAligned: true })
-      console.log(`PASS ${name}: animations, persistent form, fast scroll, resize, error/success, stable receipt, returning visitor, section order`)
+      report.push({ name, viewport, result: 'passed', shortLongColumnAligned: true })
+      console.log(`PASS ${name}: hero, animations, uninterrupted flow, section order`)
     } catch (error) {
       await screenshot(page, `${name}-failure`).catch(() => {})
       await writeFile(`${out}/${name}-failure.html`, await page.content()).catch(() => {})
@@ -235,7 +142,7 @@ try {
   await page.locator('[data-story="accessible"]').waitFor({ state: 'visible' })
   assert.equal(await page.locator('[data-story="formula"], [data-story="distribution"]').count(), 0)
   assert.equal(await page.locator('[data-scene="lead-magnet"]').count(), 1)
-  assert.equal(await page.locator('#formula-secret input[type="email"]').count(), 1)
+  assert.equal(await page.locator('#formula-secret').count(), 0)
   report.push({ name: 'reduced-motion', result: 'passed' })
   await reduced.close()
 } finally {

@@ -1,4 +1,4 @@
-.story.story[data-story=formula]{height:1240svh;position:relative;background:#090909;color:#fff}
+.story.story[data-story=formula]{height:960svh;position:relative;background:#090909;color:#fff}
 .anchor{position:absolute;left:0;pointer-events:none;width:1px;height:1px}
 .sticky{position:sticky;top:64px;height:calc(100svh - 64px);padding:20px 28px 18px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:20px;min-height:0}
 .heading{flex:none;max-width:1160px;text-align:center;margin:0 auto}

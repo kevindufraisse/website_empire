@@ -12,27 +12,27 @@ import s from './UnifiedFormatJourney.module.css'
 
 type Progress = MotionValue<number>
 type Phase = 'short' | 'comparison' | 'instagram' | 'long'
-const phaseAt = (p: number): Phase => p < .40 ? 'short' : p < .72 ? 'comparison' : p < .88 ? 'instagram' : 'long'
-const kindAt = (p: number) => Math.min(4, Math.floor(Math.max(0, p) / .08))
-const ANCHORS = [['format', 0], ['reaction', .04], ['tierlist', .12], ['faq', .20], ['devine', .28], ['clone', .36], ['lead-magnet', .50], ['lead-messages', .80], ['youtube', .94]] as const
+const phaseAt = (p: number): Phase => p < .46 ? 'short' : p < .62 ? 'comparison' : p < .84 ? 'instagram' : 'long'
+const kindAt = (p: number) => Math.min(4, Math.floor(Math.max(0, p) / .092))
+const ANCHORS = [['format', 0], ['reaction', .04], ['tierlist', .13], ['faq', .22], ['devine', .31], ['clone', .40], ['lead-magnet', .52], ['lead-messages', .72], ['youtube', .92]] as const
 
 /** All seven formats share ONE pinned viewport. The native document scroll is
- * never intercepted. 32% of the travel is dedicated to comparing the real edits. */
+ * never intercepted. Comparison phase is kept concise before DM & YouTube. */
 export default function UnifiedFormatJourney({ renderShort }: {
   renderShort: (p: Progress, timeline: Progress, kind: number, active: boolean) => ReactNode
 }) {
   const ref = useRef<HTMLElement>(null)
   const { scrollYProgress: progress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
-  const shortTimeline = useTransform(progress, [0, .08, .16, .24, .32, .40, 1], [.305, .350, .415, .475, .535, .590, .590])
+  const shortTimeline = useTransform(progress, [0, .092, .184, .276, .368, .46, 1], [.305, .350, .415, .475, .535, .590, .590])
   const shortP = useTransform(shortTimeline, p => Math.min(p, .535))
-  const messageP = useTransform(progress, [.72, .88], [0, 1])
-  const longP = useTransform(progress, [.88, .92, .97, 1], [.540, .547, .567, .567])
+  const messageP = useTransform(progress, [.62, .84], [0, 1])
+  const longP = useTransform(progress, [.84, .89, .96, 1], [.540, .547, .567, .567])
   const [phase, setPhase] = useState<Phase>(() => phaseAt(progress.get()))
   const [kind, setKind] = useState(() => kindAt(progress.get()))
   const sync = (p: number) => { setPhase(phaseAt(p)); setKind(kindAt(p)) }
   useEffect(() => { sync(progress.get()) }, [progress])
   useMotionValueEvent(progress, 'change', sync)
-  const title = phase === 'comparison' ? 'Le même script. De l’anglais au français.' : phase === 'instagram' ? 'Ils commentent. Tu réponds automatiquement.' : phase === 'long' ? 'Le même sujet, aussi en vidéo YouTube.' : 'Nous mettons ton idée dans le bon format.'
+  const title = phase === 'comparison' ? 'On copie le montage d’un Reel viral.' : phase === 'instagram' ? 'Ils commentent. Tu réponds automatiquement.' : phase === 'long' ? 'Le même sujet, aussi en vidéo YouTube.' : 'Nous mettons ton idée dans le bon format.'
   const active = phase === 'short' ? kind : phase === 'long' ? 6 : 5
   return <section ref={ref} className={`${base.story} ${refinement.story} ${s.story}`} data-story="formula" data-unified-formats data-formula-term="format" data-journey-phase={phase} data-step="format" aria-label="Sept formats à découvrir au scroll">
     {ANCHORS.map(([id, p]) => <span key={id} id={`formula-${id}`} className={s.anchor} style={{ top: `calc(${p * 100}% - ${p * 100}svh)` }}/>) }

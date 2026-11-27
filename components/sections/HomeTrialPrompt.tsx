@@ -5,9 +5,22 @@ import { useAutopilot } from '@/contexts/AutopilotContext'
 import EmpireSalesCta from '@/components/EmpireSalesCta'
 
 const COPY = {
-  formats: { fr: 'Choisis ton premier format. Empire prépare le reste.', en: 'Choose your first format. Empire prepares the rest.' },
-  proof: { fr: 'À ton tour de créer tes premiers contenus.', en: 'Your turn to create your first content.' },
-  time: { fr: 'Tes prochains contenus commencent avec une idée.', en: 'Your next content starts with an idea.' },
+  formats: {
+    fr: 'Choisissez votre premier format. Empire prépare le reste.',
+    en: 'Choose your first format. Empire prepares the rest.',
+  },
+  time: {
+    fr: 'Prêt à produire tous vos contenus en 1 h par semaine ?',
+    en: 'Ready to produce all your content in 1 hour a week?',
+  },
+  tracking: {
+    fr: 'Traquez chaque clic, prospect et client venu de vos posts.',
+    en: 'Track every click, lead, and customer coming from your posts.',
+  },
+  proof: {
+    fr: 'À votre tour de créer vos premiers contenus.',
+    en: 'Your turn to create your first content.',
+  },
 }
 
 export default function HomeTrialPrompt({ moment }: { moment: keyof typeof COPY }) {

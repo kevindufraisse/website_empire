@@ -1,11 +1,9 @@
 'use client'
-import { motion } from 'framer-motion'
-import { useInView } from 'framer-motion'
+import { motion, useInView } from 'framer-motion'
 import { useRef, useEffect } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
 import { loadSenjaWhenNear } from '@/lib/loadSenja'
-import { DotPattern } from '@/components/magicui/dot-pattern'
 
 function FadeInBlock({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   const ref = useRef(null)
@@ -14,19 +12,19 @@ function FadeInBlock({ children, delay = 0 }: { children: React.ReactNode; delay
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 30 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
-      transition={{ duration: 0.6, delay, ease: 'easeOut' }}
+      initial={{ opacity: 0, y: 24 }}
+      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+      transition={{ duration: 0.5, delay, ease: 'easeOut' }}
     >
       {children}
     </motion.div>
   )
 }
 
-export default function TestimonialsSection() {
+export default function TestimonialsSection({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage()
   const { autopilot } = useAutopilot()
-  const sectionRef = useRef<HTMLElement | null>(null)
+  const sectionRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (autopilot) return
@@ -38,26 +36,21 @@ export default function TestimonialsSection() {
 
   if (autopilot) return null
 
-  return (
-    <section ref={sectionRef} className="relative w-full py-14 md:py-20 overflow-hidden bg-gradient-to-b from-black via-[#0f0f0f] to-black">
-      <DotPattern className="opacity-60" width={20} height={20} cr={1.5} />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_50%,rgba(123,224,255,0.08),transparent)]" />
-      <div className="container">
-        <div className="max-w-6xl mx-auto relative z-10">
-        {/* Title */}
+  if (embedded) {
+    return (
+      <div ref={sectionRef} className="mt-16 border-t border-white/[0.08] pt-14">
         <FadeInBlock>
-          <div className="text-center mb-10">
-            <h2 className="text-3xl md:text-4xl font-extrabold mb-3">
+          <div className="text-center mb-8">
+            <h3 className="text-2xl md:text-3xl font-semibold tracking-tight text-white mb-2">
               {t.testimonials.title}
-            </h2>
-            <p className="text-base md:text-lg text-neutral-400 max-w-2xl mx-auto">
+            </h3>
+            <p className="text-sm md:text-base text-neutral-400 max-w-xl mx-auto">
               {t.testimonials.subtitle}
             </p>
           </div>
         </FadeInBlock>
 
-        {/* Senja Widget */}
-        <FadeInBlock delay={0.1}>
+        <FadeInBlock delay={0.08}>
           <div
             className="senja-embed"
             data-id="a7bf7e4a-0f3b-4751-8190-849f83d16306"
@@ -67,8 +60,35 @@ export default function TestimonialsSection() {
           />
         </FadeInBlock>
       </div>
+    )
+  }
+
+  return (
+    <section className="relative w-full py-14 md:py-20 overflow-hidden bg-[#090909]">
+      <div ref={sectionRef} className="container">
+        <div className="max-w-6xl mx-auto relative z-10">
+          <FadeInBlock>
+            <div className="text-center mb-10">
+              <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-3 text-white">
+                {t.testimonials.title}
+              </h2>
+              <p className="text-base md:text-lg text-neutral-400 max-w-2xl mx-auto">
+                {t.testimonials.subtitle}
+              </p>
+            </div>
+          </FadeInBlock>
+
+          <FadeInBlock delay={0.1}>
+            <div
+              className="senja-embed"
+              data-id="a7bf7e4a-0f3b-4751-8190-849f83d16306"
+              data-mode="shadow"
+              data-lazyload="false"
+              style={{ display: 'block', width: '100%' }}
+            />
+          </FadeInBlock>
+        </div>
       </div>
     </section>
   )
 }
-

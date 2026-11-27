@@ -1,10 +1,9 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { ChevronDown, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { postitJoinUrl } from '@/lib/postit'
 import { partnerPayHref } from '@/lib/partner-festival-pricing'
 import JoinPartnersLabel from '@/components/JoinPartnersLabel'
 import { trackAmplitude } from '@/lib/amplitude'
@@ -14,39 +13,21 @@ import SeasonalPromoPill from '@/components/SeasonalPromoPill'
 // d'Empire, 15 % du premier paiement de chaque client venu du lien en bio.
 const AFFILIATE_URL = 'https://app.empire-internet.com/affiliate/join/434a8db1'
 
-type MenuItem = { href: string; name: string; what: string; external?: boolean }
-type MenuKey = 'resources'
 type NavLink = { key: string; href: string; label: string; external?: boolean }
 
-/**
- * En-tête du site, dans cet ordre (Kevin, 18 novembre 2026) : « Empire » en
- * texte (pas de logo E),
- * « Travailler en 1-to-1 » (la page /legende, qui a aussi ce header),
- * « Devenir affilié », « Contenus gratuits » (menu), puis « Se connecter » et
- * un seul bouton. Pas de menu Produit ni de prix (ni lien Tarifs, ni prix
- * barré) ; la page /tarifs reste joignable directement. Les pages Academy
- * gardent leur propre bouton.
- */
 export default function Header() {
   const { lang } = useLanguage()
   const fr = lang === 'fr'
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [openMenu, setOpenMenu] = useState<MenuKey | null>(null)
-  const navRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
 
-  useEffect(() => {
-    if (!openMenu) return
-    const close = (e: MouseEvent) => {
-      if (!navRef.current?.contains(e.target as Node)) setOpenMenu(null)
-    }
-    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenMenu(null) }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', escape)
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', escape) }
-  }, [openMenu])
-
-  const isCandidaturePage = pathname === '/candidature' || pathname === '/decouverte' || pathname === '/join-us' || pathname === '/postuler' || pathname?.startsWith('/hire-our-team')
+  const isCandidaturePage =
+    pathname === '/candidature' ||
+    pathname === '/decouverte' ||
+    pathname === '/join-us' ||
+    pathname === '/legende' ||
+    pathname === '/postuler' ||
+    pathname?.startsWith('/hire-our-team')
   const isPartnersPage = pathname === '/partners'
   const isAcademyPage = pathname === '/academy' || pathname?.startsWith('/academy/')
 
@@ -65,36 +46,17 @@ export default function Header() {
     )
   }
 
-  const menus: { key: MenuKey; label: string; active: boolean; items: MenuItem[] }[] = [
-    {
-      key: 'resources', label: fr ? 'Contenus gratuits' : 'Free content', active: false, items: [
-        { href: '/vsl', name: fr ? 'Masterclass Empire' : 'Empire masterclass', what: fr ? 'La méthode expliquée pas à pas, 30 min. Gratuit.' : 'The method, step by step, 30 min. Free.' },
-        { href: postitJoinUrl('header'), name: 'Post it like it’s hot', what: fr ? 'En direct le lundi à 14 h : on trouve ton prochain contenu viral.' : 'Live on Mondays at 2pm: we find your next viral piece.', external: true },
-        { href: 'https://join.empire-internet.com/instagram-scrapper', name: fr ? 'Trouver les Reels viraux' : 'Find viral Reels', what: fr ? 'D’un compte Instagram. Gratuit.' : 'From any Instagram account. Free.', external: true },
-        { href: 'https://join.empire-internet.com/3-templates-linkedin', name: fr ? 'Mes 3 templates LinkedIn' : 'My 3 LinkedIn templates', what: fr ? 'Les plus viraux, à copier-coller. Gratuit.' : 'The most viral ones, copy-paste. Free.', external: true },
-      ],
-    },
-  ]
-
   const links: NavLink[] = [
     { key: 'one-to-one', href: '/legende', label: fr ? 'Travailler en 1-to-1' : 'Work 1-to-1' },
     { key: 'affiliate', href: AFFILIATE_URL, label: fr ? 'Devenir affilié' : 'Become an affiliate', external: true },
   ]
 
-  const onMenuItem = (menu: MenuKey, item: MenuItem) => {
-    trackAmplitude('header_menu_clicked', { menu, item: item.name, path: pathname })
-    setOpenMenu(null)
-    setIsMenuOpen(false)
-  }
   const onLink = (link: NavLink) => {
     trackAmplitude('header_menu_clicked', { menu: link.key, item: link.label, path: pathname })
-    setOpenMenu(null)
     setIsMenuOpen(false)
   }
 
-  // Sur la page Légende, le header suit les marges de la page (max-w-6xl) : le
-  // logo et le bouton s'alignent sur le titre et sur le téléphone.
-  const navWidth = pathname === '/legende' ? 'max-w-6xl px-5 sm:px-8' : 'max-w-7xl px-4'
+  const navWidth = 'max-w-7xl px-4 sm:px-6'
 
   const loginHref = `https://app.empire-internet.com/login${fr ? '?lang=fr' : ''}`
   const onLogin = () => {
@@ -156,7 +118,7 @@ export default function Header() {
             {!isAcademyPage && !isPartnersPage && <SeasonalPromoPill />}
           </div>
 
-          <div ref={navRef} className="hidden items-center gap-1 lg:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             {links.map((l) => (
               <a
                 key={l.key}
@@ -164,41 +126,10 @@ export default function Header() {
                 aria-current={pathname === l.href ? 'page' : undefined}
                 {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 onClick={() => onLink(l)}
-                className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${pathname === l.href ? 'bg-white/[0.07] text-white' : 'text-neutral-300 hover:bg-white/[0.04] hover:text-white'}`}
+                className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition ${pathname === l.href ? 'bg-white/[0.07] text-white' : 'text-neutral-300 hover:bg-white/[0.04] hover:text-white'}`}
               >
                 {l.label}
               </a>
-            ))}
-            {menus.map((m) => (
-              <div key={m.key} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setOpenMenu((o) => (o === m.key ? null : m.key))}
-                  aria-expanded={openMenu === m.key}
-                  aria-haspopup="true"
-                  className={`flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition ${m.active || openMenu === m.key ? 'bg-white/[0.07] text-white' : 'text-neutral-300 hover:bg-white/[0.04] hover:text-white'}`}
-                >
-                  {m.label}
-                  <ChevronDown className={`h-4 w-4 transition-transform ${openMenu === m.key ? 'rotate-180' : ''}`} />
-                </button>
-                {openMenu === m.key && (
-                  <div className="absolute left-1/2 top-full mt-2 w-[340px] -translate-x-1/2 rounded-xl border border-white/10 bg-[#0d0d0d] p-2 shadow-2xl" role="menu">
-                    {m.items.map((item) => (
-                      <a
-                        key={item.name}
-                        href={item.href}
-                        role="menuitem"
-                        {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                        onClick={() => onMenuItem(m.key, item)}
-                        className="block rounded-lg px-3 py-2.5 transition hover:bg-white/[0.05]"
-                      >
-                        <span className="block text-sm font-semibold text-white">{item.name}</span>
-                        <span className="mt-0.5 block text-[12px] leading-snug text-neutral-400">{item.what}</span>
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
             ))}
           </div>
 
@@ -242,23 +173,6 @@ export default function Header() {
                 >
                   {l.label}
                 </a>
-              ))}
-              {menus.map((m) => (
-                <div key={m.key} className="pb-2">
-                  <p className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-600">{m.label}</p>
-                  {m.items.map((item) => (
-                    <a
-                      key={item.name}
-                      href={item.href}
-                      {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                      onClick={() => onMenuItem(m.key, item)}
-                      className="block rounded-lg px-3 py-2.5"
-                    >
-                      <span className="block text-[15px] font-semibold text-white">{item.name}</span>
-                      <span className="mt-0.5 block text-[12px] leading-snug text-neutral-400">{item.what}</span>
-                    </a>
-                  ))}
-                </div>
               ))}
               <a
                 href={loginHref}

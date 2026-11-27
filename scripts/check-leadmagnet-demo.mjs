@@ -43,19 +43,19 @@ try{
   const context=await contextFor(browser,viewport),page=await context.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   try{
-   await page.goto(base,{waitUntil:'domcontentloaded',timeout:120000});await page.locator('#formula-secret[data-requested="false"]').waitFor({state:'attached'})
+   await page.goto(base,{waitUntil:'domcontentloaded',timeout:120000});await page.locator('[data-story="formula"]').waitFor({state:'attached'})
    const reject=page.getByRole('button',{name:/Tout refuser|Continuer sans accepter/i}).first();if(await reject.isVisible().catch(()=>false))await reject.click()
    const ideas=page.locator('#formula-ideas'),pair=page.locator('[data-lead-comparison]'),messages=page.locator('[data-journey-pane="instagram"]')
    assert.equal(await ideas.locator('button').count(),0,'The chat must never require previous/next buttons')
    assert.equal(await messages.locator('button').count(),0,'Messages must be discovered by scrolling')
-   assert(await page.evaluate(()=>{const ids=['#formula-ideas','[data-story="formula"]','#formula-lead-magnet','#formula-youtube','#formula-secret'];return ids.slice(1).every((id,i)=>!!(document.querySelector(ids[i]).compareDocumentPosition(document.querySelector(id))&4))}),'Keep lead magnet before YouTube and the conditional form')
+   assert(await page.evaluate(()=>{const ids=['#formula-ideas','[data-story="formula"]','#formula-lead-magnet','#formula-youtube','[data-story="distribution"]'];return ids.slice(1).every((id,i)=>!!(document.querySelector(ids[i]).compareDocumentPosition(document.querySelector(id))&4))}),'Keep lead magnet before YouTube and distribution')
    // `content-visibility: auto` vide l'innerText d'une section jamais
    // affichée, et WebKit ne sait pas défiler vers un élément du contenu
    // masqué (pas de boîte) : on amène LA SECTION à l'écran, on attend le
    // texte, puis on lit (`at` rescrolle ensuite).
    await ideas.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}))
    await page.waitForFunction(()=>/\S/.test(document.querySelector('#ideas-title')?.innerText||''))
-   assert((await ideas.locator('#ideas-title').innerText()).includes('Dicte-la en vocal.'))
+   assert((await ideas.locator('#ideas-title').innerText()).includes('Documentez-la en vocal.'))
 
    const travel=await ideas.evaluate(el=>el.offsetHeight-innerHeight)
    assert(travel/7>=viewport.height*1.15,'Each exchange needs at least 1.15 viewport heights of scrolling')
@@ -67,7 +67,7 @@ try{
     await fits(page,exchange.locator('[data-idea-outgoing]'),`${name} outgoing ${i}`)
     await fits(page,exchange.locator('[data-idea-reply]'),`${name} reply ${i}`)
     const heading=ideas.locator('#ideas-title')
-    assert((await heading.innerText()).includes(['Dicte-la en vocal.', 'Écris-la sur Telegram.', 'Envoie une capture d’écran.', 'Partage-le pour y réagir.', 'Envoie le lien.', 'Donne ton point de vue.', 'vos concurrents, automatiquement.'][i]), 'The headline matches the active example')
+    assert((await heading.innerText()).includes(['Documentez-la en vocal.', 'Écrivez-la sur Telegram.', 'Envoyez une capture d’écran.', 'Partagez-le pour y réagir.', 'Envoyez le lien.', 'Donnez votre point de vue.', 'vos concurrents, automatiquement.'][i]), 'The headline matches the active example')
     const phone=await ideas.locator('[data-idea-example]').evaluate(el=>el.parentElement.getBoundingClientRect().toJSON())
     assert(phone.width<=280&&phone.width/phone.height<.60,'Keep the phone slim and portrait')
     if([3,4,5].includes(i)){const link=exchange.locator('[data-idea-source]');assert(await link.locator('svg').count()>0);assert((await link.innerText()).includes(['instagram.com/reel/','youtube.com/shorts/','linkedin.com/posts/'][i===3?0:i===4?1:2]))}
@@ -98,25 +98,12 @@ try{
    const times=await pair.locator('video').evaluateAll(vs=>vs.map(v=>v.currentTime))
    await page.waitForFunction(times=>[...document.querySelectorAll('[data-lead-comparison] video')].every((v,i)=>Math.abs(v.currentTime-times[i])>.1),times,{timeout:8000})
    await page.screenshot({path:`${out}/${name}-comparison.png`})
-   await pair.getByRole('button',{name:'Mettre les deux vidéos en pause'}).click()
-   await page.waitForFunction(()=>[...document.querySelectorAll('[data-lead-comparison] video')].every(v=>v.paused))
    assert(await pair.locator('video').evaluateAll(vs=>vs.every(v=>Number(v.dataset.start)===0&&v.duration>=14.9&&v.duration<=15.1)),'Both excerpts must contain the real opening fifteen seconds')
-   await pair.locator('video').evaluateAll(vs=>vs.forEach(v=>{v.currentTime=13}))
-   await pair.getByRole('button',{name:'Lire les deux vidéos'}).click()
-   await page.waitForFunction(()=>[...document.querySelectorAll('[data-lead-comparison] video')].every(v=>v.currentTime>13.2&&v.currentTime<15),null,{timeout:5000})
-   await pair.getByRole('button',{name:'Revoir les deux vidéos depuis le début'}).click()
-   await page.waitForFunction(()=>[...document.querySelectorAll('[data-lead-comparison] video')].every(v=>v.currentTime<1&&!v.paused),null,{timeout:5000})
-   assert((await pair.innerText()).includes('Même script traduit · français'))
+   assert((await pair.innerText()).includes('Même montage · adapté en français'))
    // Force a desynchronisation: the shared clock must recover it automatically.
    await pair.locator('video').nth(1).evaluate(v=>{v.currentTime=Math.min(12,v.currentTime+1)})
    await page.waitForFunction(()=>{const [a,b]=document.querySelectorAll('[data-lead-comparison] video');return !a.paused&&!b.paused&&!a.seeking&&!b.seeking&&Math.abs(a.currentTime-b.currentTime)<.16},null,{timeout:8000})
-   await pair.getByRole('button',{name:'Mettre les deux vidéos en pause'}).click()
-   await pair.locator('video').evaluateAll(vs=>vs.forEach(v=>{v.currentTime=9.3}))
-   await page.waitForFunction(()=>[...document.querySelectorAll('[data-lead-comparison] video')].every(v=>!v.seeking&&v.paused&&Math.abs(v.currentTime-9.3)<.1))
    await page.screenshot({path:`${out}/${name}-translated-script-aligned.png`})
-   await pair.locator('video').evaluateAll(vs=>vs.forEach(v=>{v.currentTime=14.8}))
-   await pair.getByRole('button',{name:'Lire les deux vidéos'}).click()
-   await page.waitForFunction(()=>[...document.querySelectorAll('[data-lead-comparison] video')].every(v=>v.currentTime<.8&&!v.paused),null,{timeout:8000})
    await at(page,'#formula-lead-messages',.17)
    assert(await opacity(messages.locator('[data-scroll-reveal="comment"]'))>.99)
    assert(await opacity(messages.locator('[data-scroll-reveal="reply"]'))<.01)

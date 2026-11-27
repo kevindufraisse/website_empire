@@ -12,7 +12,7 @@ function resolveOffer(raw: unknown): LeadOffer {
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    const { firstName, email, phone, budget, emp, status, statut, offer: offerRaw } = body
+    const { firstName, email, phone, budget, emp, status, statut, offer: offerRaw, site } = body
 
     // budget optional: YtLeadForm doesn't always send it
     if (!firstName || !email || !phone) {
@@ -31,10 +31,12 @@ export async function POST(request: Request) {
       fields: {
         budget: budget || '',
         emp: emp || '',
+        site: site ? String(site).trim() : '',
         status: resolvedStatut,
         statut: resolvedStatut,
       },
       noteLines: [
+        site ? `- **Site à traquer:** ${String(site).trim()}` : '',
         budget ? `- **Budget:** ${budget}` : '',
         `- **Statut RDV:** ${resolvedStatut}`,
         emp ? `- **emp:** ${emp}` : '',
@@ -53,6 +55,7 @@ export async function POST(request: Request) {
         `👤 ${firstName}\n` +
         `📧 ${email}\n` +
         `📱 ${phone}\n` +
+        (site ? `🌐 Site: ${String(site).trim()}\n` : '') +
         (budget ? `💰 Budget: ${budget}\n` : '') +
         `🏷 Offre: ${offer}\n` +
         `🕐 ${new Date().toLocaleString('fr-FR')}`
