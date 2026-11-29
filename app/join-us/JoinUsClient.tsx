@@ -17,11 +17,11 @@ const platforms = [
 const KEVIN_IMG = '/founders/kevin.jpg'
 
 const AVATARS = [
-  'https://i.pravatar.cc/48?img=11',
-  'https://i.pravatar.cc/48?img=22',
-  'https://i.pravatar.cc/48?img=33',
-  'https://i.pravatar.cc/48?img=44',
-  'https://i.pravatar.cc/48?img=55',
+  '/case-studies/marguerite-demoures.png',
+  '/case-studies/olivier-sarezinski.jpg',
+  '/case-studies/sophie-guibaud.jpg',
+  '/case-studies/evelyne-guitard.jpg',
+  '/case-studies/caroline-blivet.jpg',
 ]
 
 type Accent = { text: string; bg: string; bgSoft10: string }

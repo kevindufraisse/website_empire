@@ -16,6 +16,7 @@
 import { useEffect, useRef } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { loadSenjaWhenNear } from '@/lib/loadSenja'
+import EmpireSalesCta from '@/components/EmpireSalesCta'
 
 const SENJA_TOP_CREATORS_ID = '68885202-c416-4672-bd27-6b130d60d1a7'
 
@@ -42,22 +43,22 @@ export default function TopCreatorsSection({
   return (
     <section
       ref={sectionRef}
-      className={`relative w-full overflow-hidden bg-gradient-to-b from-black via-[#0a0a0a] to-black ${compact ? 'py-10 md:py-14' : 'py-20 md:py-28'}`}
+      className={`relative w-full overflow-hidden border-b border-white/[0.06] bg-[#090909] ${compact ? 'py-10 md:py-14' : 'py-16 md:py-22'}`}
     >
-      <div className="container">
-        <div className={`mx-auto max-w-3xl text-center ${compact ? 'mb-8' : 'mb-12'}`}>
-          <p className={`mb-3 text-xs font-bold uppercase tracking-widest ${accentClass}`}>
-            {fr ? 'Ils recommandent' : 'They recommend'}
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6">
+        <div className={`mx-auto max-w-3xl text-center ${compact ? 'mb-8' : 'mb-10'}`}>
+          <p className={`mb-2.5 text-xs font-semibold uppercase tracking-[0.16em] ${accentClass}`}>
+            {fr ? 'Ils recommandent Empire' : 'They recommend Empire'}
           </p>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-white">
+          <h2 className="text-2xl sm:text-3xl md:text-[2.15rem] font-semibold tracking-[-0.03em] text-white">
             {fr
               ? "Ce qu'en disent les plus gros créateurs"
               : 'What top creators say'}
           </h2>
-          <p className="mt-3 text-base text-neutral-400 max-w-2xl mx-auto">
+          <p className="mt-2.5 text-sm sm:text-base text-neutral-400 max-w-2xl mx-auto">
             {fr
-              ? "Pas des noms qu'on a payés - des créateurs qui utilisent Empire au quotidien."
-              : 'Not names we paid - creators who use Empire every day.'}
+              ? "Pas des noms qu'on a payés — des créateurs qui utilisent Empire au quotidien."
+              : 'Not names we paid — creators who use Empire every day.'}
           </p>
         </div>
 
@@ -68,6 +69,12 @@ export default function TopCreatorsSection({
           data-lazyload="true"
           style={{ display: 'block', width: '100%' }}
         />
+
+        {compact && (
+          <div className="mt-10">
+            <EmpireSalesCta source="home-top-creators" />
+          </div>
+        )}
       </div>
     </section>
   )

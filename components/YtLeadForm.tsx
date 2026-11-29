@@ -167,7 +167,15 @@ export default function YtLeadForm({ eventName = 'ads_conversion_book_appointmen
   const [errors, setErrors] = useState<Record<string, boolean>>({})
   const dropdownRef = useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = useState(false)
-  useEffect(() => { setMounted(true) }, [])
+  const [siteParam, setSiteParam] = useState('')
+  useEffect(() => {
+    setMounted(true)
+    try {
+      const p = new URLSearchParams(window.location.search)
+      const s = p.get('site')?.trim()
+      if (s) setSiteParam(s)
+    } catch { /* ignore */ }
+  }, [])
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -205,6 +213,7 @@ export default function YtLeadForm({ eventName = 'ads_conversion_book_appointmen
           emp: getEmpParam() || undefined,
           offer: autopilot ? 'legende' : 'empire',
           budget: 'call',
+          site: siteParam || undefined,
           page: window.location.pathname,
         }),
       })
@@ -225,6 +234,17 @@ export default function YtLeadForm({ eventName = 'ads_conversion_book_appointmen
     <>
       {/* ── Form ── */}
       <form onSubmit={handleSubmit} className="space-y-3">
+        {siteParam && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-empire/30 bg-empire/[0.07] px-3.5 py-2.5 text-xs">
+            <span className="flex items-center gap-2 text-neutral-200 truncate">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-empire" />
+              <span>
+                {lang === 'fr' ? 'Tracking préparé pour ' : 'Tracking prepared for '}
+                <strong className="font-mono font-semibold text-empire">{siteParam}</strong>
+              </span>
+            </span>
+          </div>
+        )}
         {!prefilledLead && <>
         <input
           type="text"

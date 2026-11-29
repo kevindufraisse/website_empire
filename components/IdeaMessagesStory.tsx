@@ -10,13 +10,13 @@ import v from './IdeaSourcePreview.module.css'
 import { SocialIcons } from './ui/social-icons'
 
 const EXAMPLES = [
-  { heading: ['Une idée en tête ?', 'Dicte-la en vocal.'], kind: 'voice', text: 'Comment choisir les bons créateurs business à suivre ? Ça dépend de ce qu’on veut apprendre.', reply: 'Vocal transcrit. Ton idée est enregistrée dans Empire.', format: 'Réponse en vidéo' },
-  { heading: ['Une idée de classement ?', 'Écris-la sur Telegram.'], kind: 'note', text: 'Faisons une tier list des créateurs business français. Je veux expliquer qui suivre selon son objectif.', reply: 'Idée enregistrée. On prépare ton classement.', format: 'Tier list' },
-  { heading: ['Une image à commenter ?', 'Envoie une capture d’écran.'], kind: 'capture', text: 'J’aimerais parler de la réalité de l’entrepreneuriat.', reply: 'Capture reçue. Sujet enregistré : persévérer quand on entreprend.', format: 'Point de vue' },
-  { heading: ['Un Reel Instagram t’inspire ?', 'Partage-le pour y réagir.'], kind: 'reel', text: 'Je veux réagir avec mon expérience.', reply: 'Reel reçu. L’extrait accompagnera ta réaction.', format: 'Réaction' },
-  { heading: ['Une vidéo YouTube à creuser ?', 'Envoie le lien.'], kind: 'youtube', text: 'Je veux répondre aux questions que cette vidéo soulève.', reply: 'Vidéo enregistrée. Ses idées sont prêtes à développer.', format: 'Réponse en vidéo' },
-  { heading: ['Un post LinkedIn te fait réagir ?', 'Donne ton point de vue.'], kind: 'linkedin', text: 'Je veux donner mon avis sur ce post.', reply: 'Post reçu. Ton sujet et ton angle sont enregistrés.', format: 'Point de vue' },
-  { heading: ['Et on espionne aussi', 'ce que font vos concurrents, automatiquement.'], kind: 'watch', text: 'Les idées des comptes que tu suis arrivent aussi ici.', reply: 'Retrouve les sujets à adapter à ton activité dans Empire.', format: 'À développer avec ton angle' },
+  { heading: ['Une idée en tête ?', 'Documentez-la en vocal.'], kind: 'voice', text: 'Comment choisir les bons créateurs business à suivre ? Ça dépend de ce qu’on veut apprendre.', reply: 'Vocal transcrit. Votre idée est enregistrée dans Empire.', format: 'Réponse en vidéo' },
+  { heading: ['Une idée de classement ?', 'Écrivez-la sur Telegram.'], kind: 'note', text: 'Faisons une tier list des créateurs business français. Je veux expliquer qui suivre selon son objectif.', reply: 'Idée enregistrée. On prépare votre classement.', format: 'Tier list' },
+  { heading: ['Une image à commenter ?', 'Envoyez une capture d’écran.'], kind: 'capture', text: 'J’aimerais parler de la réalité de l’entrepreneuriat.', reply: 'Capture reçue. Sujet enregistré : persévérer quand on entreprend.', format: 'Point de vue' },
+  { heading: ['Un Reel Instagram vous inspire ?', 'Partagez-le pour y réagir.'], kind: 'reel', text: 'Je veux réagir avec mon expérience.', reply: 'Reel reçu. L’extrait accompagnera votre réaction.', format: 'Réaction' },
+  { heading: ['Une vidéo YouTube à creuser ?', 'Envoyez le lien.'], kind: 'youtube', text: 'Je veux répondre aux questions que cette vidéo soulève.', reply: 'Vidéo enregistrée. Ses idées sont prêtes à développer.', format: 'Réponse en vidéo' },
+  { heading: ['Un post LinkedIn vous fait réagir ?', 'Donnez votre point de vue.'], kind: 'linkedin', text: 'Je veux donner mon avis sur ce post.', reply: 'Post reçu. Votre sujet et votre angle sont enregistrés.', format: 'Point de vue' },
+  { heading: ['Et on espionne aussi', 'ce que font vos concurrents, automatiquement.'], kind: 'watch', text: 'Les idées des comptes suivis arrivent aussi ici.', reply: 'Retrouvez les sujets à adapter à votre activité dans Empire.', format: 'À développer avec votre angle' },
 ] as const
 
 const SOURCE_LINKS = {

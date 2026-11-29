@@ -22,10 +22,10 @@ import { CloneVideo, CloneDetails } from './ExtraFormatScenes'
 import LeadMagnetScene from './LeadMagnetScene'
 import FormatRail from './FormatRail'
 import LongFormatScroll from './LongFormatScroll'
-import SecretFormatsGate from './SecretFormatsGate'
 import UnifiedFormatJourney from './UnifiedFormatJourney'
 import DistributionCounter, { NETWORK_VIEWS } from './DistributionCounter'
 import metrics from './DistributionCounter.module.css'
+import HomeTrialPrompt from '@/components/sections/HomeTrialPrompt'
 
 type Progress = MotionValue<number>
 const TOPIC = 'Quels créateurs business français suivre ?'
@@ -273,7 +273,6 @@ function AccessibleStory() {
     <section className={s.accessible}><h2 id="formula-format">Nous mettons ton idée dans le bon format.</h2><p>Un lien devient une réaction. Un classement devient une tier list. Une question client devient une réponse en vidéo.</p></section>
     <LeadMagnetScene staticMode/>
     <LongFormatScroll/>
-    <SecretFormatsGate staticMode/>
     <section className={s.accessible}>
       <h2 id="formula-diffusion">Nous adaptons ton message à chaque format et le diffusons sur tous tes réseaux.</h2><p>{NETWORKS.join(' · ')}. Les miniatures et les visuels accompagnent les publications.</p>
       <h3>Publie la même vidéo sur plusieurs comptes, instantanément.</h3><p>Connecte tes comptes principaux et secondaires.</p>
@@ -313,6 +312,23 @@ export function SourcesStory() {
   const { autopilot } = useAutopilot()
   const reduced = usePrefersReducedMotion()
   if (autopilot) return null
-  if (reduced) return <AccessibleStory/>
-  return <><IdeaMessagesStory/><CreationStory/><SecretFormatsGate/><DistributionStory/><CloneAppStory/><ClaudeMcpDemo/></>
+  if (reduced) {
+    return (
+      <>
+        <AccessibleStory />
+        <HomeTrialPrompt moment="time" />
+      </>
+    )
+  }
+  return (
+    <>
+      <IdeaMessagesStory />
+      <CreationStory />
+      <HomeTrialPrompt moment="formats" />
+      <DistributionStory />
+      <CloneAppStory />
+      <ClaudeMcpDemo />
+      <HomeTrialPrompt moment="time" />
+    </>
+  )
 }

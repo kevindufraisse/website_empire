@@ -37,8 +37,8 @@ export default function LeadMagnetScene({ staticMode = false }: { p?: MotionValu
       <div className={`${scroll.sticky} ${scroll.compareSticky} ${formats.withRail}`} data-scroll-stage>
         <FormatRail active={5} floating/>
         <header className={`${s.heading} ${scroll.heading}`}>
-          <h2 id="lead-comparison-title">Le même script.<br/><em>De l’anglais au français.</em></h2>
-          <p>L’original à gauche. Le clone de Kevin à droite.<br className={s.desktopBreak}/> Le script traduit, avec ses propres visuels et sous-titres.</p>
+          <h2 id="lead-comparison-title">On copie le montage<br/><em>d’un Reel viral.</em></h2>
+          <p>Le Reel viral à gauche. Sa reproduction avec Kevin à droite.<br className={s.desktopBreak}/> Même rythme, mêmes plans forts, adaptés à votre offre.</p>
         </header>
         <div className={scroll.comparisonReveal}><LeadMagnetComparison staticMode={still}/></div>
         {!still && <div className={scroll.progress} aria-hidden="true"><span>Continue à scroller</span><div><motion.i style={{ scaleX: compareP }}/></div></div>}

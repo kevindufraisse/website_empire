@@ -203,7 +203,7 @@ export default function EmpireCommunitySection() {
                       <div className={s.huddleTitle}><Headphones size={13} /><b>En live avec Kevin Dufraisse</b><span>CHAQUE SEMAINE</span></div>
                       <div className={s.callGrid}>
                         <div className={s.hostVideo}>
-                          <img src="/community/kevin-live-v11.webp" alt="Mise en situation générée de Kevin Dufraisse animant un live" />
+                          <img src="/legende/kevin-interview.jpg" alt="Kevin Dufraisse en live avec la communauté Empire" />
                           <span><Mic size={12} /><b>Kevin Dufraisse</b><small>Viralité &amp; personal branding</small></span>
                         </div>
                         <div className={s.guestVideos}>

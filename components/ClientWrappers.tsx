@@ -1,7 +1,6 @@
 'use client'
 
 import { GlobalLumaCalendar } from '@/components/GlobalLumaCalendar'
-import GiftCountdownModal from '@/components/GiftCountdownBar'
 import ViralPostsOverlay from '@/components/ViralPostsOverlay'
 import DemoPopup from '@/components/DemoPopup'
 import { OfferQuizGlobal } from '@/components/sections/OfferQuiz'
@@ -16,7 +15,6 @@ export default function ClientWrappers() {
   return (
     <>
       <GlobalLumaCalendar />
-      <GiftCountdownModal />
       <ViralPostsOverlay />
       <DemoPopup />
       <OfferQuizGlobal fr={lang === 'fr'} />

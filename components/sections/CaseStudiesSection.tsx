@@ -3,9 +3,9 @@
 import { motion, useInView } from 'framer-motion'
 import { useRef, useState } from 'react'
 import Image from 'next/image'
-import { ArrowRight } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
+import TestimonialsSection from '@/components/sections/TestimonialsSection'
 
 function FadeInBlock({ children, delay = 0, className }: { children: React.ReactNode; delay?: number; className?: string }) {
   const ref = useRef(null)
@@ -141,7 +141,7 @@ export const CASE_STUDIES: CaseStudy[] = [
 /** Nombre de cartes visibles sur mobile avant le bouton « voir les autres ». */
 const MOBILE_VISIBLE = 3
 
-export default function CaseStudiesSection() {
+export default function CaseStudiesSection({ includeTestimonials = false }: { includeTestimonials?: boolean }) {
   const { lang, t } = useLanguage()
   const { autopilot } = useAutopilot()
   const fr = lang === 'fr'
@@ -151,9 +151,7 @@ export default function CaseStudiesSection() {
   if (autopilot) return null
 
   return (
-    <section className="relative w-full py-12 md:py-16 overflow-hidden bg-gradient-to-b from-black via-[#0a0a0a] to-black">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_50%,rgb(var(--empire-rgb)_/_0.04),transparent)]" />
-
+    <section className="relative w-full py-14 md:py-20 overflow-hidden bg-[#090909]">
       <div className="container relative z-10">
         <div className="max-w-6xl mx-auto">
           {/* Header */}
@@ -240,11 +238,7 @@ export default function CaseStudiesSection() {
             </button>
           )}
 
-          {/* CTA */}
-          <FadeInBlock delay={0.5}>
-            <div className="mt-12 text-center">
-            </div>
-          </FadeInBlock>
+          {includeTestimonials && <TestimonialsSection embedded />}
         </div>
       </div>
     </section>
