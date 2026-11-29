@@ -2,14 +2,13 @@
 
 import { motion, AnimatePresence } from 'framer-motion'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useRouter } from 'next/navigation'
-import { ArrowRight, Check, Globe } from 'lucide-react'
+import { ArrowRight, Check, Globe, Loader2 } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
 import { SocialIcons } from '@/components/ui/social-icons'
 import { trackAmplitude, withAmplitudeDeviceId } from '@/lib/amplitude'
 import { startFreeTrial, TRIAL_URL } from '@/lib/startTrial'
-import { CTA_PRIMARY, CTA_SECONDARY, CtaPair } from '@/components/ui/cta'
+import { CTA_PRIMARY, CtaPair } from '@/components/ui/cta'
 
 const HERO_CREATORS = [
   { name: 'Alex Hormozi', img: '/creators/hormozi.jpg' },
@@ -20,31 +19,34 @@ const HERO_CREATORS = [
   { name: 'Chris Williamson', img: '/creators/williamson.webp' },
 ]
 
-function normalizeDomain(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/^www\./, '')
-    .split(/[/?#]/)[0]
-    .replace(/[^a-z0-9.-]/g, '')
-}
+export const ONBOARDING_STARTED_KEY = 'empire_onboarding_started_v1'
 
-function slugFromDomain(domain: string): string {
-  if (!domain) return 'votre-offre'
-  const base = domain.split('.')[0] || 'offre'
-  return base.slice(0, 16)
+function parseUserUrl(raw: string): { valid: boolean; fullUrl: string; cleanDest: string } | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  try {
+    const u = new URL(withProto)
+    const host = u.hostname.replace(/^www\./i, '').toLowerCase()
+    if (!host.includes('.') || host.endsWith('.') || host.startsWith('.') || /\s/.test(trimmed)) {
+      return { valid: false, fullUrl: '', cleanDest: '' }
+    }
+    const cleanPath = u.pathname.replace(/\/+$/, '')
+    const cleanDest = `${host}${cleanPath}`.slice(0, 42)
+    return { valid: true, fullUrl: u.toString(), cleanDest }
+  } catch {
+    return { valid: false, fullUrl: '', cleanDest: '' }
+  }
 }
 
 export default function HeroSection() {
   const { t, lang } = useLanguage()
   const fr = lang === 'fr'
   const { autopilot } = useAutopilot()
-  const router = useRouter()
   const [mounted, setMounted] = useState(false)
   const [siteInput, setSiteInput] = useState('')
-  const [tunnelStep, setTunnelStep] = useState<1 | 2>(1)
-  const [inputError, setInputError] = useState(false)
+  const [inputError, setInputError] = useState('')
+  const [launching, setLaunching] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -74,55 +76,63 @@ export default function HeroSection() {
     }
   }, [])
 
-  const liveDomain = normalizeDomain(siteInput)
-  const displayDomain = liveDomain || (fr ? 'votre-site.fr' : 'your-site.com')
-  const displaySlug = liveDomain ? slugFromDomain(liveDomain) : (fr ? 'votre-offre' : 'your-offer')
+  const parsed = parseUserUrl(siteInput)
+
+  const markOnboardingStarted = () => {
+    try {
+      sessionStorage.setItem(ONBOARDING_STARTED_KEY, '1')
+    } catch {
+      /* navigation privée */
+    }
+  }
 
   const onTrial = async (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
+    markOnboardingStarted()
     trackAmplitude('home_hero_trial_clicked')
     await startFreeTrial()
   }
 
-  const handleSiteSubmit = (event: FormEvent) => {
+  const handleOnboardingSubmit = (event: FormEvent) => {
     event.preventDefault()
-    const cleaned = normalizeDomain(siteInput)
-    if (!cleaned || cleaned.length < 3) {
-      setInputError(true)
+    if (launching) return
+
+    // Empty submit -> start guided onboarding directly without friction
+    if (!siteInput.trim()) {
+      setInputError('')
+      setLaunching(true)
+      markOnboardingStarted()
+      trackAmplitude('home_hero_trial_clicked', { source: 'home-hero-empty-submit' })
+      window.location.href = withAmplitudeDeviceId(TRIAL_URL)
       return
     }
-    setInputError(false)
-    trackAmplitude('home_hero_site_submitted', { site: cleaned })
-    setTunnelStep(2)
-  }
 
-  const handleContinueDemo = () => {
-    const cleaned = normalizeDomain(siteInput) || displayDomain
-    trackAmplitude('empire_call_clicked', { source: 'home-hero-tunnel', site: cleaned })
-    router.push(`/join-us?site=${encodeURIComponent(cleaned)}`)
-  }
+    if (!parsed || !parsed.valid) {
+      setInputError(
+        fr
+          ? 'Entrez une adresse valide (ex : votre-site.fr) ou laissez vide pour continuer.'
+          : 'Enter a valid web address (e.g. your-site.com) or leave blank to continue.'
+      )
+      return
+    }
 
-  const handleContinueTrialWithSite = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    const cleaned = normalizeDomain(siteInput)
-    trackAmplitude('home_hero_trial_clicked', { source: 'home-hero-tunnel', site: cleaned })
-    const target = cleaned
-      ? `${TRIAL_URL}&url=${encodeURIComponent(`https://${cleaned}`)}`
-      : TRIAL_URL
+    setInputError('')
+    setLaunching(true)
+    markOnboardingStarted()
+    trackAmplitude('home_hero_site_submitted', { site: parsed.cleanDest })
+    const target = `${TRIAL_URL}&url=${encodeURIComponent(parsed.fullUrl)}`
     window.location.href = withAmplitudeDeviceId(target)
   }
 
   return (
     <section className="relative w-full overflow-hidden border-b border-white/[0.08] bg-[#090909] pt-24 pb-14 sm:pt-28 sm:pb-18 lg:pt-32 lg:pb-20">
-      {/* Subtle neutral radial focus behind the input — zero moving background distractions */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(640px 280px at 50% 62%, rgba(218, 252, 104, 0.045), transparent 72%)',
+            'radial-gradient(680px 300px at 50% 64%, rgba(218, 252, 104, 0.055), transparent 72%)',
         }}
       />
 
@@ -214,13 +224,13 @@ export default function HeroSection() {
           />
         )}
 
-        {/* Interactive Step 1 -> Step 2 Website Tunnel */}
+        {/* Single-Action URL Input -> Direct Self-Serve Onboarding (Shopify / Clay / Semrush pattern) */}
         <motion.div
           id="hero-cta-block"
           initial={mounted ? { opacity: 0, y: 10 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.16, duration: 0.4 }}
-          className="mt-8 flex w-full max-w-xl flex-col items-center gap-5"
+          className="mt-8 flex w-full max-w-[620px] flex-col items-center gap-4"
         >
           <div className="w-full">
             {autopilot ? (
@@ -245,156 +255,112 @@ export default function HeroSection() {
                 }
               />
             ) : (
-              <AnimatePresence mode="wait" initial={false}>
-                {tunnelStep === 1 ? (
-                  <motion.div
-                    key="tunnel-step-1"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
-                    className="w-full"
-                  >
-                    <form
-                      onSubmit={handleSiteSubmit}
-                      className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-2xl border bg-[#111114] p-2 transition-colors ${
-                        inputError
-                          ? 'border-red-500/70'
-                          : 'border-white/[0.14] focus-within:border-empire/65'
+              <div className="w-full">
+                <form
+                  onSubmit={handleOnboardingSubmit}
+                  className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-2xl border bg-[#131317] p-2 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] transition-all ${
+                    inputError
+                      ? 'border-red-500/70'
+                      : 'border-white/[0.18] hover:border-white/[0.28] focus-within:border-empire focus-within:shadow-[0_0_0_4px_rgba(218,252,104,0.10),0_24px_60px_-16px_rgba(0,0,0,0.85)]'
+                  }`}
+                >
+                  <div className="flex flex-1 items-center gap-3 px-3.5 py-2.5 sm:py-2 min-w-0">
+                    <Globe
+                      className={`h-4 w-4 shrink-0 transition-colors ${
+                        parsed?.valid ? 'text-empire' : 'text-neutral-400'
                       }`}
-                    >
-                      <div className="flex flex-1 items-center gap-2.5 px-3.5 py-2 sm:py-1.5 min-w-0">
-                        <Globe className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />
-                        <input
-                          type="text"
-                          value={siteInput}
-                          onChange={(e) => {
-                            setSiteInput(e.target.value)
-                            if (inputError) setInputError(false)
-                          }}
-                          placeholder={
-                            fr
-                              ? 'Entrez votre site internet (ex : votre-site.fr)'
-                              : 'Enter your website (e.g. your-site.com)'
-                          }
-                          aria-label={fr ? 'Votre site internet' : 'Your website'}
-                          className="w-full bg-transparent text-sm sm:text-[15px] text-white placeholder:text-neutral-500 focus:outline-none min-w-0"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-6 py-3.5 text-sm font-semibold text-black transition-all hover:brightness-105 active:scale-[0.99]"
-                      >
-                        <span>{fr ? 'Continuer' : 'Continue'}</span>
-                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                      </button>
-                    </form>
-
-                    <div className="my-3.5 flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
-                      <span className="h-px flex-1 bg-white/[0.08]" aria-hidden />
-                      <span>{fr ? 'ou directement' : 'or directly'}</span>
-                      <span className="h-px flex-1 bg-white/[0.08]" aria-hidden />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <a
-                        href="/join-us"
-                        onClick={() => trackAmplitude('empire_call_clicked', { source: 'home-hero-direct' })}
-                        className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-[1.5px] border-white/45 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-white transition-all hover:border-white hover:bg-white/[0.11]"
-                      >
-                        <span>{fr ? 'Réserver ma démo' : 'Book my demo'}</span>
-                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                      </a>
-                      <a
-                        href={TRIAL_URL}
-                        onClick={onTrial}
-                        className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#111114] px-4 py-2.5 text-sm font-semibold text-neutral-200 transition-all hover:border-white/45 hover:bg-[#17171b] hover:text-white"
-                      >
-                        {fr ? 'Essai gratuit 7 jours' : '7-day free trial'}
-                      </a>
-                    </div>
-
-                    <p className="mt-2.5 text-center text-xs text-neutral-400">
-                      {fr
-                        ? '30 min en visio · On installe Empire ensemble · Gratuit'
-                        : '30 min video call · We set up Empire together · Free'}
-                    </p>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="tunnel-step-2"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.22 }}
-                    className="w-full rounded-2xl border border-empire/35 bg-[#111114] p-5 text-left"
+                      aria-hidden
+                    />
+                    <input
+                      type="text"
+                      inputMode="url"
+                      autoComplete="url"
+                      value={siteInput}
+                      onChange={(e) => {
+                        setSiteInput(e.target.value)
+                        if (inputError) setInputError('')
+                      }}
+                      placeholder={
+                        fr
+                          ? 'votre-site.fr ou lien de votre offre'
+                          : 'your-site.com or offer link'
+                      }
+                      aria-label={fr ? 'Lien de votre site ou offre' : 'Your website or offer link'}
+                      className="w-full bg-transparent text-[15px] sm:text-base text-white placeholder:text-neutral-500 focus:outline-none min-w-0"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={launching}
+                    className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-6 py-3.5 sm:py-4 text-sm sm:text-[15px] font-bold text-black shadow-[0_0_24px_rgba(218,252,104,0.22)] transition-all hover:brightness-105 active:scale-[0.99] disabled:opacity-75"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-empire/30 bg-empire/10 px-2.5 py-0.5 text-[11px] font-medium text-empire">
-                        <Check className="h-3 w-3" />
-                        {displayDomain}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setTunnelStep(1)}
-                        className="text-xs text-neutral-400 hover:text-white transition-colors"
-                      >
-                        {fr ? 'Modifier' : 'Edit'}
-                      </button>
-                    </div>
-
-                    <p className="mt-3 text-base sm:text-[17px] font-semibold tracking-tight text-white">
-                      {fr
-                        ? `On va traquer chaque clic et prospect vers ${displayDomain}`
-                        : `We’ll track every click and lead to ${displayDomain}`}
-                    </p>
-
-                    <div className="mt-3 space-y-2 rounded-xl border border-white/[0.07] bg-[#0b0b0e] p-3 text-xs">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-neutral-400">
-                          {fr ? 'Lien court sous vos posts & DM auto' : 'Short link in posts & auto-DMs'}
-                        </span>
-                        <span className="font-mono font-semibold text-empire shrink-0">
-                          graab.me/{displaySlug}
-                        </span>
-                      </div>
-                      <div className="h-px bg-white/[0.06]" />
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-neutral-400">
-                          {fr ? 'Attribution des RDV & ventes' : 'Calls & sales attribution'}
-                        </span>
-                        <span className="font-medium text-neutral-200 shrink-0">
-                          {fr ? 'Relié à chaque post' : 'Tied to every post'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex flex-col sm:flex-row gap-2.5">
-                      <button
-                        type="button"
-                        onClick={handleContinueDemo}
-                        className={`${CTA_PRIMARY} flex-1 text-sm py-3.5 px-5`}
-                      >
-                        <span>{fr ? 'Activer en démo avec nous (30 min)' : 'Activate live on a 30-min demo'}</span>
+                    {launching ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>{fr ? 'Configuration…' : 'Setting up…'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>{fr ? 'Commencer gratuitement' : 'Start for free'}</span>
                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                      </button>
-                      <a
-                        href={`${TRIAL_URL}&url=${encodeURIComponent(`https://${displayDomain}`)}`}
-                        onClick={handleContinueTrialWithSite}
-                        className={`${CTA_SECONDARY} text-xs sm:text-sm py-3.5 px-4`}
-                      >
-                        {fr ? 'Essai 7j en autonomie' : 'Self-serve 7d trial'}
-                      </a>
-                    </div>
-                  </motion.div>
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                {inputError ? (
+                  <p role="alert" className="mt-2.5 text-xs text-red-400">
+                    {inputError}
+                  </p>
+                ) : parsed?.valid ? (
+                  <p className="mt-3 inline-flex items-center gap-1.5 text-xs sm:text-[13px] text-neutral-300">
+                    <Check className="h-3.5 w-3.5 shrink-0 text-empire" />
+                    {fr ? (
+                      <>
+                        Lance la configuration de votre espace avec{' '}
+                        <span className="font-medium text-white">{parsed.cleanDest}</span>
+                      </>
+                    ) : (
+                      <>
+                        Starts your workspace setup with{' '}
+                        <span className="font-medium text-white">{parsed.cleanDest}</span>
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <p className="mt-3 text-center text-xs sm:text-[13px] text-neutral-400">
+                    {fr ? (
+                      <>
+                        Essai gratuit 7 jours · Prêt en 2 min ·{' '}
+                        <a
+                          href={TRIAL_URL}
+                          onClick={onTrial}
+                          className="text-neutral-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60"
+                        >
+                          Continuer sans lien
+                        </a>
+                      </>
+                    ) : (
+                      <>
+                        7-day free trial · Ready in 2 min ·{' '}
+                        <a
+                          href={TRIAL_URL}
+                          onClick={onTrial}
+                          className="text-neutral-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60"
+                        >
+                          Continue without a link
+                        </a>
+                      </>
+                    )}
+                  </p>
                 )}
-              </AnimatePresence>
+              </div>
             )}
           </div>
 
           {/* 7 channels row cleanly centered underneath */}
           {!autopilot && (
-            <div className="flex items-center gap-3 text-neutral-500">
+            <div className="mt-1 flex items-center gap-3 text-neutral-500">
               <span className="text-xs text-neutral-500">{fr ? 'Publie sur' : 'Publishes to'}</span>
               <div className="flex items-center gap-3 text-neutral-400 [&_svg]:h-4 [&_svg]:w-4 [&_path]:fill-current [&_circle]:fill-current">
                 <SocialIcons.linkedin />
