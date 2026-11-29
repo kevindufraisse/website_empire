@@ -10,7 +10,7 @@ let log='';for(const stream of [server.stdout,server.stderr])stream.on('data',da
 const reports=[],browsers=[]
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function at(page,selector,progress){
- const mapped=selector==='[data-scroll-discovery="comparison"]'?{value:.40+progress*.32,phase:'comparison'}:selector==='#formula-lead-messages'?{value:.72+progress*.16,phase:'instagram'}:selector==='#formula-youtube'?{value:.88+progress*.12,phase:'long'}:null
+ const mapped=selector==='[data-scroll-discovery="comparison"]'?{value:.46+progress*.16,phase:'comparison'}:selector==='#formula-lead-messages'?{value:.62+progress*.22,phase:'instagram'}:selector==='#formula-youtube'?{value:.84+progress*.16,phase:'long'}:null
  await page.locator(mapped?'[data-unified-formats]':selector).evaluate((el,p)=>{scrollTo({top:el.getBoundingClientRect().top+scrollY+p*(el.getBoundingClientRect().height-innerHeight),behavior:'instant'})},mapped?mapped.value:progress)
  if(mapped)await page.waitForFunction(phase=>document.querySelector('[data-unified-formats]')?.getAttribute('data-journey-phase')===phase,mapped.phase)
  if(selector==='#formula-ideas')await page.waitForFunction(p=>{const i=Math.min(6,Math.floor(p*7)),root=document.querySelector('#formula-ideas');return root?.querySelector('[data-idea-example]')?.getAttribute('data-idea-example')===String(i)&&Number(getComputedStyle(root.querySelector(`[data-idea-layer="${i}"] [data-idea-reply]`)).opacity)>.99},progress)
@@ -168,7 +168,7 @@ try{
    // The transition from Clone to lead magnet to YouTube shares one viewport.
    const shared=page.locator('[data-format-viewport]')
    let priorBox
-   for(const [progress,phase] of [[.36,'short'],[.56,'comparison'],[.85,'instagram'],[.96,'long']]){
+   for(const [progress,phase] of [[.36,'short'],[.54,'comparison'],[.74,'instagram'],[.94,'long']]){
     await page.locator('[data-unified-formats]').evaluate((el,p)=>scrollTo({top:el.getBoundingClientRect().top+scrollY+p*(el.getBoundingClientRect().height-innerHeight),behavior:'instant'}),progress)
     await page.waitForFunction(phase=>document.querySelector('[data-unified-formats]')?.getAttribute('data-journey-phase')===phase,phase)
     await page.waitForTimeout(200)
@@ -177,7 +177,7 @@ try{
     priorBox=box
    }
    const travelUnified=await page.locator('[data-unified-formats]').evaluate(el=>el.offsetHeight-innerHeight)
-   assert(travelUnified*.32>viewport.height*3,'Lead comparison has more than three viewport heights of travel')
+   assert(travelUnified*.16>viewport.height*1.2,'Lead comparison has over one viewport height of travel')
    await at(page,'[data-story="team"]',.86)
    assert.equal(await team.locator('[data-team-cost-total]').innerText(),'0 €')
    const distribution=page.locator('[data-story="distribution"]')

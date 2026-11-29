@@ -30,10 +30,10 @@ async function at(page, t) {
   const root = t >= .28 && t <= .698 ? '[data-unified-formats]' : null
   if (root) {
     let raw
-    if (t >= .628) raw = .72 + Math.min(.999, (t - .628) / .07) * .16
-    else if (t >= .595) raw = .88 + (t - .595) / .033 * .12
+    if (t >= .628) raw = .62 + Math.min(.999, (t - .628) / .07) * .22
+    else if (t >= .595) raw = .84 + (t - .595) / .033 * .16
     else {
-      const a = [.305, .35, .415, .475, .535, .590], b = [0, .08, .16, .24, .32, .40]
+      const a = [.305, .35, .415, .475, .535, .590], b = [0, .092, .184, .276, .368, .46]
       let i = a.findIndex((v, j) => j < a.length - 1 && t >= v && t < a[j + 1]); if (i < 0) i = t < a[0] ? 0 : 4
       raw = b[i] + (t - a[i]) / (a[i + 1] - a[i]) * (b[i + 1] - b[i])
     }
@@ -101,7 +101,7 @@ try {
       assert.equal((await page.locator('#formula-ideas h2').innerText()).replace(/\s+/g, ' ').trim(), 'Une idée en tête ? Documentez-la en vocal.')
       await screenshot(page, `${name}-chat`)
       let firstPreview
-      for (const [t, kind] of [[.32, 0], [.38, 1], [.44, 2], [.50, 3], [.56, 4], [.75, 5]]) {
+      for (const [t, kind] of [[.32, 0], [.385, 1], [.445, 2], [.505, 3], [.565, 4], [.614, 5]]) {
         await at(page, t)
         const scene = page.locator(`[data-scene="formats"][data-format="${kind}"][aria-hidden="false"]`)
         await scene.waitFor({ state: 'visible' })
