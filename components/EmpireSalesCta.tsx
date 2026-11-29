@@ -5,12 +5,12 @@ import { startFreeTrial } from '@/lib/startTrial'
 import { trackAmplitude } from '@/lib/amplitude'
 import { CTA_PRIMARY, CTA_SECONDARY, CtaPair } from '@/components/ui/cta'
 
-export default function EmpireSalesCta({ source, showDemo = true }: { source: string; showDemo?: boolean }) {
+export default function EmpireSalesCta({ source, showDemo = false }: { source: string; showDemo?: boolean }) {
   const { lang } = useLanguage()
   const fr = lang === 'fr'
   return (
-    // Choix de Kevin (25 novembre 2026) : la démo en principal, l'essai à côté.
-    // Sans démo (`showDemo` à false), l'essai reste seul.
+    // Self-serve onboarding en action principale ; la démo n'apparaît plus en
+    // doublon sur le parcours (proposée uniquement en exit-intent si le visiteur quitte).
     showDemo ? (
       <CtaPair
         fr={fr}
