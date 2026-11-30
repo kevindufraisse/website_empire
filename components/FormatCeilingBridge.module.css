@@ -1,0 +1,110 @@
+/* Authentic Empire App blur_reveal animation:
+ * Book #1 (Atomic Habits) stays revealed; Book #2 (Deep Work) smoothly unblurs
+ * from ??? -> Deep Work with the exact #FCD34D active ring from TierListStage.tsx */
+
+.ringFirst {
+  animation: ringFirstLoop 5.6s ease-in-out infinite;
+}
+
+.ringSecond {
+  animation: ringSecondLoop 5.6s ease-in-out infinite;
+}
+
+.coverSecond {
+  animation: coverUnblurLoop 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.nameRevealedSecond {
+  animation: showSecondName 5.6s ease-in-out infinite;
+}
+
+.nameHiddenSecond {
+  animation: hideSecondMarks 5.6s ease-in-out infinite;
+}
+
+@keyframes ringFirstLoop {
+  0%, 38% {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.75), 0 0 0 2.5px #fcd34d;
+  }
+  44%, 88% {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), 0 0 0 0px rgba(0, 0, 0, 0), 0 0 0 0px rgba(252, 211, 77, 0);
+  }
+  94%, 100% {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.75), 0 0 0 2.5px #fcd34d;
+  }
+}
+
+@keyframes ringSecondLoop {
+  0%, 38% {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), 0 0 0 0px rgba(0, 0, 0, 0), 0 0 0 0px rgba(252, 211, 77, 0);
+  }
+  44%, 86% {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.75), 0 0 0 2.5px #fcd34d;
+  }
+  93%, 100% {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), 0 0 0 0px rgba(0, 0, 0, 0), 0 0 0 0px rgba(252, 211, 77, 0);
+  }
+}
+
+@keyframes coverUnblurLoop {
+  0%, 36% {
+    filter: blur(6px) saturate(0.82);
+    transform: scale(1.24);
+  }
+  46%, 86% {
+    filter: blur(0px) saturate(1);
+    transform: scale(1);
+  }
+  94%, 100% {
+    filter: blur(6px) saturate(0.82);
+    transform: scale(1.24);
+  }
+}
+
+@keyframes showSecondName {
+  0%, 40% {
+    opacity: 0;
+  }
+  46%, 86% {
+    opacity: 1;
+  }
+  92%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hideSecondMarks {
+  0%, 40% {
+    opacity: 1;
+  }
+  46%, 86% {
+    opacity: 0;
+  }
+  92%, 100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ringFirst {
+    animation: none;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), 0 0 0 2px #fcd34d;
+  }
+  .ringSecond {
+    animation: none;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85);
+  }
+  .coverSecond {
+    animation: none;
+    filter: blur(6px) saturate(0.82);
+    transform: scale(1.24);
+  }
+  .nameRevealedSecond {
+    animation: none;
+    opacity: 0;
+  }
+  .nameHiddenSecond {
+    animation: none;
+    opacity: 1;
+  }
+}
