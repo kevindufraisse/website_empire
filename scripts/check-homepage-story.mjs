@@ -98,7 +98,7 @@ try {
       assert.equal(await page.locator('[data-story="formula"] nav').count(), 0)
       assert.equal(await page.locator('[data-discovery-gate="true"], [data-locked="true"], #home-masterclass, #formula-secret').count(), 0)
       await at(page, .18)
-      assert.equal((await page.locator('#formula-ideas h2').innerText()).replace(/\s+/g, ' ').trim(), 'Une idée en tête ? Documentez-la en vocal.')
+      assert.equal((await page.locator('#formula-ideas h2').innerText()).replace(/\s+/g, ' ').trim(), 'Ne demandez pas à ChatGPT d’avoir une personnalité, partagez vos idées.')
       await screenshot(page, `${name}-chat`)
       let firstPreview
       for (const [t, kind] of [[.32, 0], [.385, 1], [.445, 2], [.505, 3], [.565, 4], [.614, 5]]) {

@@ -3,15 +3,15 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 import { useRef, useState } from 'react'
 import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import { BatteryFull, Check, CheckCheck, ChevronLeft, Mic, Plus, Send, Signal, Video, Camera, Play, Radar } from 'lucide-react'
+import { BatteryFull, Check, CheckCheck, ChevronLeft, Mic, Plus, Send, Signal, Sparkles, Video, Camera, Play, Radar } from 'lucide-react'
 import s from './LeadMagnetJourney.module.css'
 import scroll from './ScrollDiscovery.module.css'
 import v from './IdeaSourcePreview.module.css'
 import { SocialIcons } from './ui/social-icons'
 
 const EXAMPLES = [
-  { heading: ['Une idée en tête ?', 'Documentez-la en vocal.'], kind: 'voice', text: 'Comment choisir les bons créateurs business à suivre ? Ça dépend de ce qu’on veut apprendre.', reply: 'Vocal transcrit. Votre idée est enregistrée dans Empire.', format: 'Réponse en vidéo' },
-  { heading: ['Une idée de classement ?', 'Écrivez-la sur Telegram.'], kind: 'note', text: 'Faisons une tier list des créateurs business français. Je veux expliquer qui suivre selon son objectif.', reply: 'Idée enregistrée. On prépare votre classement.', format: 'Tier list' },
+  { heading: ['Ne demandez pas à ChatGPT d’avoir une personnalité,', 'partagez vos idées.'], kind: 'voice', text: 'Comment choisir les bons créateurs business à suivre ? Ça dépend de ce qu’on veut apprendre.', reply: 'Vocal transcrit. Votre idée est enregistrée dans Empire.', format: 'Réponse en vidéo' },
+  { heading: ['Une idée de classement ?', 'Écrivez-la dans la messagerie.'], kind: 'note', text: 'Faisons une tier list des créateurs business français. Je veux expliquer qui suivre selon son objectif.', reply: 'Idée enregistrée. On prépare votre classement.', format: 'Tier list' },
   { heading: ['Une image à commenter ?', 'Envoyez une capture d’écran.'], kind: 'capture', text: 'J’aimerais parler de la réalité de l’entrepreneuriat.', reply: 'Capture reçue. Sujet enregistré : persévérer quand on entreprend.', format: 'Point de vue' },
   { heading: ['Un Reel Instagram vous inspire ?', 'Partagez-le pour y réagir.'], kind: 'reel', text: 'Je veux réagir avec mon expérience.', reply: 'Reel reçu. L’extrait accompagnera votre réaction.', format: 'Réaction' },
   { heading: ['Une vidéo YouTube à creuser ?', 'Envoyez le lien.'], kind: 'youtube', text: 'Je veux répondre aux questions que cette vidéo soulève.', reply: 'Vidéo enregistrée. Ses idées sont prêtes à développer.', format: 'Réponse en vidéo' },
@@ -69,7 +69,7 @@ export default function IdeaMessagesStory() {
   const [index, setIndex] = useState(0)
   useMotionValueEvent(scrollYProgress, 'change', value => setIndex(Math.min(EXAMPLES.length - 1, Math.max(0, Math.floor(value * EXAMPLES.length)))))
   const example = EXAMPLES[index]
-  const [lead, emphasis] = still ? ['Partage tes idées', 'sur Telegram.'] : example.heading
+  const [lead, emphasis] = still ? ['Ne demandez pas à ChatGPT d’avoir une personnalité,', 'partagez vos idées.'] : example.heading
   return <section ref={root} id="formula-ideas" className={`${s.ideas} ${scroll.ideas} ${v.ideas}`} data-story="messages" data-scroll-discovery="ideas" data-static={still} aria-labelledby="ideas-title">
     <div className={scroll.sticky} data-scroll-stage>
       <header className={`${s.heading} ${scroll.heading} ${v.heading}`} data-ideas-heading={still ? 'overview' : example.kind}>
@@ -79,7 +79,7 @@ export default function IdeaMessagesStory() {
       </header>
       <div className={`${s.ideaPhone} ${scroll.ideaPhone}`}>
         <div className={s.phoneStatus} aria-hidden="true"><b>9:41</b><i/><span><Signal size={12}/><BatteryFull size={18}/></span></div>
-        <header className={s.chatHeader}><ChevronLeft size={20} aria-hidden="true"/><span className={s.empireAvatar}>E</span><div><b>Empire</b><small>Ton assistant contenu</small></div><Video size={19} aria-hidden="true"/></header>
+        <header className={s.chatHeader}><ChevronLeft size={20} aria-hidden="true"/><span className={s.empireAvatar} aria-hidden="true"><Sparkles size={15}/></span><div><b>Empire</b><small>Ton assistant contenu</small></div><Video size={19} aria-hidden="true"/></header>
         <div className={`${s.chatBody} ${scroll.chatBody}`} data-idea-example={index}>
           {EXAMPLES.map((item, i) => <Exchange key={item.kind} index={i} progress={scrollYProgress} active={index === i} still={still}/>)}
         </div>

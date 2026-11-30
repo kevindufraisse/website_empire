@@ -55,7 +55,7 @@ try{
    // texte, puis on lit (`at` rescrolle ensuite).
    await ideas.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}))
    await page.waitForFunction(()=>/\S/.test(document.querySelector('#ideas-title')?.innerText||''))
-   assert((await ideas.locator('#ideas-title').innerText()).includes('Documentez-la en vocal.'))
+   assert((await ideas.locator('#ideas-title').innerText()).includes('partagez vos idées.'))
 
    const travel=await ideas.evaluate(el=>el.offsetHeight-innerHeight)
    assert(travel/7>=viewport.height*1.15,'Each exchange needs at least 1.15 viewport heights of scrolling')
@@ -67,7 +67,7 @@ try{
     await fits(page,exchange.locator('[data-idea-outgoing]'),`${name} outgoing ${i}`)
     await fits(page,exchange.locator('[data-idea-reply]'),`${name} reply ${i}`)
     const heading=ideas.locator('#ideas-title')
-    assert((await heading.innerText()).includes(['Documentez-la en vocal.', 'Écrivez-la sur Telegram.', 'Envoyez une capture d’écran.', 'Partagez-le pour y réagir.', 'Envoyez le lien.', 'Donnez votre point de vue.', 'vos concurrents, automatiquement.'][i]), 'The headline matches the active example')
+    assert((await heading.innerText()).includes(['partagez vos idées.', 'Écrivez-la dans la messagerie.', 'Envoyez une capture d’écran.', 'Partagez-le pour y réagir.', 'Envoyez le lien.', 'Donnez votre point de vue.', 'vos concurrents, automatiquement.'][i]), 'The headline matches the active example')
     const phone=await ideas.locator('[data-idea-example]').evaluate(el=>el.parentElement.getBoundingClientRect().toJSON())
     assert(phone.width<=280&&phone.width/phone.height<.60,'Keep the phone slim and portrait')
     if([3,4,5].includes(i)){const link=exchange.locator('[data-idea-source]');assert(await link.locator('svg').count()>0);assert((await link.innerText()).includes(['instagram.com/reel/','youtube.com/shorts/','linkedin.com/posts/'][i===3?0:i===4?1:2]))}

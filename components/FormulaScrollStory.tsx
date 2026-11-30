@@ -118,7 +118,7 @@ const WATCHED = [
 function CompetitorsMessage({ p }: { p: Progress }) {
   const at = IDEA_TIMELINE[6].at
   return <div className={s.marketExchange}><Reveal p={p} start={at} className={s.incoming}>
-    <span className={s.marketSender}><span>E</span>Empire te propose</span>
+    <span className={s.marketSender}><Sparkles size={11}/>Empire te propose</span>
     <p>Ce qui marche cette semaine chez les comptes que tu suis :</p>
     <div className={s.watchList}>{WATCHED.map((w, i) => <Reveal key={w.name} p={p} start={IDEA_TIMELINE[6 + i].at + (i === 0 ? .004 : 0)} className={s.watchRow}>
       {w.img ? <img src={w.img} alt={w.name}/> : <span className={s.watchNews}>BFM</span>}
@@ -157,7 +157,7 @@ function Chat({ p, active }: { p: Progress; active: boolean }) {
   })
   return <motion.div className={s.chatScene} data-scene="chat" style={{ opacity, y }} aria-hidden={!active}>
     <div className={`${s.phone} ${s.chatPhone}`}><PhoneTop/>
-      <div className={s.chatHeader}><ChevronLeft size={19}/><span className={s.empireBadge}>E</span><div><b>Empire</b><small>Ton assistant contenu</small></div><Video size={18}/></div>
+      <div className={s.chatHeader}><ChevronLeft size={19}/><div><b>Empire</b><small>Ton assistant contenu</small></div><Video size={18}/></div>
       <div ref={viewportRef} className={s.chatViewport}><span className={s.dayStamp}>Aujourd’hui</span><motion.div ref={trackRef} className={s.chatTrack} style={{ y: trackY }}>{SENDS.map((_, i) => <ChatExchange key={i} p={p} index={i}/>)}<CompetitorsMessage p={p}/></motion.div></div>
       <div className={s.composer}><Plus size={18}/><div><motion.span>{typed}</motion.span><span className={s.composePlaceholder}>Message</span></div><span className={s.sendIcon}><Send size={16}/><motion.i style={{ opacity: tap, scale: tapScale }}/></span></div><div className={s.phoneHome}/>
     </div>
@@ -209,7 +209,7 @@ function Recording({ p, kind, cloneP }: { p: Progress; kind: number; cloneP: Pro
   const tap = useTransform(p, [.294, .299, .304], [0, 1, 0])
   return <div className={`${s.phone} ${s.recordPhone}`}>
     <PhoneTop dark/>
-    <div className={s.cameraTop}><span><span className={s.empireBadge}>E</span>Empire · {LABELS[kind]}</span><span className={s.rec}><i/>{kind === 4 ? 'IA' : 'REC'} <motion.b>{time}</motion.b></span></div>
+    <div className={s.cameraTop}><span><b>Empire</b> · {LABELS[kind]}</span><span className={s.rec}><i/>{kind === 4 ? 'IA' : 'REC'} <motion.b>{time}</motion.b></span></div>
     <div className={s.recordViewport}>{kind === 4 ? <CloneVideo p={cloneP}/> : LABELS.slice(0, 4).map((_, i) => <FormatFrame key={i} p={p} index={i}/>)}</div>
     <div className={s.recordControls}><span>9:16</span><div className={s.recordButton}><i/><motion.span style={{ opacity: tap }}/></div><RotateCw size={21}/></div><div className={s.darkHome}/>
   </div>
@@ -263,7 +263,7 @@ function Calendar({ p, active }: { p: Progress; active: boolean }) {
   useMotionValueEvent(p, 'change', v => setDone(v >= .942))
   return <motion.div className={s.calendarScene} data-scene="republication" style={{ opacity }} aria-hidden={!active}>
     <div className={s.calendarIntro}><h3>150 000 vues.<br/><em>Une nouvelle date.</em></h3><p>Tes meilleurs contenus reviennent automatiquement dans ton calendrier, pour être diffusés à nouveau.</p><motion.div className={s.scheduleConfirmed} style={{ opacity: confirmed }}><Check size={18}/><span><b>Republication programmée</b><small>Mercredi 25 · 12:00</small></span></motion.div></div>
-    <div className={s.calendarApp}><header><span className={s.empireBadge}>E</span><div><b>Calendrier</b><small>Tes publications</small></div><CalendarDays size={20}/></header><div className={s.month}><b>Novembre</b><span>{done ? '1 republication ajoutée' : 'Sélection du meilleur contenu'}</span></div><div className={s.weekdays}>{['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((v, i) => <span key={i}>{v}</span>)}</div><div className={s.calendarGrid}>{Array.from({ length: 42 }, (_, i) => { const day = i - 5; return <div key={i} className={day === 25 ? s.targetDay : ''}><span>{day > 0 && day <= 30 ? day : ''}</span>{day === 4 && <small className={s.publishedMark}><Check size={10}/>Publié</small>}{day === 25 && <small className={s.targetTime}>12:00</small>}</div> })}<motion.div className={s.movingWinner} style={{ left, top, width, height, opacity: picked }}><div className={s.winnerVisual}><Composition kind={1} p={p} still/></div><div className={s.winnerMeta}><SocialIcons.tiktok/><b>150 000 vues</b><span>{TOPIC}</span></div><motion.span className={s.scheduledCheck} style={{ opacity: confirmed }}><Check size={11}/></motion.span></motion.div></div><footer><span><Check size={13}/>Le contenu qui a déjà trouvé son public.</span><motion.b style={{ opacity: confirmed }}>Reprogrammé</motion.b></footer></div>
+    <div className={s.calendarApp}><header><div><b>Empire · Calendrier</b><small>Tes publications</small></div><CalendarDays size={20}/></header><div className={s.month}><b>Novembre</b><span>{done ? '1 republication ajoutée' : 'Sélection du meilleur contenu'}</span></div><div className={s.weekdays}>{['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((v, i) => <span key={i}>{v}</span>)}</div><div className={s.calendarGrid}>{Array.from({ length: 42 }, (_, i) => { const day = i - 5; return <div key={i} className={day === 25 ? s.targetDay : ''}><span>{day > 0 && day <= 30 ? day : ''}</span>{day === 4 && <small className={s.publishedMark}><Check size={10}/>Publié</small>}{day === 25 && <small className={s.targetTime}>12:00</small>}</div> })}<motion.div className={s.movingWinner} style={{ left, top, width, height, opacity: picked }}><div className={s.winnerVisual}><Composition kind={1} p={p} still/></div><div className={s.winnerMeta}><SocialIcons.tiktok/><b>150 000 vues</b><span>{TOPIC}</span></div><motion.span className={s.scheduledCheck} style={{ opacity: confirmed }}><Check size={11}/></motion.span></motion.div></div><footer><span><Check size={13}/>Le contenu qui a déjà trouvé son public.</span><motion.b style={{ opacity: confirmed }}>Reprogrammé</motion.b></footer></div>
   </motion.div>
 }
 

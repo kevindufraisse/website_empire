@@ -3,27 +3,27 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import { ArrowDown, Check, ChevronDown, Eye, Hash, Headphones, MessageCircle, Mic, MicOff, Monitor, Phone, Plus, Search, Send, Smile, Users, Video } from 'lucide-react'
+import { ArrowDown, Bell, Check, CheckCheck, ChevronDown, Eye, Flame, Lightbulb, MessageCircle, Mic, MicOff, Monitor, Phone, Plus, Search, Send, Smile, Users, Video } from 'lucide-react'
 import s from './EmpireCommunity.module.css'
 
-// Section reprise de l'aperçu de novembre : le Slack se remplit au scroll,
-// puis bascule sur le live hebdo avec Kevin.
+// Communauté WhatsApp Empire : les échanges du groupe défilent au scroll,
+// puis basculent vers le live hebdomadaire avec Kevin.
 const KEVIN = '/founders/kevin.jpg'
 const MEMBERS = [
-  ['Maya', 'Consultante marketing'],
-  ['Karim', 'Consultant B2B'],
-  ['Nina', 'Experte en viralité'],
-  ['Thomas', 'Entrepreneur'],
+  ['Maya', 'Consultante marketing', '#53bdeb'],
+  ['Karim', 'Consultant B2B', '#34d399'],
+  ['Nina', 'Experte en viralité', '#fbbf24'],
+  ['Thomas', 'Entrepreneur', '#c084fc'],
 ] as const
 
 // person 4 = Kevin
 const MESSAGES = [
-  { person: 0, text: 'Ce post a fait 1 M de vues. Tu devrais tester ce format 👀', detail: 'Qui a déjà essayé une tier list dans sa niche ?', reactions: '🔥 8   🙌 5' },
-  { person: 1, text: 'J’ai utilisé Empire pour décliner cette vidéo. Ça m’a ramené 10 leads.', detail: 'Tu gardes la même accroche sur LinkedIn ?', reactions: '🎉 12   👏 6' },
-  { person: 2, text: 'Garde le même angle, mais adapte l’accroche au réseau.', detail: 'Sur LinkedIn, pars du problème de ton client. En vidéo, montre le résultat dès la première seconde. Teste deux entrées.', reactions: '💡 9   ✅ 4' },
-  { person: 3, text: 'On pourrait ajouter le clonage à partir d’un Reel ?', detail: 'J’aimerais reprendre un format avec mon visage et ma voix.', reactions: '👀 7' },
-  { person: 4, text: 'Oui, je te montre le parcours dans le live.', detail: 'Partage aussi le post que tu veux retravailler : on regarde tes comptes ensemble.', reactions: '🙌 11' },
-  { person: 2, text: 'Un conseil avant de republier : regarde aussi la rétention et les clics.', detail: 'Les vues attirent l’attention. Les bons sujets font venir les bonnes personnes.', reactions: '✅ 8' },
+  { person: 0, time: '10:14', text: 'Ce post a fait 1 M de vues. Vous devriez tester ce format 👀', detail: 'Qui a déjà essayé une tier list dans sa niche ?', reactions: '🔥 8   🙌 5' },
+  { person: 1, time: '10:16', text: 'J’ai utilisé Empire pour décliner cette vidéo. Ça m’a ramené 10 leads.', detail: 'Vous gardez la même accroche sur LinkedIn ?', reactions: '🎉 12   👏 6' },
+  { person: 2, time: '10:19', text: 'Garde le même angle, mais adapte l’accroche au réseau.', detail: 'Sur LinkedIn, pars du problème de ton client. En vidéo, montre le résultat dès la première seconde.', reactions: '💡 9   ✅ 4' },
+  { person: 3, time: '10:22', text: 'Quelqu’un a testé le clonage à partir d’un Reel ?', detail: 'J’aimerais reprendre un format viral avec mon visage et ma voix.', reactions: '👀 7' },
+  { person: 4, time: '10:24', text: 'Oui, je vous montre tout le parcours pendant le live.', detail: 'Envoyez aussi les posts que vous voulez retravailler ici : on regarde vos comptes ensemble.', reactions: '🙌 11' },
+  { person: 2, time: '10:27', text: 'Un conseil avant de republier : regardez aussi la rétention et les clics.', detail: 'Les vues attirent l’attention. Les bons sujets font venir les bonnes personnes.', reactions: '✅ 8' },
 ]
 
 function Member({ index, small = false }: { index: number; small?: boolean }) {
@@ -41,13 +41,21 @@ function Member({ index, small = false }: { index: number; small?: boolean }) {
   )
 }
 
-function SlackLogo() {
+function WhatsAppLogo({ size = 20 }: { size?: number }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-label="Slack">
-      <path d="M9 1v8M3 9h6" stroke="#36c5f0" strokeWidth="4" strokeLinecap="round" />
-      <path d="M23 9h-8M15 3v6" stroke="#2eb67d" strokeWidth="4" strokeLinecap="round" />
-      <path d="M15 23v-8M21 15h-6" stroke="#ecb22e" strokeWidth="4" strokeLinecap="round" />
-      <path d="M1 15h8M9 21v-6" stroke="#e01e5a" strokeWidth="4" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-label="WhatsApp">
+      <circle cx="12" cy="12" r="11" fill="#25D366" />
+      <path
+        fill="#fff"
+        d="M16.6 14.2c-.25-.13-1.48-.73-1.7-.81-.23-.09-.4-.13-.57.12-.17.26-.65.82-.8.99-.14.17-.29.19-.54.06-.25-.12-1.06-.39-2.02-1.25-.75-.67-1.25-1.49-1.4-1.74-.15-.26-.02-.39.11-.52.11-.11.25-.29.38-.44.12-.15.17-.25.25-.42.08-.17.04-.32-.02-.45-.06-.12-.57-1.37-.78-1.88-.2-.49-.41-.42-.57-.43h-.48c-.17 0-.45.06-.68.32-.23.26-.89.87-.89 2.12s.91 2.46 1.04 2.63c.13.17 1.79 2.74 4.34 3.84.61.26 1.08.42 1.45.54.61.19 1.16.16 1.6.1.49-.07 1.48-.6 1.69-1.19.21-.58.21-1.08.15-1.19-.06-.1-.23-.17-.48-.3Z"
+      />
+      <path
+        stroke="#fff"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 5.4a6.5 6.5 0 0 0-5.64 9.74L5.5 18.5l3.47-.84A6.5 6.5 0 1 0 12 5.4Z"
+      />
     </svg>
   )
 }
@@ -59,27 +67,35 @@ function ThreadMessage({ p, index, reduced }: { p: MotionValue<number>; index: n
   const opacity = useTransform(p, range, [0, 1])
   const y = useTransform(p, range, [20, 0])
   return (
-    <motion.article className={s.threadMessage} style={reduced ? { opacity: 1, y: 0 } : { opacity, y }}>
-      <div className={s.messageAvatar}>{kevin ? <img src={KEVIN} alt="Kevin" /> : <Member index={m.person} />}</div>
-      <div className={s.messageCopy}>
+    <motion.article
+      className={`${s.threadMessage} ${kevin ? s.threadMessageHost : ''}`}
+      style={reduced ? { opacity: 1, y: 0 } : { opacity, y }}
+    >
+      <div className={s.messageAvatar}>{kevin ? <img src={KEVIN} alt="Kevin Dufraisse" /> : <Member index={m.person} />}</div>
+      <div className={`${s.messageBubble} ${kevin ? s.hostBubble : ''}`}>
         <header>
-          <b>{kevin ? 'Kevin Dufraisse' : MEMBERS[m.person][0]}</b>
-          <small>{kevin ? 'Empire' : MEMBERS[m.person][1]}</small>
+          <b style={{ color: kevin ? '#dafc68' : MEMBERS[m.person][2] }}>
+            {kevin ? 'Kevin Dufraisse' : MEMBERS[m.person][0]}
+          </b>
+          <small>{kevin ? 'Fondateur · Empire' : MEMBERS[m.person][1]}</small>
           {m.person === 2 && <span>Conseil expert</span>}
         </header>
         <p>{m.text}</p>
         <p>{m.detail}</p>
         {index === 0 && (
           <div className={s.sharedPost}>
-            <img src="/formats/tierlist.webp" alt="Exemple de Reel partagé dans la communauté" />
+            <img src="/formats/tierlist.webp" alt="Exemple de Reel partagé dans le groupe WhatsApp" />
             <span>
               <b>La tier list qui ouvre la discussion</b>
-              <small>Format à tester dans ton activité</small>
+              <small>Format partagé dans le groupe</small>
               <i><Eye size={12} />1 M de vues · exemple</i>
             </span>
           </div>
         )}
-        <div className={s.messageReactions}>{m.reactions}<span>Répondre dans le fil</span></div>
+        <div className={s.messageFooter}>
+          <span className={s.messageReactions}>{m.reactions}</span>
+          <span className={s.messageTime}>{m.time} <CheckCheck size={12} /></span>
+        </div>
       </div>
     </motion.article>
   )
@@ -125,15 +141,14 @@ export default function EmpireCommunitySection() {
         <div className={s.wrap}>
           <header className={s.heading}>
             <div>
-
               <h2>
-                {live ? 'Tes comptes. Tes questions.' : 'Pose tes questions.'}
+                {live ? 'Vos comptes. Vos questions.' : 'Posez vos questions.'}
                 <br />
-                <em>{live ? 'Notre live hebdomadaire.' : 'Nos experts te répondent.'}</em>
+                <em>{live ? 'Notre live hebdomadaire.' : 'Sur le groupe WhatsApp.'}</em>
               </h2>
               <p>{live
-                ? 'Chaque semaine, pose tes questions et échange avec nos experts sur tes contenus et ta stratégie.'
-                : 'Rejoins notre live hebdomadaire pour faire analyser tes contenus et préparer tes prochains tests.'}</p>
+                ? 'Chaque semaine, posez vos questions en direct et échangez avec nos experts sur vos contenus et votre stratégie.'
+                : 'Échangez chaque jour sur WhatsApp avec nos experts et faites analyser vos contenus lors du live hebdomadaire.'}</p>
             </div>
             <a className={s.hostCredit} href="/community/kevin-favikon.webp" target="_blank" rel="noreferrer" aria-label="Voir le classement Favikon de Kevin Dufraisse">
               <img src="/community/kevin-favikon.webp" alt="Kevin Dufraisse classé numéro 1 Growth et Lead Generation France par Favikon, février 2025" />
@@ -146,48 +161,70 @@ export default function EmpireCommunitySection() {
             </a>
           </header>
 
-          <div className={s.slack}>
-            <div className={s.slackTop}>
-              <SlackLogo />
-              <b>Empire</b>
-              <span><Search size={12} />Rechercher dans la communauté</span>
+          <div className={s.whatsapp}>
+            <div className={s.waTop}>
+              <WhatsAppLogo size={20} />
+              <b>WhatsApp · Communauté Empire</b>
+              <span><Search size={12} />Rechercher dans le groupe WhatsApp</span>
               <img src={KEVIN} alt="Kevin Dufraisse" />
             </div>
-            <div className={s.slackBody}>
+            <div className={s.waBody}>
               <aside className={s.sidebar}>
-                <h3>Empire Community <ChevronDown size={13} /></h3>
-                <span className={s.sidebarIntro}><Users size={13} />Créateurs, consultants, entrepreneurs</span>
-                <small>CANAUX</small>
-                <div><Hash />bienvenue</div>
-                <div className={live ? '' : s.selectedChannel}><Hash />tes-contenus <i /></div>
-                <div><Hash />conseils-viralité</div>
-                <div><Hash />idées-produit</div>
-                <div className={live ? s.selectedChannel : ''}><Headphones />lives-hebdo</div>
-                <small>LE LIVE DE LA SEMAINE</small>
-                <div className={s.liveInChannel}><Headphones /><span>Analyse de tes comptes<small>Avec Kevin Dufraisse</small></span></div>
+                <h3>Communauté Empire <ChevronDown size={13} /></h3>
+                <span className={s.sidebarIntro}><Users size={13} />Créateurs, consultants &amp; entrepreneurs</span>
+                <small>GROUPES WHATSAPP</small>
+                <div><span className={s.groupIcon}><Bell size={11} /></span>Annonces &amp; replays</div>
+                <div className={live ? '' : s.selectedChannel}>
+                  <span className={s.groupIcon}><Flame size={11} /></span>
+                  <span>Retours contenus</span>
+                  <i>4</i>
+                </div>
+                <div><span className={s.groupIcon}><Lightbulb size={11} /></span>Hooks &amp; formats viraux</div>
+                <div><span className={s.groupIcon}><MessageCircle size={11} /></span>Questions &amp; entraide</div>
+                <div className={live ? s.selectedChannel : ''}>
+                  <span className={s.groupIcon}><Video size={11} /></span>
+                  <span>Live du lundi · 14 h</span>
+                  {live && <i>LIVE</i>}
+                </div>
+                <small>CHAQUE SEMAINE</small>
+                <div className={s.liveInChannel}>
+                  <Video size={13} />
+                  <span>Analyse de vos comptes<small>En direct avec Kevin Dufraisse</small></span>
+                </div>
                 <div className={s.memberStack}>
                   <img src={KEVIN} alt="" />
                   {[0, 1, 2, 3].map((i) => <Member key={i} index={i} small />)}
                 </div>
-                <p className={s.sidebarBottom}>Des idées à tester.<br />Des retours pour progresser.</p>
+                <p className={s.sidebarBottom}>Accès direct sur WhatsApp.<br />Un live chaque semaine.</p>
               </aside>
 
               <div className={s.channel}>
                 <header>
-                  <div>{live ? <Headphones size={18} /> : <Hash size={18} />}<b>{live ? 'live · analyse de tes comptes' : 'tes-contenus'}</b></div>
-                  <span className={s.exampleLabel}>Illustration · échanges et live de la communauté</span>
+                  <div className={s.channelHeadLeft}>
+                    <span className={s.channelBadge}>{live ? <Video size={13} /> : <WhatsAppLogo size={16} />}</span>
+                    <div>
+                      <b>{live ? 'Live hebdo · Analyse de vos comptes' : 'Retours sur vos contenus'}</b>
+                      <small>Kevin, Maya, Karim, Nina, Thomas et les membres Empire</small>
+                    </div>
+                  </div>
+                  <div className={s.channelHeadRight}>
+                    <span className={s.exampleLabel}>Illustration · groupe WhatsApp &amp; live</span>
+                    <span className={s.headerIcons} aria-hidden="true"><Video size={14} /><Phone size={13} /></span>
+                  </div>
                 </header>
                 <div className={s.channelStage}>
                   <motion.div className={s.messagesPane} style={{ opacity: messagesOpacity }} aria-hidden={live}>
                     <div ref={viewport} className={s.messagesViewport}>
                       <motion.div ref={track} className={s.messagesTrack} style={reduced ? { y: 0 } : { y: trackY }}>
-                        <div className={s.chatDay}>Dans la communauté</div>
+                        <div className={s.chatDay}><span>Aujourd’hui · Groupe WhatsApp Empire</span></div>
                         {MESSAGES.map((_, i) => <ThreadMessage key={i} p={progress} index={i} reduced={reduced} />)}
                       </motion.div>
                     </div>
                     <div className={s.composer}>
-                      <span>Partage ton post, une question, une idée…</span>
-                      <div><Plus size={14} /><Smile size={14} /><span><Send size={13} /></span></div>
+                      <Plus size={15} />
+                      <Smile size={15} />
+                      <span className={s.composerInput}>Écrire un message dans le groupe WhatsApp…</span>
+                      <span className={s.sendBtn}><Send size={12} /></span>
                     </div>
                   </motion.div>
 
@@ -195,12 +232,17 @@ export default function EmpireCommunitySection() {
                     <div className={s.channelMessage}>
                       <img src={KEVIN} alt="" />
                       <div>
-                        <b>Kevin Dufraisse <span>Hôte</span></b>
-                        <p>On prend tes questions et on regarde tes comptes ensemble.</p>
+                        <b>Kevin Dufraisse <span>Lien envoyé sur WhatsApp</span></b>
+                        <p>On est en direct ! Envoyez vos comptes et vos posts dans le groupe, on les analyse ensemble.</p>
                       </div>
+                      <small>14:00 <CheckCheck size={11} /></small>
                     </div>
                     <div className={s.huddle}>
-                      <div className={s.huddleTitle}><Headphones size={13} /><b>En live avec Kevin Dufraisse</b><span>CHAQUE SEMAINE</span></div>
+                      <div className={s.huddleTitle}>
+                        <span className={s.liveDot} />
+                        <b>En live avec Kevin Dufraisse</b>
+                        <span>CHAQUE SEMAINE</span>
+                      </div>
                       <div className={s.callGrid}>
                         <div className={s.hostVideo}>
                           <img src="/legende/kevin-interview.jpg" alt="Kevin Dufraisse en live avec la communauté Empire" />
@@ -225,9 +267,9 @@ export default function EmpireCommunitySection() {
                     </div>
                     <div className={s.liveQuestion}>
                       <MessageCircle size={14} />
-                      <span><b>La question de Maya</b>« Quelle accroche vous testeriez sur mon prochain Reel ? »</span>
+                      <span><b>Message WhatsApp de Maya</b>« Quelle accroche vous testeriez sur mon prochain Reel ? »</span>
                     </div>
-                    <div className={s.replay}><Check size={13} /><span>Le replay et les ressources restent dans le canal.</span></div>
+                    <div className={s.replay}><Check size={13} /><span>Le replay et les retours sont partagés directement sur WhatsApp.</span></div>
                   </motion.div>
                 </div>
               </div>
@@ -236,12 +278,12 @@ export default function EmpireCommunitySection() {
 
           <div className={s.communityFooter}>
             <div className={s.communitySteps}>
-              <button type="button" onClick={() => setForced(0.45)} aria-pressed={!live}>01 · Les échanges</button>
-              <button type="button" onClick={() => setForced(0.88)} aria-pressed={live}>02 · Le live</button>
+              <button type="button" onClick={() => setForced(0.45)} aria-pressed={!live}>01 · Le groupe WhatsApp</button>
+              <button type="button" onClick={() => setForced(0.88)} aria-pressed={live}>02 · Le live hebdo</button>
             </div>
-            <span><ArrowDown size={11} />Continue à scroller</span>
+            <span><ArrowDown size={11} />Continuez à scroller</span>
           </div>
-          <p className={s.ambition}>Notre ambition : réunir la plus grande communauté mondiale d’experts en viralité.</p>
+          <p className={s.ambition}>Notre ambition : réunir la plus grande communauté francophone d’experts en création de contenu.</p>
         </div>
       </div>
     </section>

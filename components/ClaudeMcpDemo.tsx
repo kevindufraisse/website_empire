@@ -33,7 +33,7 @@ function Conversation({ p, index, active, complete }: { p: MotionValue<number>; 
   const responseY = useTransform(p, [at + .065, at + .105], [14, 0])
   return <motion.div className={s.conversation} style={{ opacity: complete ? (active ? 1 : 0) : opacity }} aria-hidden={!active}>
     <div className={s.userMessage}>{(index === 0 || index === 3) && <span className={s.attachment}><ReelThumb/><span>Reel partagé<small>Se dire CEO quand on travaille seul</small></span><Paperclip size={12}/></span>}<motion.p>{complete ? REQUESTS[index].prompt : typed}</motion.p></div>
-    <motion.div className={s.assistant} style={{ opacity: complete ? 1 : response, y: complete ? 0 : responseY }}><span className={s.toolAction}><span className={s.empire}>E</span>Empire <span>· {REQUESTS[index].tool}</span><Check size={13}/></span><p>{REQUESTS[index].answer}</p><Result index={index}/></motion.div>
+    <motion.div className={s.assistant} style={{ opacity: complete ? 1 : response, y: complete ? 0 : responseY }}><span className={s.toolAction}><b>Empire</b> <span>· {REQUESTS[index].tool}</span><Check size={13}/></span><p>{REQUESTS[index].answer}</p><Result index={index}/></motion.div>
   </motion.div>
 }
 export default function ClaudeMcpDemo() {
@@ -51,7 +51,7 @@ export default function ClaudeMcpDemo() {
   const complete = manual !== null || !!reduced
   return <section id="empire-claude" ref={ref} className={`${s.section} ${reduced ? s.reduced : ''}`} aria-label="Piloter Empire depuis Claude"><div data-viewport-stage className={s.sticky}>
     <div className={s.intro}><small>04 · TEMPS / DEPUIS CLAUDE</small><h2>Dis-le à Claude.<br/><em>Empire s’en occupe.</em></h2><p>Écrire, programmer, republier, créer un lead magnet. Tes contenus avancent depuis une conversation.</p><div className={s.actions}>{REQUESTS.map((item, i) => { const Icon = ICONS[i]; return <button type="button" key={item.label} onClick={() => setManual(i)} aria-pressed={selected === i} className={selected === i ? s.current : ''}><Icon size={19}/><span><b>{item.label}</b><small>{item.detail}</small></span><span className={s.step}>{i + 1}</span></button> })}</div></div>
-    <div className={s.chatShell}><header><Asterisk className={s.claudeMark} size={25}/><b>Claude</b><span><span className={s.empire}>E</span>MCP · Empire connecté<Check size={12}/></span></header><div className={s.viewport}>{complete ? <Conversation key={`selected-${selected}`} p={p} index={selected} active complete/> : REQUESTS.map((_, i) => <Conversation key={`scroll-${i}`} p={p} index={i} active={selected === i} complete={false}/>)}</div><div className={s.composer}><span>Demande à Claude…</span><div><Plus size={16}/><span>Empire</span><i><ArrowUp size={17}/></i></div></div></div>
+    <div className={s.chatShell}><header><Asterisk className={s.claudeMark} size={25}/><b>Claude</b><span>MCP · Empire connecté<Check size={12}/></span></header><div className={s.viewport}>{complete ? <Conversation key={`selected-${selected}`} p={p} index={selected} active complete/> : REQUESTS.map((_, i) => <Conversation key={`scroll-${i}`} p={p} index={i} active={selected === i} complete={false}/>)}</div><div className={s.composer}><span>Demande à Claude…</span><div><Plus size={16}/><span>Empire</span><i><ArrowUp size={17}/></i></div></div></div>
     <div className={s.caption}><span><ArrowDown size={12}/>Continue à scroller ou choisis une demande</span><small>Démonstration illustrée · aucune publication réelle</small></div>
   </div></section>
 }

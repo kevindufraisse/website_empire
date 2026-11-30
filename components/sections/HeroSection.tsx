@@ -327,33 +327,7 @@ export default function HeroSection() {
                       </>
                     )}
                   </p>
-                ) : (
-                  <p className="mt-3 text-center text-xs sm:text-[13px] text-neutral-400">
-                    {fr ? (
-                      <>
-                        Essai gratuit 7 jours · Prêt en 2 min ·{' '}
-                        <a
-                          href={TRIAL_URL}
-                          onClick={onTrial}
-                          className="text-neutral-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60"
-                        >
-                          Continuer sans lien
-                        </a>
-                      </>
-                    ) : (
-                      <>
-                        7-day free trial · Ready in 2 min ·{' '}
-                        <a
-                          href={TRIAL_URL}
-                          onClick={onTrial}
-                          className="text-neutral-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60"
-                        >
-                          Continue without a link
-                        </a>
-                      </>
-                    )}
-                  </p>
-                )}
+                ) : null}
               </div>
             )}
           </div>
