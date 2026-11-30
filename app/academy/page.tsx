@@ -22,31 +22,31 @@ const testimonials = [
 export default function AcademyPage() {
   return (
     <main lang="fr" className="bg-[#080808] text-white">
-      <section className="relative overflow-hidden pb-16 pt-24 md:pb-24 md:pt-32">
+      <section className="relative overflow-hidden pb-10 pt-[76px] sm:pb-12 sm:pt-20 lg:pb-14 lg:pt-20">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,rgb(var(--empire-rgb)/.12),transparent_70%)]" />
         <div className="container relative">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+          <div className="grid items-center gap-6 sm:gap-10 lg:grid-cols-[1.2fr_minmax(0,420px)] lg:gap-12 xl:grid-cols-[1.2fr_minmax(0,440px)] xl:gap-16">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[.16em] text-neutral-300">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[.15em] text-neutral-300 sm:px-3 sm:text-[11px] sm:tracking-[.16em]">
                 <span className="h-1.5 w-1.5 rounded-full bg-empire" />Empire Academy · Admission sur dossier
               </p>
-              <h1 className="mt-6 max-w-2xl text-[38px] font-bold leading-[1.05] tracking-[-.035em] sm:text-6xl">
+              <h1 className="mt-3.5 max-w-2xl text-[30px] font-bold leading-[1.07] tracking-[-.035em] sm:mt-5 sm:text-5xl lg:text-[46px] xl:text-[52px]">
                 Gagne <span className="text-empire">six chiffres</span> par an en pilotant l’image des entrepreneurs qui comptent.
               </h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-neutral-300 sm:text-lg">
+              <p className="mt-3.5 max-w-xl text-[15px] leading-[1.55] text-neutral-300 sm:mt-5 sm:text-base sm:leading-relaxed lg:text-[17px]">
                 Head of Content, c’est le métier qui construit le personal branding des dirigeants, des avocats, des médecins et des fondateurs. Empire Academy en forme une poignée chaque mois. Une vraie reconversion, un vrai investissement, et un dossier que Kevin valide lui-même.
               </p>
-              <div className="mt-8 max-w-sm"><a href="#candidature" className={CTA_PRIMARY}>Déposer ma candidature</a></div>
-              <p className="mt-3 max-w-sm text-xs leading-relaxed text-neutral-500">10 places par mois · Dossier lu par Kevin · Appel de qualification</p>
+              <div className="mt-5 max-w-sm sm:mt-6 lg:mt-7"><a href="#candidature" className={CTA_PRIMARY}>Déposer ma candidature</a></div>
+              <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-neutral-500">10 places par mois · Dossier lu par Kevin · Appel de qualification</p>
             </div>
-            <div>
-              <div className="grid grid-cols-4 gap-2 lg:grid-cols-2 lg:gap-4">
+            <div className="lg:ml-auto lg:w-full">
+              <div className="grid grid-cols-4 gap-2 lg:grid-cols-2 lg:gap-3.5">
                 {[testimonials[2], testimonials[3], testimonials[0], testimonials[1]].map((person, index) => (
-                  <a href="#testimonials-title" key={person.id} className={`group min-w-0 ${index % 2 ? 'lg:translate-y-6' : ''}`} aria-label={`Découvrir le témoignage de ${person.name}`}>
+                  <a href="#testimonials-title" key={person.id} className={`group min-w-0 ${index % 2 ? 'lg:translate-y-3' : ''}`} aria-label={`Découvrir le témoignage de ${person.name}`}>
                     {/* Real students, from the same recordings shown below. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`https://image.mux.com/${person.id}/thumbnail.jpg?time=${person.time}&width=600`} alt={person.name} width={480} height={600} className={`aspect-[4/5] w-full rounded-xl bg-neutral-900 object-cover ring-1 ring-white/10 grayscale-[35%] transition group-hover:grayscale-0 lg:aspect-square lg:rounded-2xl ${index === 0 ? 'object-[30%_center]' : 'object-center'}`} />
-                    <span className="mt-2 block truncate text-xs font-semibold text-neutral-300 lg:text-sm">{person.name.split(' ')[0]}</span>
+                    <span className="mt-1.5 block truncate text-xs font-semibold text-neutral-300 lg:mt-2 lg:text-sm">{person.name.split(' ')[0]}</span>
                   </a>
                 ))}
               </div>
