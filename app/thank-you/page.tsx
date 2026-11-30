@@ -9,8 +9,8 @@ import LoomEmbed, { VSL_LOOM_ID } from '@/components/LoomEmbed'
 
 const BOOKING_WELCOME_LOOM_ID = '5bcf1787728447bd9c79406bb2b7e699'
 
-const SLACK_INVITE =
-  'https://join.slack.com/t/empire-community/shared_invite/zt-48r5is0lz-MiYTUfVBYgNymUbb56h_6g'
+const WHATSAPP_COMMUNITY_INVITE =
+  'https://chat.whatsapp.com/LWopp6vuqCaHzu0k3aTWzU'
 
 function ThankYouContent() {
   const { lang } = useLanguage()
@@ -33,26 +33,26 @@ function ThankYouContent() {
   }, [fromWaitlist])
 
   return (
-    <main className="relative min-h-screen bg-gradient-to-b from-black via-[#0f0f0f] to-black pt-24 md:pt-32">
+    <main className="relative min-h-screen bg-gradient-to-b from-black via-[#0f0f0f] to-black pt-20 md:pt-24">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_50%,rgb(var(--empire-rgb)_/_0.1),transparent)]" />
 
-      <div className="container py-12 relative z-10 px-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-8">
+      <div className="container py-6 md:py-8 relative z-10 px-4">
+        <div className="max-w-2xl mx-auto">
+          <div className="text-center mb-5">
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', duration: 0.6 }}
-              className="w-20 h-20 rounded-full bg-empire/20 border-4 border-empire flex items-center justify-center mx-auto mb-4 shadow-[0_0_50px_rgb(var(--empire-rgb)_/_0.3)]"
+              className="w-16 h-16 rounded-full bg-empire/20 border-4 border-empire flex items-center justify-center mx-auto mb-3 shadow-[0_0_50px_rgb(var(--empire-rgb)_/_0.3)]"
             >
-              <CheckCircle2 className="text-empire" size={40} />
+              <CheckCircle2 className="text-empire" size={32} />
             </motion.div>
 
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="text-3xl md:text-5xl font-bold text-white mb-3"
+              className="text-2xl md:text-4xl font-bold text-white mb-2"
             >
               {fromWaitlist
                 ? fr
@@ -95,7 +95,7 @@ function ThankYouContent() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.35 }}
-            className="mb-8"
+            className="mb-5"
           >
             <p className="mb-3 text-center text-sm text-neutral-400">
               {fromWaitlist
@@ -125,30 +125,37 @@ function ThankYouContent() {
             className="mb-10"
           >
             <a
-              href={SLACK_INVITE}
+              href={WHATSAPP_COMMUNITY_INVITE}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition hover:border-empire/40 hover:bg-white/[0.06]"
+              className="flex items-center gap-4 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/[0.06] p-5 transition hover:border-[#25D366]/55 hover:bg-[#25D366]/[0.1]"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#4A154B]">
-                <svg viewBox="0 0 122.8 122.8" className="h-6 w-6" aria-hidden>
-                  <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" fill="#E01E5A" />
-                  <path d="M45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3z" fill="#36C5F0" />
-                  <path d="M97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3z" fill="#2EB67D" />
-                  <path d="M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z" fill="#ECB22E" />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#25D366]">
+                <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden>
+                  <path
+                    fill="#0b141a"
+                    d="M16.6 14.2c-.25-.13-1.48-.73-1.7-.81-.23-.09-.4-.13-.57.12-.17.26-.65.82-.8.99-.14.17-.29.19-.54.06-.25-.12-1.06-.39-2.02-1.25-.75-.67-1.25-1.49-1.4-1.74-.15-.26-.02-.39.11-.52.11-.11.25-.29.38-.44.12-.15.17-.25.25-.42.08-.17.04-.32-.02-.45-.06-.12-.57-1.37-.78-1.88-.2-.49-.41-.42-.57-.43h-.48c-.17 0-.45.06-.68.32-.23.26-.89.87-.89 2.12s.91 2.46 1.04 2.63c.13.17 1.79 2.74 4.34 3.84.61.26 1.08.42 1.45.54.61.19 1.16.16 1.6.1.49-.07 1.48-.6 1.69-1.19.21-.58.21-1.08.15-1.19-.06-.1-.23-.17-.48-.3Z"
+                  />
+                  <path
+                    stroke="#0b141a"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 4.2a7.7 7.7 0 0 0-6.68 11.54L4.2 19.8l4.18-.99A7.7 7.7 0 1 0 12 4.2Z"
+                  />
                 </svg>
               </span>
               <span className="min-w-0 flex-1 text-left">
                 <span className="block text-base font-bold text-white">
-                  {fr ? 'Rejoindre la communauté Slack' : 'Join the Slack community'}
+                  {fr ? 'Rejoindre la communauté WhatsApp' : 'Join the WhatsApp community'}
                 </span>
-                <span className="mt-0.5 block text-sm text-neutral-400">
+                <span className="mt-0.5 block text-sm text-neutral-300">
                   {fr
-                    ? 'En attendant notre message, échange avec les membres Empire.'
-                    : 'While you wait for our message, talk with Empire members.'}
+                    ? 'En attendant notre rendez-vous, échange avec les membres Empire sur WhatsApp.'
+                    : 'Before our call, connect with Empire members on WhatsApp.'}
                 </span>
               </span>
-              <ExternalLink size={16} className="shrink-0 text-neutral-500" />
+              <ExternalLink size={16} className="shrink-0 text-[#25D366]" />
             </a>
           </motion.div>
 

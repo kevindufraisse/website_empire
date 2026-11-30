@@ -4,45 +4,9 @@ import { createOrUpdateContact, addTagToContact, ValidationError } from '@/lib/s
 export const runtime = 'nodejs'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-const FALLBACK_INVITE =
-  'https://join.slack.com/t/empire-community/shared_invite/zt-48r5is0lz-MiYTUfVBYgNymUbb56h_6g'
+const WHATSAPP_INVITE =
+  'https://chat.whatsapp.com/LWopp6vuqCaHzu0k3aTWzU'
 const COMMUNITY_TAG_ID = 2173710
-
-async function inviteOnSlack(email: string): Promise<{
-  invited: boolean
-  inviteUrl: string
-}> {
-  const base = (process.env.WA_SETTER_API_URL || '').replace(/\/$/, '')
-  const secret = process.env.WA_SETTER_SECRET
-  if (!base || !secret) return { invited: false, inviteUrl: FALLBACK_INVITE }
-
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 4000)
-  try {
-    const resp = await fetch(`${base}/api/slack/community-email-invite`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-wa-setter-secret': secret,
-      },
-      body: JSON.stringify({ email }),
-      signal: controller.signal,
-    })
-    clearTimeout(timer)
-    const data = (await resp.json().catch(() => ({}))) as {
-      invited?: boolean
-      inviteUrl?: string
-    }
-    return {
-      invited: Boolean(data.invited),
-      inviteUrl: data.inviteUrl || FALLBACK_INVITE,
-    }
-  } catch (err) {
-    clearTimeout(timer)
-    console.error('[community-join] slack invite', err)
-    return { invited: false, inviteUrl: FALLBACK_INVITE }
-  }
-}
 
 async function tagInSysteme(email: string, locale: string): Promise<number> {
   if (!process.env.SYSTEMEIO_API_KEY) {
@@ -63,7 +27,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (String(body.company || '').trim()) {
-    return NextResponse.json({ success: true, inviteUrl: FALLBACK_INVITE })
+    return NextResponse.json({ success: true, inviteUrl: WHATSAPP_INVITE })
   }
 
   const email = String(body.email || '').trim().toLowerCase()
@@ -78,12 +42,8 @@ export async function POST(req: NextRequest) {
   }
 
   let contactId: number
-  let slack: Awaited<ReturnType<typeof inviteOnSlack>>
   try {
-    ;[contactId, slack] = await Promise.all([
-      tagInSysteme(email, lang),
-      inviteOnSlack(email),
-    ])
+    contactId = await tagInSysteme(email, lang)
   } catch (err) {
     if (err instanceof ValidationError) {
       console.warn('[community-join] systemeio validation', err.message)
@@ -102,7 +62,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     success: true,
     contactId,
-    invited: slack.invited,
-    inviteUrl: slack.inviteUrl,
+    invited: true,
+    inviteUrl: WHATSAPP_INVITE,
   })
 }

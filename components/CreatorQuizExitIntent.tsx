@@ -11,18 +11,26 @@ import posthog from 'posthog-js'
 
 const SESSION_KEY = 'community-popup-exit'
 const FALLBACK_INVITE =
-  'https://join.slack.com/t/empire-community/shared_invite/zt-48r5is0lz-MiYTUfVBYgNymUbb56h_6g'
+  'https://chat.whatsapp.com/LWopp6vuqCaHzu0k3aTWzU'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 type Step = 'email' | 'access'
 
-function SlackLogo({ className }: { className?: string }) {
+function WhatsAppIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 122.8 122.8" className={className} aria-hidden="true">
-      <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" fill="#E01E5A" />
-      <path d="M45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3z" fill="#36C5F0" />
-      <path d="M97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3z" fill="#2EB67D" />
-      <path d="M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z" fill="#ECB22E" />
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="#25D366" />
+      <path
+        fill="#fff"
+        d="M16.6 14.2c-.25-.13-1.48-.73-1.7-.81-.23-.09-.4-.13-.57.12-.17.26-.65.82-.8.99-.14.17-.29.19-.54.06-.25-.12-1.06-.39-2.02-1.25-.75-.67-1.25-1.49-1.4-1.74-.15-.26-.02-.39.11-.52.11-.11.25-.29.38-.44.12-.15.17-.25.25-.42.08-.17.04-.32-.02-.45-.06-.12-.57-1.37-.78-1.88-.2-.49-.41-.42-.57-.43h-.48c-.17 0-.45.06-.68.32-.23.26-.89.87-.89 2.12s.91 2.46 1.04 2.63c.13.17 1.79 2.74 4.34 3.84.61.26 1.08.42 1.45.54.61.19 1.16.16 1.6.1.49-.07 1.48-.6 1.69-1.19.21-.58.21-1.08.15-1.19-.06-.1-.23-.17-.48-.3Z"
+      />
+      <path
+        stroke="#fff"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 5.4a6.5 6.5 0 0 0-5.64 9.74L5.5 18.5l3.47-.84A6.5 6.5 0 1 0 12 5.4Z"
+      />
     </svg>
   )
 }
@@ -170,7 +178,7 @@ export default function CreatorQuizExitIntent() {
 
             <div className="relative z-10">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-empire/40 bg-empire/15 px-2.5 py-1">
-                <SlackLogo className="h-3.5 w-3.5" />
+                <WhatsAppIcon className="h-3.5 w-3.5" />
                 <span className="text-[10px] font-bold uppercase tracking-wider text-empire">
                   {fr ? 'Accès gratuit' : 'Free access'}
                 </span>
@@ -180,12 +188,12 @@ export default function CreatorQuizExitIntent() {
                 <>
                   <div className="rounded-2xl border border-white/10 bg-[linear-gradient(145deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02))] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                     <div className="flex items-start gap-3">
-                      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
-                        <SlackLogo className="h-6 w-6" />
+                      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#111b21] shadow-sm">
+                        <WhatsAppIcon className="h-7 w-7" />
                       </span>
                       <div>
                         <p className="text-[11px] font-bold uppercase tracking-wider text-empire">
-                          {fr ? 'Communauté privée Slack' : 'Private Slack community'}
+                          {fr ? 'Communauté privée WhatsApp' : 'Private WhatsApp community'}
                         </p>
                         <h2 className="mt-0.5 text-lg font-extrabold leading-snug text-white pr-6">
                           {fr
@@ -239,10 +247,10 @@ export default function CreatorQuizExitIntent() {
                       className="group relative flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-empire px-5 text-sm font-bold text-black shadow-[0_0_36px_rgb(var(--empire-rgb)_/_0.4)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
                     >
                       <span className="absolute inset-y-0 left-0 w-12 bg-white/20 blur-xl transition group-hover:w-20" />
-                      <SlackLogo className="relative h-4 w-4 shrink-0" />
+                      <WhatsAppIcon className="relative h-4 w-4 shrink-0" />
                       {submitting
                         ? (fr ? 'Enregistrement…' : 'Saving…')
-                        : (fr ? 'Recevoir le lien Slack' : 'Get Slack link')}
+                        : (fr ? 'Recevoir le lien WhatsApp' : 'Get WhatsApp link')}
                       <ArrowRight className="relative" size={16} />
                     </button>
                   </form>
@@ -267,11 +275,11 @@ export default function CreatorQuizExitIntent() {
                 <>
                   <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                     <div className="mb-3 flex items-center gap-3">
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white">
-                        <SlackLogo className="h-6 w-6" />
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#111b21]">
+                        <WhatsAppIcon className="h-7 w-7" />
                       </span>
                       <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-empire">Slack access</p>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-empire">WhatsApp</p>
                         <h2 className="text-lg font-bold text-white leading-snug">
                           {fr ? 'Ton accès est prêt.' : 'Your access is ready.'}
                         </h2>
@@ -279,8 +287,8 @@ export default function CreatorQuizExitIntent() {
                     </div>
                     <p className="text-sm text-neutral-300 leading-relaxed">
                       {fr
-                        ? 'Entre dans le Slack Empire en un clic. Le lien s’ouvre dans une nouvelle fenêtre.'
-                        : 'Join Empire Slack in one click. The link opens in a new window.'}
+                        ? 'Rejoins le groupe WhatsApp Empire en un clic. Le lien s’ouvre dans une nouvelle fenêtre.'
+                        : 'Join the Empire WhatsApp group in one click. The link opens in a new window.'}
                     </p>
                   </div>
 
@@ -291,8 +299,8 @@ export default function CreatorQuizExitIntent() {
                       className="group relative flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-empire px-5 text-sm font-bold text-black shadow-[0_0_36px_rgb(var(--empire-rgb)_/_0.4)] transition hover:brightness-110"
                     >
                       <span className="absolute inset-y-0 left-0 w-12 bg-white/20 blur-xl transition group-hover:w-20" />
-                      <SlackLogo className="relative h-4 w-4 shrink-0" />
-                      {fr ? 'Ouvrir Slack (nouvelle fenêtre)' : 'Open Slack (new window)'}
+                      <WhatsAppIcon className="relative h-4 w-4 shrink-0" />
+                      {fr ? 'Rejoindre le groupe WhatsApp' : 'Open WhatsApp group'}
                       <ExternalLink className="relative" size={16} />
                     </button>
                   </div>

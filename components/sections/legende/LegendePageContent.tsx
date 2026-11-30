@@ -8,7 +8,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { getEmpParam } from '@/hooks/useCalLink'
 import { TRIAL_URL } from '@/lib/startTrial'
 import { revenueBands, timings } from '@/lib/legende'
-import { plans, type FlowOutcome, type PlanId } from '@/lib/legende-flow'
+import { type FlowOutcome, type PlanId } from '@/lib/legende-flow'
 import { countryPhone } from '@/lib/legende-phone'
 import { SocialIcons } from '@/components/ui/social-icons'
 import LegendePhoneField from './LegendePhoneField'
@@ -16,6 +16,91 @@ import { INTRO_URL, PLACES_LEFT } from './LegendeMarketing'
 import styles from './legende-form.module.css'
 
 const CAL_LINK = 'team/empire-internet/audit-empire'
+
+const EMAIL_DOMAIN_TYPOS: Record<string, string> = {
+  'gmil.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gmial.com': 'gmail.com',
+  'gmail.con': 'gmail.com',
+  'gmail.fr': 'gmail.com',
+  'hotmal.com': 'hotmail.com',
+  'hotmail.con': 'hotmail.com',
+  'outlok.com': 'outlook.com',
+}
+
+function suggestEmailCorrection(raw: string): string | null {
+  const trimmed = raw.trim()
+  const at = trimmed.lastIndexOf('@')
+  if (at <= 0) return null
+  const local = trimmed.slice(0, at)
+  const domain = trimmed.slice(at + 1).toLowerCase()
+  const fixed = EMAIL_DOMAIN_TYPOS[domain]
+  return fixed ? `${local}@${fixed}` : null
+}
+
+export function buildCalPrefill({
+  firstName,
+  lastName,
+  email,
+  phoneNumber,
+  revenueBand,
+  timing,
+  company,
+  emp,
+}: {
+  firstName: string
+  lastName: string
+  email: string
+  phoneNumber: string
+  revenueBand: string
+  timing: string
+  company: string
+  emp: string | null
+}) {
+  const fullName = `${firstName.trim()} ${lastName.trim()}`.trim()
+  const cleanEmail = email.trim().toLowerCase()
+  const price =
+    revenueBand === '0'
+      ? '1k-5K€/mois'
+      : revenueBand === '100000'
+        ? '5k-10k€/mois'
+        : '+10K/mois'
+  const urgency =
+    timing === 'now'
+      ? 'Dès que possible'
+      : timing === 'quarter'
+        ? 'Dans 1 mois'
+        : 'Plus tard'
+
+  const params = new URLSearchParams()
+  if (emp) params.set('emp', emp)
+  if (fullName) params.set('name', fullName)
+  if (cleanEmail) params.set('email', cleanEmail)
+  if (phoneNumber) {
+    params.set('attendeePhoneNumber', phoneNumber)
+    params.set('smsReminderNumber', phoneNumber)
+  }
+  params.set('price', price)
+  params.set('urgency', urgency)
+  params.set('confirmation', 'Oui')
+  if (company.trim()) params.set('notes', company.trim())
+
+  return {
+    calLink: `${CAL_LINK}?${params.toString()}`,
+    config: {
+      layout: 'month_view' as const,
+      theme: 'dark' as const,
+      name: fullName,
+      email: cleanEmail,
+      attendeePhoneNumber: phoneNumber,
+      smsReminderNumber: phoneNumber,
+      price,
+      urgency,
+      confirmation: 'Oui',
+      ...(company.trim() ? { notes: company.trim() } : {}),
+    },
+  }
+}
 
 const REAL_CLIENT_AVATARS = [
   { name: 'Marguerite Demoures', src: '/case-studies/marguerite-demoures.png' },
@@ -28,14 +113,15 @@ const REAL_CLIENT_AVATARS = [
 const copy = {
   fr: {
     topStatus: `${PLACES_LEFT} places disponibles sur 10 · Appel 1-to-1`,
-    topCtaMobile: 'Candidater →',
     eyebrow: 'Accompagnement 1-to-1 · Done-for-you',
     headline: 'Travaille en 1-to-1 avec Kevin',
     headlineAccent: 'ou son équipe.',
     subtitle:
       'Tu parles 1 heure par semaine depuis ton iPhone avec tes écouteurs. On prépare tes sujets, on écrit dans ta voix, on monte et on publie chaque jour sur tes 7 réseaux.',
+    mobileSubtitle:
+      'Tu parles 1 h par semaine depuis ton iPhone. On produit et publie tout chaque jour sur tes 7 réseaux.',
     bullets: [
-      '1 interview par semaine (1 h max) avec Kevin (4 500 €/mois) ou un Head of Content formé par lui (1 000 à 3 000 €/mois)',
+      '1 interview par semaine (1 h max) avec Kevin ou un Head of Content formé par lui',
       'Production intégrale : posts quotidiens sur 7 réseaux + vidéos YouTube longues',
       'Offre, pricing et liens suivis retravaillés pour convertir tes vues en clients',
     ],
@@ -44,14 +130,15 @@ const copy = {
     clientsProof: '+100 dirigeants et fondateurs accompagnés',
     notReady: 'Tu préfères garder la main en autonomie ?',
     solo: 'Essayer l’app Empire 7 jours →',
-    steps: ['Tes coordonnées', 'Ton projet', 'Ton créneau'],
+    steps: ['Tes coordonnées', 'Ton activité', 'Ton créneau'],
     contactTitle: 'Réserver mon appel 1-to-1',
-    contactText: '30 secondes pour tes coordonnées, 3 questions sur ton activité, puis tu choisis ton créneau directement.',
+    contactText: '30 secondes pour tes coordonnées, 2 questions sur ton activité, puis tu choisis ton créneau directement.',
     firstName: 'Prénom',
     lastName: 'Nom',
     email: 'E-mail professionnel',
+    emailTypo: (s: string) => `Tu voulais écrire ${s} ?`,
+    emailFix: 'Corriger',
     projectTitle: 'Ton activité',
-    plan: 'Quelle formule t’intéresse ?',
     revenue: 'Chiffre d’affaires HT de ton entreprise (12 derniers mois)',
     unknown: 'Je ne connais pas ce chiffre',
     timing: 'Quand souhaites-tu démarrer ?',
@@ -65,7 +152,7 @@ const copy = {
     error: 'L’envoi a échoué. Tes réponses sont conservées, réessaie.',
     limit: 'Trop de tentatives. Réessaie dans 15 minutes.',
     bookTitle: (n: string) => `C’est bon, ${n}. Choisis ton créneau.`,
-    bookText: 'Un appel de 45 minutes avec l’équipe. Tes informations sont déjà pré-remplies.',
+    bookText: 'Un appel de 45 minutes avec l’équipe. Tes réponses sont déjà pré-remplies.',
     reviewTitle: 'Candidature bien reçue.',
     reviewText: (p: string) =>
       `Kevin et l’équipe lisent ta candidature et te rappellent au ${p} si un échange a du sens.`,
@@ -75,21 +162,20 @@ const copy = {
     altMore: 'Tu préfères avancer tout de suite, sans appel ?',
     altIntro: 'Réserver une session de conseil avec Kevin sur Intro',
     privacy: 'En continuant, tu acceptes que l’équipe Empire te recontacte au sujet de ton projet.',
-    calPreviewLabel: 'Étape 3 · Aperçu des prochains créneaux',
-    calPreviewBadge: 'L’agenda Cal.com s’ouvre juste après',
     terms: 'Conditions générales',
     privacyLink: 'Confidentialité',
   },
   en: {
     topStatus: `${PLACES_LEFT} spots left out of 10 · 1-to-1 Call`,
-    topCtaMobile: 'Apply →',
     eyebrow: '1-to-1 Done-for-you Program',
     headline: 'Work 1-to-1 with Kevin',
     headlineAccent: 'or his team.',
     subtitle:
       'You talk for 1 hour a week from your iPhone with earbuds. We prepare your topics, write in your voice, edit and publish daily across all 7 networks.',
+    mobileSubtitle:
+      'You talk 1 hr a week from your iPhone. We write, edit and publish daily across all 7 channels.',
     bullets: [
-      '1 weekly interview (1 hr max) with Kevin (€4,500/mo) or a Head of Content trained by him (€1,000–€3,000/mo)',
+      '1 weekly interview (1 hr max) with Kevin or a Head of Content trained by him',
       'Full daily production across 7 social channels + long-form YouTube videos',
       'Offer, pricing and tracked links refined to convert views into clients',
     ],
@@ -100,12 +186,13 @@ const copy = {
     solo: 'Try the Empire app free for 7 days →',
     steps: ['Your details', 'Your business', 'Your slot'],
     contactTitle: 'Book my 1-to-1 call',
-    contactText: '30 seconds for your details, 3 quick questions about your company, then pick your slot directly.',
+    contactText: '30 seconds for your details, 2 quick questions about your company, then pick your slot directly.',
     firstName: 'First name',
     lastName: 'Last name',
     email: 'Work email',
+    emailTypo: (s: string) => `Did you mean ${s}?`,
+    emailFix: 'Fix',
     projectTitle: 'Your business',
-    plan: 'Which option are you interested in?',
     revenue: 'Company revenue, excl. tax, over the last 12 months',
     unknown: 'I don’t know this figure',
     timing: 'When would you like to start?',
@@ -119,7 +206,7 @@ const copy = {
     error: 'Sending failed. Your answers are kept, please try again.',
     limit: 'Too many attempts. Try again in 15 minutes.',
     bookTitle: (n: string) => `You’re in, ${n}. Pick your slot.`,
-    bookText: 'A 45-minute call with the team. Your details are already pre-filled.',
+    bookText: 'A 45-minute call with the team. Your answers are already pre-filled.',
     reviewTitle: 'Application received.',
     reviewText: (p: string) =>
       `Kevin and the team will review your application and call you on ${p} if a conversation makes sense.`,
@@ -129,8 +216,6 @@ const copy = {
     altMore: 'Prefer to move forward right away, without a call?',
     altIntro: 'Book an advisory session with Kevin on Intro',
     privacy: 'By continuing, you agree that the Empire team may contact you about your project.',
-    calPreviewLabel: 'Step 3 · Upcoming slot preview',
-    calPreviewBadge: 'Cal.com calendar opens right after',
     terms: 'Terms',
     privacyLink: 'Privacy',
   },
@@ -152,58 +237,8 @@ async function post(path: string, body: object) {
   return { ok: res.ok, status: res.status, data: res.ok ? await res.json().catch(() => ({})) : {} }
 }
 
-function LegendeCalendarPreview({ fr, label, badge }: { fr: boolean; label: string; badge: string }) {
-  const [days, setDays] = useState<{ dow: string; day: number }[]>([])
-  useEffect(() => {
-    const out: { dow: string; day: number }[] = []
-    const d = new Date()
-    while (out.length < 5) {
-      d.setDate(d.getDate() + 1)
-      if (d.getDay() === 0 || d.getDay() === 6) continue
-      out.push({
-        dow: d.toLocaleDateString(fr ? 'fr-FR' : 'en-US', { weekday: 'short' }).replace('.', ''),
-        day: d.getDate(),
-      })
-    }
-    setDays(out)
-  }, [fr])
-
-  if (days.length === 0) return null
-
-  return (
-    <div
-      className="relative mt-4 overflow-hidden rounded-2xl border border-[#343230] bg-[#121110] p-4"
-      aria-hidden
-    >
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-neutral-500">{label}</p>
-      <div className="grid grid-cols-5 gap-2 select-none blur-[2px]">
-        {days.map((d) => (
-          <div key={`${d.dow}-${d.day}`} className="flex flex-col items-center gap-1.5">
-            <span className="text-[10px] uppercase text-neutral-500">{d.dow}</span>
-            <span className="text-sm font-bold text-neutral-300">{d.day}</span>
-            {[0, 1, 2].map((k) => (
-              <span
-                key={k}
-                className={`h-6 w-full rounded-md border border-white/10 ${
-                  k === 1 ? 'bg-autopilot/15 border-autopilot/30' : 'bg-white/[0.03]'
-                }`}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="absolute inset-x-0 bottom-0 top-9 flex items-center justify-center">
-        <span className="rounded-full border border-autopilot/30 bg-[#0c0b0a]/90 px-3.5 py-1.5 text-xs font-medium text-[#f1c99c]">
-          {badge}
-        </span>
-      </div>
-    </div>
-  )
-}
-
 export default function LegendePageContent({ initialPlan }: { initialPlan?: PlanId }) {
   const { lang } = useLanguage()
-  const fr = lang === 'fr'
   const t = copy[lang]
 
   const [step, setStep] = useState<0 | 1 | 2>(0)
@@ -212,7 +247,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
     lastName: '',
     email: '',
     phone: '',
-    plan: initialPlan ?? '',
+    plan: (initialPlan ?? 'unsure') as PlanId,
     revenueBand: '',
     timing: '',
     company: '',
@@ -226,6 +261,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
   const ids = useRef({ contact: uuid(), application: uuid() })
   const cardRef = useRef<HTMLDivElement>(null)
   const phone = countryPhone(form.phone, country)
+  const suggestedEmail = suggestEmailCorrection(form.email)
 
   useEffect(() => {
     if (outcome !== 'legende' && outcome !== 'alternative') return
@@ -233,6 +269,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
       cal('ui', {
         theme: 'dark',
         layout: 'month_view',
+        hideEventTypeDetails: true,
         cssVarsPerTheme: {
           light: { 'cal-brand': '#d4a574' },
           dark: { 'cal-brand': '#d4a574' },
@@ -282,7 +319,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
     void post('/api/legende/contact', {
       ...person(),
       submissionId: ids.current.contact,
-      plan: form.plan || undefined,
+      plan: initialPlan || undefined,
     }).catch(() => {})
     setStep(1)
   }
@@ -297,7 +334,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
         version: 3,
         ...person(),
         submissionId: ids.current.application,
-        plan: form.plan,
+        plan: form.plan || 'unsure',
         timing: form.timing,
         company: form.company.trim(),
         revenueBand: form.revenueBand === 'unknown' ? 'unknown' : Number(form.revenueBand),
@@ -317,7 +354,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
   }
 
   const radios = (
-    key: 'plan' | 'revenueBand' | 'timing',
+    key: 'revenueBand' | 'timing',
     options: { value: string; label: string }[],
     compact = false
   ) => (
@@ -339,61 +376,79 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
   )
 
   const emp = getEmpParam()
-  const calLink = emp ? `${CAL_LINK}?emp=${encodeURIComponent(emp)}` : CAL_LINK
+  const calBooking = buildCalPrefill({
+    firstName: form.firstName,
+    lastName: form.lastName,
+    email: form.email,
+    phoneNumber: phone?.number ?? '',
+    revenueBand: form.revenueBand,
+    timing: form.timing,
+    company: form.company,
+    emp,
+  })
   const calendarExpanded = step === 2 && (outcome === 'legende' || outcome === 'alternative')
 
   return (
-    <main lang={lang} className="min-h-screen bg-[#090909] text-white flex flex-col">
+    <main lang={lang} className="min-h-svh bg-[#090909] text-white flex flex-col">
       {/* Minimal Top Bar */}
-      <header className="border-b border-white/[0.07] bg-[#090909]/95 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <header className="border-b border-white/[0.07] bg-[#090909]/95 backdrop-blur-md shrink-0">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a
             href="/"
             className="text-lg font-bold tracking-tight text-white hover:text-[#f1c99c] transition-colors shrink-0"
           >
             Empire
           </a>
-          <div className="flex items-center gap-3 min-w-0">
-            <a
-              href="#candidature-form"
-              className="lg:hidden shrink-0 text-xs font-semibold text-autopilot hover:underline underline-offset-2"
-            >
-              {t.topCtaMobile}
-            </a>
-            <div className="hidden min-[380px]:flex items-center gap-2 text-xs text-neutral-400 min-w-0">
-              <span className="h-1.5 w-1.5 rounded-full bg-autopilot shrink-0" />
-              <span className="truncate">{t.topStatus}</span>
-            </div>
+          <div className="flex items-center gap-2 text-xs text-neutral-400 min-w-0">
+            <span className="h-1.5 w-1.5 rounded-full bg-autopilot shrink-0" />
+            <span className="truncate">{t.topStatus}</span>
           </div>
         </div>
       </header>
 
-      {/* Main 1-screen Split Booking Layout */}
+      {/* Main 1-screen Split Booking Layout — fits cleanly above the fold on desktop/laptop & shows context first on mobile */}
       <div
-        className={`mx-auto flex-1 w-full max-w-6xl px-4 sm:px-6 py-8 md:py-12 grid grid-cols-1 gap-10 lg:gap-12 items-start ${
-          calendarExpanded ? 'lg:grid-cols-[0.78fr_1.42fr]' : 'lg:grid-cols-[1fr_1.06fr]'
+        className={`mx-auto flex-1 w-full max-w-6xl px-4 sm:px-6 py-5 lg:py-6 grid grid-cols-1 gap-6 lg:gap-10 lg:items-center ${
+          calendarExpanded ? 'lg:grid-cols-[0.78fr_1.42fr] lg:items-start' : 'lg:grid-cols-[1fr_1.04fr]'
         }`}
       >
-        {/* Left Column — 1-to-1 Value Proposition & Real Client Proof */}
-        <div className="lg:sticky lg:top-8 order-2 lg:order-1">
-          <span className="inline-flex items-center gap-2 rounded-full border border-autopilot/35 bg-autopilot/10 px-3.5 py-1 text-xs font-medium text-[#f1c99c]">
+        {/* Mobile-only compact intro above the form so headline + Step 1 both stay above the fold */}
+        <div className="lg:hidden">
+          <span className="inline-flex items-center gap-2 rounded-full border border-autopilot/35 bg-autopilot/10 px-3 py-0.5 text-[11px] font-medium text-[#f1c99c]">
             <span className="h-1.5 w-1.5 rounded-full bg-autopilot" aria-hidden />
             {t.eyebrow}
           </span>
-
-          <h1 className="mt-4 text-[28px] sm:text-4xl lg:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.1] text-white text-balance">
+          <h1 className="mt-2.5 text-[24px] sm:text-3xl font-semibold tracking-[-0.03em] leading-[1.1] text-white text-balance">
             {t.headline}{' '}
             <span className="text-autopilot">{t.headlineAccent}</span>
           </h1>
-
-          <p className="mt-4 text-base text-neutral-400 leading-relaxed max-w-xl">
-            {t.subtitle}
+          <p className="mt-2 text-sm text-neutral-400 leading-snug">
+            {t.mobileSubtitle}
           </p>
+        </div>
+
+        {/* Left Column — 1-to-1 Value Proposition & Real Client Proof */}
+        <div className="order-3 lg:order-1">
+          <div className="hidden lg:block">
+            <span className="inline-flex items-center gap-2 rounded-full border border-autopilot/35 bg-autopilot/10 px-3.5 py-1 text-xs font-medium text-[#f1c99c]">
+              <span className="h-1.5 w-1.5 rounded-full bg-autopilot" aria-hidden />
+              {t.eyebrow}
+            </span>
+
+            <h1 className="mt-3.5 text-4xl xl:text-[2.4rem] font-semibold tracking-[-0.03em] leading-[1.08] text-white text-balance">
+              {t.headline}{' '}
+              <span className="text-autopilot">{t.headlineAccent}</span>
+            </h1>
+
+            <p className="mt-3 text-[15px] text-neutral-400 leading-relaxed max-w-xl">
+              {t.subtitle}
+            </p>
+          </div>
 
           {/* 3 crisp bullets */}
-          <ul className="mt-6 space-y-3">
+          <ul className="lg:mt-5 space-y-2.5">
             {t.bullets.map((b) => (
-              <li key={b} className="flex items-start gap-3 text-sm sm:text-[15px] text-neutral-200 leading-snug">
+              <li key={b} className="flex items-start gap-2.5 text-sm sm:text-[14.5px] text-neutral-200 leading-snug">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-autopilot/40 bg-autopilot/15 text-autopilot">
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
@@ -403,9 +458,9 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
           </ul>
 
           {/* 7 Networks Strip */}
-          <div className="mt-7 flex items-center gap-2.5 flex-wrap">
+          <div className="mt-5 flex items-center gap-2.5 flex-wrap">
             <span className="text-xs text-neutral-500">{t.publishedOn}</span>
-            <div className="flex items-center gap-2 text-neutral-300">
+            <div className="flex items-center gap-1.5 text-neutral-300">
               {[
                 { key: 'linkedin', Icon: SocialIcons.linkedin },
                 { key: 'instagram', Icon: SocialIcons.instagram },
@@ -417,7 +472,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
               ].map(({ key, Icon }) => (
                 <span
                   key={key}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-neutral-300 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_path]:fill-current [&_circle]:fill-current"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-neutral-300 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_path]:fill-current [&_circle]:fill-current"
                 >
                   <Icon />
                 </span>
@@ -426,13 +481,13 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
           </div>
 
           {/* Founder + Real Client Photos */}
-          <div className="mt-7 space-y-3.5 border-t border-white/[0.08] pt-6">
+          <div className="mt-5 space-y-3 border-t border-white/[0.08] pt-4">
             <div className="flex items-center gap-3">
               <img
                 src="/founders/kevin.jpg"
                 alt="Kevin Dufraisse"
-                width={38}
-                height={38}
+                width={36}
+                height={36}
                 className="h-9 w-9 rounded-full border border-autopilot/40 object-cover"
               />
               <div>
@@ -449,9 +504,9 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
                     src={c.src}
                     alt={c.name}
                     title={c.name}
-                    width={28}
-                    height={28}
-                    className="h-7 w-7 rounded-full border-2 border-[#090909] bg-neutral-800 object-cover"
+                    width={26}
+                    height={26}
+                    className="h-6 w-6 rounded-full border-2 border-[#090909] bg-neutral-800 object-cover"
                   />
                 ))}
               </div>
@@ -459,7 +514,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
             </div>
           </div>
 
-          <p className="mt-6 text-xs text-neutral-500">
+          <p className="mt-4 text-xs text-neutral-500">
             {t.notReady}{' '}
             <a href={TRIAL_URL} className="font-medium text-neutral-300 underline underline-offset-4 hover:text-white">
               {t.solo}
@@ -467,13 +522,13 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
           </p>
         </div>
 
-        {/* Right Column — Inline Existing /legende Qualification Form + CalendarPreview */}
-        <div id="candidature-form" ref={cardRef} className="order-1 lg:order-2 scroll-mt-6">
+        {/* Right Column — Compact Qualification Form + Pre-filled Cal.com */}
+        <div id="candidature-form" ref={cardRef} className="order-2 scroll-mt-4">
           <div className="relative overflow-hidden rounded-2xl border border-[#343230] bg-[#141312] text-white shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
             <div className="h-0.5 w-full bg-autopilot" aria-hidden />
 
             {/* 3-Step Header */}
-            <div className="border-b border-white/[0.08] bg-[#181614] px-5 py-3.5 sm:px-6">
+            <div className="border-b border-white/[0.08] bg-[#181614] px-4 py-3 sm:px-5">
               <ol className="flex items-center gap-2 text-xs font-semibold">
                 {t.steps.map((label, i) => (
                   <li
@@ -503,22 +558,22 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
             </div>
 
             {/* Step Body */}
-            <div className="p-5 sm:p-6">
+            <div className="p-4 sm:p-5">
               {step === 0 && (
-                <form onSubmit={submitContact} noValidate className={styles.fields}>
+                <form onSubmit={submitContact} noValidate className={styles.fieldsCompact}>
                   <div>
-                    <h2 className="text-xl font-semibold tracking-tight text-white">{t.contactTitle}</h2>
-                    <p className="mt-1 text-sm text-neutral-400">{t.contactText}</p>
+                    <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">{t.contactTitle}</h2>
+                    <p className="mt-1 text-xs sm:text-sm text-neutral-400">{t.contactText}</p>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <label className="text-sm">
                       {t.firstName}
                       <input
                         required
                         maxLength={60}
                         autoComplete="given-name"
-                        className={styles.field}
+                        className={styles.fieldCompact}
                         value={form.firstName}
                         onChange={(e) => set('firstName')(e.target.value)}
                       />
@@ -529,7 +584,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
                         required
                         maxLength={60}
                         autoComplete="family-name"
-                        className={styles.field}
+                        className={styles.fieldCompact}
                         value={form.lastName}
                         onChange={(e) => set('lastName')(e.target.value)}
                       />
@@ -556,10 +611,22 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
                       type="email"
                       maxLength={254}
                       autoComplete="email"
-                      className={styles.field}
+                      className={styles.fieldCompact}
                       value={form.email}
                       onChange={(e) => set('email')(e.target.value)}
                     />
+                    {suggestedEmail && (
+                      <span className="mt-1.5 flex items-center gap-2 text-xs text-[#f1c99c]">
+                        <span>{t.emailTypo(suggestedEmail)}</span>
+                        <button
+                          type="button"
+                          onClick={() => set('email')(suggestedEmail)}
+                          className="font-semibold underline underline-offset-2 hover:text-white"
+                        >
+                          {t.emailFix}
+                        </button>
+                      </span>
+                    )}
                   </label>
 
                   <label aria-hidden="true" className={styles.trap}>
@@ -572,14 +639,14 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
                     />
                   </label>
 
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-[11px] leading-snug text-neutral-500">
                     {t.privacy}{' '}
                     <a className="underline hover:text-neutral-300" href="/privacy">
                       {t.privacyLink}
                     </a>
                   </p>
 
-                  <div className={styles.actions}>
+                  <div className={styles.actionsCompact}>
                     <button type="submit" className={styles.primary + ' w-full sm:w-auto'}>
                       {t.next}
                       <ArrowRight aria-hidden size={17} />
@@ -589,20 +656,12 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
               )}
 
               {step === 1 && (
-                <form onSubmit={submitProject} className={styles.fields}>
+                <form onSubmit={submitProject} className={styles.fieldsCompact}>
                   <div>
-                    <h2 className="text-xl font-semibold tracking-tight text-white">{t.projectTitle}</h2>
+                    <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">{t.projectTitle}</h2>
                   </div>
 
-                  <fieldset disabled={busy} className={styles.fields}>
-                    <fieldset>
-                      <legend className="text-sm">{t.plan}</legend>
-                      {radios(
-                        'plan',
-                        Object.entries(plans).map(([value, l]) => ({ value, label: l[lang] }))
-                      )}
-                    </fieldset>
-
+                  <fieldset disabled={busy} className={styles.fieldsCompact}>
                     <fieldset>
                       <legend className="text-sm">{t.revenue}</legend>
                       {radios(
@@ -631,7 +690,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
                       <input
                         maxLength={200}
                         placeholder={t.companyHint}
-                        className={styles.field}
+                        className={styles.fieldCompact}
                         value={form.company}
                         onChange={(e) => set('company')(e.target.value)}
                       />
@@ -644,7 +703,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
                     </p>
                   )}
 
-                  <div className={styles.actions}>
+                  <div className={styles.actionsCompact}>
                     <button type="button" className={styles.back} onClick={() => setStep(0)}>
                       <ArrowLeft aria-hidden size={16} />
                       {t.back}
@@ -659,23 +718,17 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
 
               {step === 2 && (outcome === 'legende' || outcome === 'alternative') && (
                 <div>
-                  <h2 className="text-xl font-semibold tracking-tight text-white">
+                  <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">
                     {(outcome === 'legende' ? t.bookTitle : t.altTitle)(form.firstName.trim())}
                   </h2>
                   <p className="mt-1 text-sm text-neutral-400">
                     {outcome === 'legende' ? t.bookText : t.altText}
                   </p>
-                  <div className="mt-4 min-h-[560px]">
+                  <div className="mt-4 min-h-[540px]">
                     <Cal
-                      calLink={calLink}
-                      style={{ width: '100%', height: '100%', minHeight: 560 }}
-                      config={{
-                        layout: 'month_view',
-                        theme: 'dark',
-                        name: `${form.firstName.trim()} ${form.lastName.trim()}`,
-                        email: form.email.trim(),
-                        smsReminderNumber: phone?.number ?? '',
-                      }}
+                      calLink={calBooking.calLink}
+                      style={{ width: '100%', height: '100%', minHeight: 540 }}
+                      config={calBooking.config}
                     />
                   </div>
                   {outcome === 'alternative' && (
@@ -710,20 +763,11 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
               )}
             </div>
           </div>
-
-          {/* Blurred Calendar Preview shown below the form during Steps 0 & 1 */}
-          {step < 2 && (
-            <LegendeCalendarPreview
-              fr={fr}
-              label={t.calPreviewLabel}
-              badge={t.calPreviewBadge}
-            />
-          )}
         </div>
       </div>
 
       {/* Minimal Footer */}
-      <footer className="border-t border-white/[0.06] py-5 px-4 sm:px-6">
+      <footer className="border-t border-white/[0.06] py-3.5 px-4 sm:px-6 shrink-0">
         <div className="mx-auto flex max-w-6xl items-center justify-between text-xs text-neutral-500">
           <span>© {new Date().getFullYear()} Empire Internet</span>
           <span className="flex gap-4">

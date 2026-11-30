@@ -7,10 +7,11 @@ import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import type { CountryCode } from 'libphonenumber-js/min'
 import { getEmpParam } from '@/hooks/useCalLink'
 import { revenueBands, timings } from '@/lib/legende'
-import { plans, type FlowOutcome, type PlanId } from '@/lib/legende-flow'
+import { type FlowOutcome, type PlanId } from '@/lib/legende-flow'
 import { countryPhone } from '@/lib/legende-phone'
 import LegendePhoneField from './LegendePhoneField'
 import { INTRO_URL } from './LegendeMarketing'
+import { buildCalPrefill } from './LegendePageContent'
 import styles from './legende-form.module.css'
 
 const CAL_LINK = 'team/empire-internet/audit-empire'
@@ -69,7 +70,7 @@ async function post(path: string, body: object) {
 export default function LegendeApplyModal({ lang, initialPlan, onClose }: { lang: 'fr' | 'en'; initialPlan?: PlanId; onClose: () => void }) {
   const t = copy[lang]
   const [step, setStep] = useState<0 | 1 | 2>(0)
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', plan: initialPlan ?? '', revenueBand: '', timing: '', company: '', website: '' })
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', plan: (initialPlan ?? 'unsure') as PlanId, revenueBand: '', timing: '', company: '', website: '' })
   const [country, setCountry] = useState<CountryCode>('FR')
   const [invalidPhone, setInvalidPhone] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -89,7 +90,7 @@ export default function LegendeApplyModal({ lang, initialPlan, onClose }: { lang
   useEffect(() => { panel.current?.querySelector<HTMLElement>('input:not([type=hidden]), button[type=submit]')?.focus() }, [step, outcome])
   useEffect(() => {
     if (outcome !== 'legende' && outcome !== 'alternative') return
-    void getCalApi({}).then(cal => cal('ui', { theme: 'dark', layout: 'month_view', cssVarsPerTheme: { light: { 'cal-brand': '#d4a574' }, dark: { 'cal-brand': '#d4a574' } } }))
+    void getCalApi({}).then(cal => cal('ui', { theme: 'dark', layout: 'month_view', hideEventTypeDetails: true, cssVarsPerTheme: { light: { 'cal-brand': '#d4a574' }, dark: { 'cal-brand': '#d4a574' } } }))
   }, [outcome])
 
   const set = (key: keyof typeof form) => (value: string) => { setForm(f => ({ ...f, [key]: value })); setError(undefined) }
@@ -124,7 +125,7 @@ export default function LegendeApplyModal({ lang, initialPlan, onClose }: { lang
     } catch { setError('error') } finally { setBusy(false) }
   }
 
-  const radios = (key: 'plan' | 'revenueBand' | 'timing', options: { value: string; label: string }[], compact = false) =>
+  const radios = (key: 'revenueBand' | 'timing', options: { value: string; label: string }[], compact = false) =>
     <div className={styles.choices + (compact ? ' ' + styles.compact : '')}>
       {options.map(o => <label key={o.value} className={styles.option}>
         <input type="radio" name={key} value={o.value} required checked={form[key] === o.value} onChange={() => set(key)(o.value)} />
@@ -133,7 +134,16 @@ export default function LegendeApplyModal({ lang, initialPlan, onClose }: { lang
     </div>
 
   const emp = getEmpParam()
-  const calLink = emp ? `${CAL_LINK}?emp=${encodeURIComponent(emp)}` : CAL_LINK
+  const calBooking = buildCalPrefill({
+    firstName: form.firstName,
+    lastName: form.lastName,
+    email: form.email,
+    phoneNumber: phone?.number ?? '',
+    revenueBand: form.revenueBand,
+    timing: form.timing,
+    company: form.company,
+    emp,
+  })
 
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
@@ -170,7 +180,6 @@ export default function LegendeApplyModal({ lang, initialPlan, onClose }: { lang
           {step === 1 && <form onSubmit={submitProject} className={styles.fields}>
             <h2 id="apply-title" className="text-[22px] font-semibold tracking-tight">{t.projectTitle}</h2>
             <fieldset disabled={busy} className={styles.fields}>
-              <fieldset><legend>{t.plan}</legend>{radios('plan', Object.entries(plans).map(([value, l]) => ({ value, label: l[lang] })))}</fieldset>
               <fieldset><legend>{t.revenue}</legend>{radios('revenueBand', [...revenueBands.map(b => ({ value: String(b.minimum), label: b[lang].replace(/(\d) (?=\d|€|million)/g, '$1 ') })), { value: 'unknown', label: t.unknown }], true)}</fieldset>
               <fieldset><legend>{t.timing}</legend>{radios('timing', Object.entries(timings).map(([value, l]) => ({ value, label: l[lang] })))}</fieldset>
               <label>{t.company}<input maxLength={200} placeholder={t.companyHint} className={styles.field} value={form.company} onChange={e => set('company')(e.target.value)} /></label>
@@ -188,8 +197,8 @@ export default function LegendeApplyModal({ lang, initialPlan, onClose }: { lang
             <h2 id="apply-title" className="text-[22px] font-semibold tracking-tight">{(outcome === 'legende' ? t.bookTitle : t.altTitle)(form.firstName.trim())}</h2>
             <p className="mt-1 text-[15px] text-neutral-400">{outcome === 'legende' ? t.bookText : t.altText}</p>
             <div className="mt-4 min-h-[560px]">
-              <Cal calLink={calLink} style={{ width: '100%', height: '100%', minHeight: 560 }}
-                config={{ layout: 'month_view', theme: 'dark', name: `${form.firstName.trim()} ${form.lastName.trim()}`, email: form.email.trim(), smsReminderNumber: phone?.number ?? '' }} />
+              <Cal calLink={calBooking.calLink} style={{ width: '100%', height: '100%', minHeight: 560 }}
+                config={calBooking.config} />
             </div>
             {outcome === 'alternative' && <div className="mt-6 border-t border-white/10 pt-5">
               <p className="text-[14px] text-neutral-400">{t.altMore}</p>
