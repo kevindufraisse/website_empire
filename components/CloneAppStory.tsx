@@ -3,7 +3,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import { ArrowDown, ArrowRight, BatteryFull, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Link2, Library, PlusSquare, Signal, UserRound, Volume2, Wifi, Sparkles, Mic, Video, MessageSquare, LayoutGrid, Search, Bell, MoreHorizontal, MousePointer2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, BatteryFull, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Link2, Library, PlusSquare, Signal, UserRound, Volume2, Wifi, Mic, Video, MessageSquare, LayoutGrid, Search, Bell, MoreHorizontal, MousePointer2 } from 'lucide-react'
 import s from './CloneAppStory.module.css'
 import formats from './FormatJourney.module.css'
 import PreviewVideo from './PreviewVideo'
@@ -41,7 +41,7 @@ function ProcessingScreen({ p }: { p: Progress }) {
   const percentage = useTransform(p, v => `${Math.round(clamp((v - .32) / .31) * 100)} %`)
   const scaleX = useTransform(p, [.32, .63], [0, 1])
   return <div className={s.processing}>
-    <div className={s.transfer}><div><Clip/></div><span><Sparkles size={22}/></span><img src={FACE} alt="Ton visage"/></div>
+    <div className={s.transfer}><div><Clip/></div><span><ArrowRight size={20}/></span><img src={FACE} alt="Ton visage"/></div>
     <h3>Ton clone prend vie.</h3><p>Le même Reel.<br/>Ton visage. Ta voix.</p>
     <div className={s.progressLabel}><span>Création de la vidéo</span><motion.b>{percentage}</motion.b></div><div className={s.progressTrack}><motion.i style={{ scaleX }}/></div>
     <div className={s.taskList}>{['Vidéo récupérée', 'Voix appliquée', 'Visage intégré', 'Montage assemblé'].map((label, i) => <Task p={p} key={label} index={i} label={label}/>)}</div>

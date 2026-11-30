@@ -1,6 +1,6 @@
 'use client'
 import { motion, useTransform, type MotionValue } from 'framer-motion'
-import { ArrowRight, ArrowDown, Check, Link2, LockKeyhole, Sparkles, MousePointer2 } from 'lucide-react'
+import { ArrowRight, ArrowDown, Check, Link2, LockKeyhole, MousePointer2 } from 'lucide-react'
 import { startFreeTrial } from '@/lib/startTrial'
 import PreviewVideo from './PreviewVideo'
 import s from './ExtraFormatScenes.module.css'
@@ -12,7 +12,7 @@ export function CloneVideo({p,still=false}:{p:MotionValue<number>;still?:boolean
 export function CloneDetails({p}:{p:MotionValue<number>}){
  const typed=useTransform(p,v=>'instagram.com/reel/exemple'.slice(0,Math.ceil(Math.max(0,Math.min(1,(v-.537)/.009))*26)))
  const result=useTransform(p,[.572,.577],[0,1]),tap=useTransform(p,[.549,.552,.556],[0,1,0])
- return <div className={s.cloneDetails}><div className={s.url}><Link2/><motion.span>{typed}</motion.span></div><div className={s.action}><span>Cloner cette vidéo <Sparkles size={15}/></span><motion.i style={{opacity:tap}}><MousePointer2 fill="white"/></motion.i></div><motion.div className={s.receipt} style={{opacity:result}}><Check size={15}/><span>Ta version est prête<small>Retrouve-la dans tes contenus.</small></span></motion.div></div>
+ return <div className={s.cloneDetails}><div className={s.url}><Link2/><motion.span>{typed}</motion.span></div><div className={s.action}><span>Cloner cette vidéo <ArrowRight size={15}/></span><motion.i style={{opacity:tap}}><MousePointer2 fill="white"/></motion.i></div><motion.div className={s.receipt} style={{opacity:result}}><Check size={15}/><span>Ta version est prête<small>Retrouve-la dans tes contenus.</small></span></motion.div></div>
 }
 export function SecretFormats({p,staticMode=false}:{p:MotionValue<number>;staticMode?:boolean}){
  const opacity=useTransform(p,[.628,.638,.69,.698],[0,1,1,0]),y=useTransform(p,[.628,.638],[20,0])
