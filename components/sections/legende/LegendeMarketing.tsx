@@ -134,7 +134,7 @@ function InterviewPhone({ l, still }: { l: typeof copy.fr.phone; still: boolean 
     <div className={styles.iphone}>
       <div className={styles.iphoneIsland} />
       <div className={styles.appBar}>
-        <span className={styles.appBrand}><span className={styles.appMark}>E</span><b>{l.app}</b><span>· {l.live}</span></span>
+        <span className={styles.appBrand}><b>{l.app}</b><span>· {l.live}</span></span>
         <span className={styles.appRec}><i className={still ? '' : 'animate-pulse'} />42:10</span>
       </div>
       <div className={styles.appFormats}>{l.formats.map((f, i) => <span key={f} className={i === 0 ? styles.appFormatOn : ''}>{f}</span>)}</div>
