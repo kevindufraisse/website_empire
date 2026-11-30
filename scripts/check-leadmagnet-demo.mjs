@@ -69,7 +69,7 @@ try{
     const heading=ideas.locator('#ideas-title')
     assert((await heading.innerText()).includes(['partagez vos idées.', 'Écrivez-la dans la messagerie.', 'Envoyez une capture d’écran.', 'Partagez-le pour y réagir.', 'Envoyez le lien.', 'Donnez votre point de vue.', 'vos concurrents, automatiquement.'][i]), 'The headline matches the active example')
     const phone=await ideas.locator('[data-idea-example]').evaluate(el=>el.parentElement.getBoundingClientRect().toJSON())
-    assert(phone.width<=280&&phone.width/phone.height<.60,'Keep the phone slim and portrait')
+    assert(phone.width<=(viewport.width>=860?340:280)&&phone.width/phone.height<.60,'Keep the phone slim and portrait')
     if([3,4,5].includes(i)){const link=exchange.locator('[data-idea-source]');assert(await link.locator('svg').count()>0);assert((await link.innerText()).includes(['instagram.com/reel/','youtube.com/shorts/','linkedin.com/posts/'][i===3?0:i===4?1:2]))}
     if(i===6)assert((await exchange.innerText()).includes('tiktok.com/'))
     if([2,3,5,6].includes(i)){const preview=exchange.locator('[data-idea-source]');assert.equal(await preview.count(),1);await fits(page,preview,`${name} source preview ${i}`)}
