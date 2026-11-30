@@ -1,51 +1,114 @@
 'use client'
 
 import { ArrowDown, ArrowRight, Heart, MessageCircle, Play } from 'lucide-react'
+import styles from './FormatCeilingBridge.module.css'
 
 const KEVIN_FRAME = '/demo/kevin-speaking-v11.jpg'
 
-const PRODUCTIVITY_BOOKS = [
+type BlurBookItem = {
+  id: string
+  name: string
+  cover: string
+  state: 'revealed' | 'animating' | 'blurred'
+}
+
+const ROW_ONE_BOOKS: readonly BlurBookItem[] = [
   {
-    rank: 1,
-    shortTitle: 'ATOMIC\nHABITS',
-    bg: '#f7f3e8',
-    fg: '#18181b',
-    accent: '#d97706',
-    featured: true,
+    id: 'atomic-habits',
+    name: 'Atomic Habits',
+    cover: '/demo/books/atomic-habits.jpg',
+    state: 'revealed',
   },
   {
-    rank: 2,
-    shortTitle: 'DEEP\nWORK',
-    bg: '#facc15',
-    fg: '#111827',
-    accent: '#111827',
-    featured: false,
+    id: 'deep-work',
+    name: 'Deep Work',
+    cover: '/demo/books/deep-work.jpg',
+    state: 'animating',
   },
   {
-    rank: 3,
-    shortTitle: '$100M\nOFFERS',
-    bg: '#111827',
-    fg: '#f8fafc',
-    accent: '#eab308',
-    featured: false,
+    id: '100m-offers',
+    name: '$100M Offers',
+    cover: '/demo/books/100m-offers.jpg',
+    state: 'blurred',
+  },
+]
+
+const ROW_TWO_BOOKS: readonly BlurBookItem[] = [
+  {
+    id: 'essentialism',
+    name: 'Essentialism',
+    cover: '/demo/books/essentialism.jpg',
+    state: 'blurred',
   },
   {
-    rank: 4,
-    shortTitle: 'ESSEN-\nTIALISM',
-    bg: '#ffffff',
-    fg: '#111827',
-    accent: '#ef4444',
-    featured: false,
+    id: '4hour-workweek',
+    name: 'Semaine de 4h',
+    cover: '/demo/books/4hour-workweek.jpg',
+    state: 'blurred',
   },
-  {
-    rank: 5,
-    shortTitle: '4-HOUR\nWEEK',
-    bg: '#ea580c',
-    fg: '#ffffff',
-    accent: '#fed7aa',
-    featured: false,
-  },
-] as const
+]
+
+const APP_TEXT_SHADOW = '0 2px 10px rgba(0, 0, 0, 0.9)'
+
+function BlurRevealTile({ item }: { item: BlurBookItem }) {
+  const isAlwaysSharp = item.state === 'revealed'
+  const isAnimating = item.state === 'animating'
+
+  return (
+    <div className="flex w-[24%] sm:w-[24.5%] flex-col items-center">
+      <div
+        className={`relative aspect-square w-full overflow-hidden rounded-[22%] bg-[#141416] ${
+          isAlwaysSharp
+            ? styles.ringFirst
+            : isAnimating
+              ? styles.ringSecond
+              : 'shadow-[0_6px_16px_rgba(0,0,0,0.85)]'
+        }`}
+      >
+        <img
+          src={item.cover}
+          alt=""
+          draggable={false}
+          loading="lazy"
+          className={`h-full w-full object-cover object-center ${
+            isAnimating ? styles.coverSecond : ''
+          }`}
+          style={
+            isAlwaysSharp
+              ? undefined
+              : isAnimating
+                ? undefined
+                : { filter: 'blur(6px) saturate(0.8)', transform: 'scale(1.25)' }
+          }
+        />
+      </div>
+
+      <div
+        className="relative mt-0.5 sm:mt-1 h-3 sm:h-3.5 w-[132%] text-center text-[6.8px] sm:text-[8px] font-semibold leading-tight tracking-[-0.02em]"
+        style={{ textShadow: APP_TEXT_SHADOW }}
+      >
+        {isAlwaysSharp ? (
+          <span className="block whitespace-nowrap text-white">{item.name}</span>
+        ) : isAnimating ? (
+          <>
+            <span
+              className={`absolute inset-0 whitespace-nowrap text-white ${styles.nameRevealedSecond}`}
+            >
+              {item.name}
+            </span>
+            <span
+              className={`absolute inset-0 whitespace-nowrap text-white/55 ${styles.nameHiddenSecond}`}
+            >
+              ???
+            </span>
+          </>
+        ) : (
+          <span className="block whitespace-nowrap text-white/55">???</span>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export default function FormatCeilingBridge() {
   return (
@@ -133,7 +196,7 @@ export default function FormatCeilingBridge() {
 
               {/* Plain raw spoken hook */}
               <div className="absolute left-2.5 right-8 sm:right-9 bottom-11 sm:bottom-12 text-left">
-                <span className="inline-block rounded-md bg-black/80 px-2 py-1 text-[10px] sm:text-[11.5px] font-semibold leading-snug text-neutral-100 border border-white/10">
+                <span className="inline-block rounded-md bg-black/80 px-2 py-1 text-[10px] sm:text-[11px] font-semibold leading-snug text-neutral-100 border border-white/10">
                   « Mon livre préféré, c’est Atomic Habits »
                 </span>
               </div>
@@ -175,117 +238,117 @@ export default function FormatCeilingBridge() {
             </figcaption>
           </figure>
 
-          {/* RIGHT REEL: Same Idea in Empire Top-5 Visual Format -> 150 K views */}
+          {/* RIGHT REEL: Authentic Empire App "Flou -> Net" (BlurRevealPane) -> 150 K views */}
           <figure className="flex flex-col">
             <div className="mb-1.5 flex items-center justify-center sm:justify-between gap-1 px-0.5">
               <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.1em] text-empire">
-                Après · Format Empire
+                Après · Format Flou → Net
               </span>
             </div>
 
-            <div className="relative aspect-[9/13.5] w-full overflow-hidden rounded-2xl sm:rounded-[20px] border-2 border-empire/55 bg-[#121410] shadow-[0_0_50px_-12px_rgba(218,252,104,0.28)] flex flex-col">
-              {/* Top half: Viral "5 Books for Productivity" Visual Format */}
-              <div className="relative z-10 flex h-[48%] flex-col justify-between bg-[#14161b] px-2 pt-2 pb-2.5 sm:px-2.5 sm:pt-2.5 sm:pb-3 border-b border-white/10">
-                {/* Viral Hook Banner */}
-                <div className="rounded-lg bg-white px-2 py-1 sm:py-1.5 text-center shadow-sm">
-                  <p className="text-[9px] sm:text-[10.5px] font-extrabold leading-[1.18] tracking-[-0.02em] text-neutral-950">
-                    Voici mes 5 livres préférés pour gagner en productivité
-                  </p>
+            <div className="relative aspect-[9/13.5] w-full overflow-hidden rounded-2xl sm:rounded-[20px] border-2 border-empire/55 bg-[#0f1014] shadow-[0_0_50px_-12px_rgba(218,252,104,0.28)]">
+              {/* Full-bleed camera background with natural headroom for the floating BlurReveal overlay */}
+              <img
+                src={KEVIN_FRAME}
+                alt=""
+                aria-hidden
+                className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover object-top blur-xl brightness-[0.45]"
+                loading="lazy"
+              />
+              <img
+                src={KEVIN_FRAME}
+                alt="Kevin présentant ses 5 livres de productivité avec le format Flou vers Net d’Empire"
+                className="absolute inset-x-0 bottom-0 h-[72%] w-full object-cover object-[50%_18%]"
+                style={{
+                  WebkitMaskImage:
+                    'linear-gradient(to bottom, transparent 0%, black 18%, black 100%)',
+                  maskImage:
+                    'linear-gradient(to bottom, transparent 0%, black 18%, black 100%)',
+                }}
+                loading="lazy"
+              />
+
+              {/* Subtle top vignette so floating white title & rounded tiles pop just like in TierListStage */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-[50%] bg-gradient-to-b from-black/70 via-black/30 to-transparent"
+              />
+
+              {/* EXACT Empire App BlurRevealPane overlay (floating directly on full-bleed camera, NO box) */}
+              <div className="pointer-events-none absolute inset-x-1.5 sm:inset-x-2 top-2 sm:top-2.5 z-10 flex flex-col items-center">
+                <p
+                  className="px-1 text-center text-[9px] sm:text-[10.5px] font-semibold leading-[1.16] tracking-[-0.015em] text-white"
+                  style={{ textShadow: APP_TEXT_SHADOW }}
+                >
+                  5 livres pour gagner en productivité
+                </p>
+
+                {/* Row 1: 3 rounded-square tiles */}
+                <div className="mt-1 sm:mt-1.5 flex w-full items-start justify-center gap-2.5 sm:gap-3">
+                  {ROW_ONE_BOOKS.map((book) => (
+                    <BlurRevealTile key={book.id} item={book} />
+                  ))}
                 </div>
 
-                {/* 5 Visual Book Covers Row (Atomic Habits highlighted as #1) */}
-                <div className="grid grid-cols-5 gap-1 sm:gap-1.5 items-end pt-1">
-                  {PRODUCTIVITY_BOOKS.map((book) => (
-                    <div key={book.rank} className="flex flex-col items-center gap-0.5">
-                      <span
-                        className={`text-[8px] sm:text-[9px] font-black leading-none ${
-                          book.featured ? 'text-empire' : 'text-neutral-400'
-                        }`}
-                      >
-                        #{book.rank}
-                      </span>
-                      <div
-                        className={`relative flex aspect-[2/3] w-full flex-col items-center justify-center rounded-[3px] p-0.5 text-center shadow-md ${
-                          book.featured
-                            ? 'ring-2 ring-empire shadow-[0_0_12px_rgba(218,252,104,0.45)]'
-                            : 'opacity-90 ring-1 ring-white/15'
-                        }`}
-                        style={{ backgroundColor: book.bg, color: book.fg }}
-                      >
-                        {/* Book spine subtle highlight */}
-                        <span
-                          aria-hidden
-                          className="pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-black/15"
-                        />
-                        <span
-                          aria-hidden
-                          className="mb-0.5 h-1.5 w-1.5 rounded-full"
-                          style={{ backgroundColor: book.accent }}
-                        />
-                        <span className="whitespace-pre-line text-[5.5px] sm:text-[6.5px] font-black leading-[1.05] tracking-tight">
-                          {book.shortTitle}
-                        </span>
-                      </div>
-                    </div>
+                {/* Row 2: 2 centered rounded-square tiles (exact blurRevealCell centering) */}
+                <div className="mt-0.5 sm:mt-1 flex w-full items-start justify-center gap-2.5 sm:gap-3">
+                  {ROW_TWO_BOOKS.map((book) => (
+                    <BlurRevealTile key={book.id} item={book} />
                   ))}
                 </div>
               </div>
 
-              {/* Bottom half: Real Kevin speaking on the exact same book */}
-              <div className="relative h-[52%] w-full overflow-hidden">
-                <img
-                  src={KEVIN_FRAME}
-                  alt="Kevin présentant ses 5 livres de productivité avec Atomic Habits en numéro 1"
-                  className="h-full w-full object-cover object-[50%_24%]"
-                  loading="lazy"
-                />
+              {/* Bottom gradient for native Reel UI legibility */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-black/90 via-black/45 to-transparent"
+              />
 
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/45 to-transparent"
-                />
-
-                {/* Subtitle tying back to Atomic Habits */}
-                <div className="absolute left-2.5 right-8 sm:right-9 bottom-11 sm:bottom-12 text-left">
-                  <span className="inline-block rounded bg-empire px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10.5px] font-extrabold leading-tight tracking-tight text-black shadow">
-                    N°1 : Atomic Habits
+              {/* Spoken hook caption synced with active revealed book */}
+              <div className="absolute left-2.5 right-8 sm:right-9 bottom-11 sm:bottom-12 text-left">
+                <span className="relative inline-grid rounded-md bg-black/80 px-2 py-1 text-[10px] sm:text-[11px] font-semibold leading-snug text-white border border-white/15">
+                  <span className={`col-start-1 row-start-1 ${styles.nameHiddenSecond}`}>
+                    « N°1 : Atomic Habits… »
                   </span>
-                </div>
-
-                {/* Right-side strong Reel engagement */}
-                <div
-                  aria-hidden
-                  className="absolute right-2 sm:right-2.5 bottom-11 sm:bottom-12 flex flex-col items-center gap-1.5 text-white"
-                >
-                  <span className="flex flex-col items-center text-[9px] sm:text-[10px] font-semibold">
-                    <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
-                    4,8 K
+                  <span className={`col-start-1 row-start-1 ${styles.nameRevealedSecond}`}>
+                    « N°2 : Deep Work… »
                   </span>
-                  <span className="flex flex-col items-center text-[9px] sm:text-[10px] font-semibold">
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    612
-                  </span>
-                </div>
+                </span>
+              </div>
 
-                {/* Bottom-left Viral View Counter */}
-                <div className="absolute inset-x-2.5 sm:inset-x-3 bottom-2.5 flex items-center justify-between">
-                  <div className="inline-flex items-center gap-1.5 rounded-lg bg-empire px-2.5 py-1 shadow-[0_6px_20px_rgba(218,252,104,0.35)]">
-                    <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-black text-black" aria-hidden />
-                    <span className="text-sm sm:text-base font-extrabold tabular-nums tracking-tight text-black">
-                      150 K
-                    </span>
-                    <span className="text-[10px] sm:text-xs font-bold text-black/80">vues</span>
-                  </div>
+              {/* Right-side strong Reel engagement */}
+              <div
+                aria-hidden
+                className="absolute right-2 sm:right-2.5 bottom-11 sm:bottom-12 flex flex-col items-center gap-1.5 text-white"
+              >
+                <span className="flex flex-col items-center text-[9px] sm:text-[10px] font-semibold">
+                  <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+                  4,8 K
+                </span>
+                <span className="flex flex-col items-center text-[9px] sm:text-[10px] font-semibold">
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  612
+                </span>
+              </div>
+
+              {/* Bottom-left Viral View Counter */}
+              <div className="absolute inset-x-2.5 sm:inset-x-3 bottom-2.5 flex items-center justify-between">
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-empire px-2.5 py-1 shadow-[0_6px_20px_rgba(218,252,104,0.35)]">
+                  <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-black text-black" aria-hidden />
+                  <span className="text-sm sm:text-base font-extrabold tabular-nums tracking-tight text-black">
+                    150 K
+                  </span>
+                  <span className="text-[10px] sm:text-xs font-bold text-black/80">vues</span>
                 </div>
               </div>
             </div>
 
             <figcaption className="mt-2 sm:mt-2.5 px-0.5">
               <p className="text-xs sm:text-[13.5px] font-semibold text-white">
-                « Voici mes 5 livres préférés… »
+                « 5 livres pour gagner en productivité »
               </p>
               <p className="mt-0.5 text-[11px] sm:text-xs leading-snug text-neutral-300">
-                Même idée, mise en format : retient jusqu’au livre n°5.
+                Format Flou → Net : tant que les 5 ne sont pas dévoilés, on reste.
               </p>
             </figcaption>
           </figure>
