@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDown, Check, Eye } from 'lucide-react'
+import { ArrowDown, Check, Clock } from 'lucide-react'
 
 export default function FormatCeilingBridge() {
   return (
@@ -32,21 +32,21 @@ export default function FormatCeilingBridge() {
             <span className="text-empire">parce que vous n’utilisez pas les formats.</span>
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-[15px] sm:text-[17px] leading-relaxed text-neutral-400 text-balance">
-            Ce ne sont pas vos idées le problème. Parler seul face caméra ne retient plus personne au-delà de 2 secondes : sans mécanique visuelle à l’écran, le spectateur scrolle avant d’entendre votre argument.
+            Parler seul face caméra, ça marche, mais ça prend des années avant d’être bon. Sans cette maîtrise du rythme et du storytelling, même une très bonne idée reste bloquée sous les 1 000 vues.
           </p>
         </div>
 
-        {/* Visual Same-Idea Contrast: Raw Talking Head vs Empire Format */}
+        {/* Visual Same-Idea Contrast: Pure Front-Cam Mastery vs Empire Format Shortcut */}
         <div className="mx-auto mt-9 sm:mt-11 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-          {/* Left: Without Format */}
+          {/* Left: Pure Front Cam */}
           <article className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111114] p-4 sm:p-5">
             <div className="mb-3.5 flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500">
-                Sans format
+                Face caméra seul
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-neutral-400">
-                <Eye className="h-3 w-3 text-neutral-500" aria-hidden />
-                Plafonne sous 1 000 vues
+                <Clock className="h-3 w-3 text-neutral-500" aria-hidden />
+                Des années de pratique
               </span>
             </div>
 
@@ -54,23 +54,23 @@ export default function FormatCeilingBridge() {
               <div className="relative h-[120px] w-[72px] shrink-0 overflow-hidden rounded-xl border border-white/[0.1] bg-neutral-900">
                 <img
                   src="/demo/kevin-speaking-v11.jpg"
-                  alt="Face caméra classique sans habillage visuel"
-                  className="h-full w-full object-cover opacity-70 grayscale-[30%]"
+                  alt="Face caméra seul demandant des années de pratique"
+                  className="h-full w-full object-cover opacity-75 grayscale-[25%]"
                   loading="lazy"
                 />
                 <div className="absolute inset-x-1.5 bottom-1.5">
                   <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
-                    <div className="h-full w-[16%] rounded-full bg-neutral-400" />
+                    <div className="h-full w-[18%] rounded-full bg-neutral-400" />
                   </div>
                 </div>
               </div>
 
               <div className="min-w-0">
                 <h3 className="text-[15px] sm:text-base font-semibold tracking-[-0.015em] text-neutral-200">
-                  Face caméra classique
+                  Tout repose sur votre jeu
                 </h3>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-neutral-400">
-                  Même plan fixe du début à la fin. Rien n’accroche l’œil dans le flux : l’audience zappe dès 2 secondes.
+                  Intonation, rythme, relances : tant que vous n’avez pas le niveau d’un créateur aguerri, vos vidéos plafonnent.
                 </p>
               </div>
             </div>
@@ -84,7 +84,7 @@ export default function FormatCeilingBridge() {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-empire/15 px-2.5 py-0.5 text-[11px] font-semibold text-empire">
                 <Check className="h-3 w-3" aria-hidden />
-                Retient jusqu’au bout
+                Marche dès le jour 1
               </span>
             </div>
 
@@ -105,10 +105,10 @@ export default function FormatCeilingBridge() {
 
               <div className="min-w-0">
                 <h3 className="text-[15px] sm:text-base font-semibold tracking-[-0.015em] text-white">
-                  Habillage visuel prouvé
+                  Le format porte la rétention
                 </h3>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-neutral-300">
-                  Tier list, Réaction, FAQ, Flou → Net : le format stoppe le scroll pendant que vous déroulez votre expertise.
+                  Tier list, Réaction, FAQ, Flou → Net : la mécanique visuelle retient l’audience à votre place, sans être un pro face caméra.
                 </p>
               </div>
             </div>
