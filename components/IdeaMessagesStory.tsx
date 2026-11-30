@@ -162,7 +162,7 @@ export default function IdeaMessagesStory() {
           </h2>
           {!still && (
             <div className={`${scroll.progress} ${v.inlineProgress}`} aria-hidden="true">
-              <span>Continue à scroller</span>
+              <span>Continuez à scroller</span>
               <div><motion.i style={{ scaleX: scrollYProgress }}/></div>
             </div>
           )}
@@ -172,17 +172,17 @@ export default function IdeaMessagesStory() {
           <header className={s.chatHeader}>
             <ChevronLeft size={20} aria-hidden="true"/>
             <span className={s.empireAvatar} aria-hidden="true">E</span>
-            <div><b>Empire</b><small>Ton assistant contenu</small></div>
+            <div><b>Empire</b><small>Votre assistant contenu</small></div>
             <Video size={19} aria-hidden="true"/>
           </header>
           <div className={`${s.chatBody} ${scroll.chatBody}`} data-idea-example={index}>
             {EXAMPLES.map((item, i) => <Exchange key={item.kind} index={i} progress={scrollYProgress} active={index === i} still={still}/>)}
           </div>
-          <div className={s.chatComposer} aria-hidden="true"><Plus size={18}/><span>Partage ta prochaine idée…</span><Send size={17}/></div>
+          <div className={s.chatComposer} aria-hidden="true"><Plus size={18}/><span>Partagez votre prochaine idée…</span><Send size={17}/></div>
         </div>
         {!still && (
           <div className={`${scroll.progress} ${v.mobileProgress}`} aria-hidden="true">
-            <span>Continue à scroller</span>
+            <span>Continuez à scroller</span>
             <div><motion.i style={{ scaleX: scrollYProgress }}/></div>
           </div>
         )}

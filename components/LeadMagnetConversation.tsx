@@ -17,7 +17,7 @@ export default function LeadMagnetConversation({p}:{p:MotionValue<number>}){
  return <div className={`${journey.conversation} ${scroll.messageSticky}`} data-lead-message-story>
   <div className={`${s.messagePair} ${scroll.messagePair}`} data-lead-message-pair>
    <motion.article className={`${s.commentCard} ${scroll.commentCard}`} data-lead-comment style={{'--comment-opacity':commentMobile} as MotionStyle}>
-    <div className={s.commentHeader}><MessageCircle size={18}/><b>Sous ton Reel</b></div>
+    <div className={s.commentHeader}><MessageCircle size={18}/><b>Sous votre Reel</b></div>
     <div className={s.reelContext}><img src={LEAD_RESULT_POSTER} alt="Aperçu du Reel de Kevin"/><div><b>kevin.dufraisse</b><p>Commente « <strong>CLAUDE</strong> »</p></div></div>
     <motion.div className={s.comment} data-scroll-reveal="comment" style={{opacity:comment,y:commentY}}><span className={s.alexAvatar} aria-hidden="true">A</span><div><b>alex</b><p>CLAUDE 🙌</p><small>À l’instant · Répondre</small></div><Heart size={15} aria-hidden="true"/></motion.div>
     <motion.div className={s.reply} data-scroll-reveal="reply" style={{opacity:reply}}><img src={AVATAR} alt=""/><div><b>kevin.dufraisse</b><p>Je te l’ai envoyé en privé 👋</p><small>Réponse automatique · exemple</small></div></motion.div>

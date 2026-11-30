@@ -37,23 +37,23 @@ export default function LeadMagnetScene({ staticMode = false }: { p?: MotionValu
       <div className={`${scroll.sticky} ${scroll.compareSticky} ${formats.withRail}`} data-scroll-stage>
         <FormatRail active={5} floating/>
         <header className={`${s.heading} ${scroll.heading}`}>
-          <h2 id="lead-comparison-title">On copie le montage<br/><em>d’un Reel viral.</em></h2>
+          <h2 id="lead-comparison-title">Un Reel explose ?<br/><em>On reproduit son montage plan par plan.</em></h2>
           <p>Le Reel viral à gauche. Sa reproduction avec Kevin à droite.<br className={s.desktopBreak}/> Même rythme, mêmes plans forts, adaptés à votre offre.</p>
         </header>
         <div className={scroll.comparisonReveal}><LeadMagnetComparison staticMode={still}/></div>
-        {!still && <div className={scroll.progress} aria-hidden="true"><span>Continue à scroller</span><div><motion.i style={{ scaleX: compareP }}/></div></div>}
+        {!still && <div className={scroll.progress} aria-hidden="true"><span>Continuez à scroller</span><div><motion.i style={{ scaleX: compareP }}/></div></div>}
       </div>
     </div>
     <section ref={messages} id="formula-lead-messages" className={scroll.messages} data-scroll-discovery="instagram" data-static={still} data-lead-message-story aria-labelledby="lead-messages-title">
       <div className={`${scroll.sticky} ${scroll.messageSticky} ${formats.withRail}`} data-scroll-stage>
         <FormatRail active={5} floating/>
         <header className={`${s.heading} ${scroll.heading}`}>
-          <h2 id="lead-messages-title">Ils commentent.<br/><em>Tu réponds automatiquement.</em></h2>
-          <p>Associe un mot-clé à ta ressource.<br/>Le commentaire déclenche l’envoi du lien en privé.</p>
+          <h2 id="lead-messages-title">Le format fait les vues.<br/><em>Le commentaire capture le prospect.</em></h2>
+          <p>Associez un mot-clé à votre ressource.<br/>Le commentaire déclenche l’envoi du lien en privé.</p>
         </header>
         <div className={`${s.messagePair} ${scroll.messagePair}`}>
           <motion.article className={`${s.commentCard} ${scroll.commentCard}`} data-lead-comment style={{ '--comment-opacity': still ? 1 : commentMobile } as MotionStyle}>
-            <div className={s.commentHeader}><MessageCircle size={18}/><b>Sous ton Reel</b></div>
+            <div className={s.commentHeader}><MessageCircle size={18}/><b>Sous votre Reel</b></div>
             <div className={s.reelContext}><img src={LEAD_RESULT_POSTER} alt="Aperçu du Reel de Kevin"/><div><b>kevin.dufraisse</b><p>Commente « <strong>CLAUDE</strong> »</p></div></div>
             <motion.div className={s.comment} data-scroll-reveal="comment" style={still ? {} : { opacity: commentOpacity, y: commentY }}><span className={s.alexAvatar} aria-hidden="true">A</span><div><b>alex</b><p>CLAUDE 🙌</p><small>À l’instant · Répondre</small></div><Heart size={15} aria-hidden="true"/></motion.div>
             <motion.div className={s.reply} data-scroll-reveal="reply" style={{ opacity: still ? 1 : replyOpacity }}><img src={AVATAR} alt=""/><div><b>kevin.dufraisse</b><p>Je te l’ai envoyé en privé 👋</p><small>Réponse automatique · exemple</small></div></motion.div>
@@ -72,7 +72,7 @@ export default function LeadMagnetScene({ staticMode = false }: { p?: MotionValu
           </motion.article>
         </div>
         <p className={`${s.note} ${scroll.note}`}>Extraits réels · commentaire, message et ressource illustrés. Aucun message envoyé depuis cette page.</p>
-        {!still && <div className={scroll.progress} aria-hidden="true"><span>Continue à scroller</span><div><motion.i style={{ scaleX: messageP }}/></div></div>}
+        {!still && <div className={scroll.progress} aria-hidden="true"><span>Continuez à scroller</span><div><motion.i style={{ scaleX: messageP }}/></div></div>}
       </div>
     </section>
   </section>
