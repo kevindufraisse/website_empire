@@ -3,7 +3,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 import { type CSSProperties, useRef, useState } from 'react'
 import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import { BatteryFull, Check, CheckCheck, ChevronLeft, Mic, Plus, Send, Signal, Video, Camera, Play } from 'lucide-react'
+import { BatteryFull, Check, CheckCheck, ChevronLeft, Pause, Plus, Send, Signal, Video, Camera, Play } from 'lucide-react'
 import s from './LeadMagnetJourney.module.css'
 import scroll from './ScrollDiscovery.module.css'
 import v from './IdeaSourcePreview.module.css'
@@ -19,7 +19,13 @@ const EXAMPLES = [
   { heading: ['Et on espionne aussi', 'ce que font vos concurrents, automatiquement.'], kind: 'watch', text: 'Les idées des comptes suivis arrivent aussi ici.', reply: 'Retrouvez les sujets à adapter à votre activité dans Empire.', format: 'À développer avec votre angle' },
 ] as const
 
-const VOICE_BARS = [12, 22, 30, 16, 26, 36, 17, 29, 14, 34, 20, 30, 16, 35, 24, 14, 28, 18] as const
+// Natural speech envelope (3 spoken phrases separated by short breath pauses)
+const VOICE_BARS = [
+  7, 14, 21, 24, 16, 22, 13, 6,
+  13, 20, 25, 19, 26, 16, 22, 12, 5,
+  10, 18, 24, 19, 23, 15, 20, 12, 7,
+] as const
+const VOICE_TICKS = Array.from({ length: 18 }, (_, i) => `0:${String(i + 1).padStart(2, '0')}`)
 
 const SOURCE_LINKS = {
   reel: { Icon: SocialIcons.instagram, label: 'Reel Instagram', url: 'instagram.com/reel/…', image: '/demo/hormozi-reaction-v10.jpg', title: 'Un conseil business à commenter' },
@@ -103,21 +109,24 @@ function Exchange({ index, progress, active, still }: { index: number; progress:
         style={still ? {} : { opacity: outgoing, y: outgoingY }}
       >
         {item.kind === 'voice' && (
-          <div className={`${s.voice} ${v.voiceAnimated}`}>
-            <span className={v.micBadge} aria-hidden="true"><Mic size={14}/></span>
-            <span className={v.waveTrack} aria-hidden="true">
-              {VOICE_BARS.map((height, i) => (
-                <i
-                  key={i}
-                  style={{
-                    height,
-                    '--bar-delay': `${(i * -0.09).toFixed(2)}s`,
-                    '--bar-dur': `${(0.92 + (i % 5) * 0.13).toFixed(2)}s`,
-                  } as CSSProperties}
-                />
-              ))}
+          <div className={v.voicePlayer}>
+            <span className={v.playBtn} aria-hidden="true">
+              <Pause size={13} fill="currentColor" strokeWidth={0}/>
             </span>
-            <b>0:18</b>
+            <div className={v.waveformWrap} aria-hidden="true">
+              <div className={v.waveBase}>
+                {VOICE_BARS.map((h, i) => <i key={i} style={{ height: h }}/>)}
+              </div>
+              <div className={v.wavePlayed}>
+                {VOICE_BARS.map((h, i) => <i key={i} style={{ height: h }}/>)}
+              </div>
+              <span className={v.playheadDot}/>
+            </div>
+            <span className={v.voiceDuration} aria-label="0:18">
+              <span className={v.voiceTicker} aria-hidden="true">
+                {VOICE_TICKS.map(t => <b key={t}>{t}</b>)}
+              </span>
+            </span>
           </div>
         )}
         <SourcePreview kind={item.kind}/>
