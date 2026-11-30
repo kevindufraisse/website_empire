@@ -6,9 +6,9 @@ import { revenueBands, timings, type RevenueBand } from './legende'
  * (contact enregistré même si la personne abandonne), le projet à l'étape 2, puis le calendrier.
  */
 export const plans = {
-  kevin: { fr: 'Avec Kevin · 4 500 €/mois', en: 'With Kevin · €4,500/month' },
-  hoc: { fr: 'Avec un Head of Content · 1 000 à 3 000 €/mois', en: 'With a Head of Content · €1,000 to €3,000/month' },
-  unsure: { fr: 'Je ne sais pas encore', en: 'Not sure yet' },
+  kevin: { fr: 'Avec Kevin', en: 'With Kevin' },
+  hoc: { fr: 'Avec un Head of Content', en: 'With a Head of Content' },
+  unsure: { fr: 'À définir ensemble', en: 'To be decided together' },
 }
 export type PlanId = keyof typeof plans
 export type FlowOutcome = 'legende' | 'review' | 'alternative'

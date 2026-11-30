@@ -9,7 +9,7 @@ import { SocialIcons } from '@/components/ui/social-icons'
 import TopCreatorsSection from '@/components/sections/TopCreatorsSection'
 
 const FALLBACK_INVITE =
-  'https://join.slack.com/t/empire-community/shared_invite/zt-48r5is0lz-MiYTUfVBYgNymUbb56h_6g'
+  'https://chat.whatsapp.com/LWopp6vuqCaHzu0k3aTWzU'
 
 const NETWORKS = [
   { name: 'YouTube', Icon: SocialIcons.youtube },
@@ -23,42 +23,50 @@ const NETWORKS = [
 
 type Step = 'email' | 'access'
 
-function SlackLogo({ className }: { className?: string }) {
+function WhatsAppIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 122.8 122.8" className={className} aria-hidden="true">
-      <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" fill="#E01E5A" />
-      <path d="M45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3z" fill="#36C5F0" />
-      <path d="M97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3z" fill="#2EB67D" />
-      <path d="M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z" fill="#ECB22E" />
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="#25D366" />
+      <path
+        fill="#fff"
+        d="M16.6 14.2c-.25-.13-1.48-.73-1.7-.81-.23-.09-.4-.13-.57.12-.17.26-.65.82-.8.99-.14.17-.29.19-.54.06-.25-.12-1.06-.39-2.02-1.25-.75-.67-1.25-1.49-1.4-1.74-.15-.26-.02-.39.11-.52.11-.11.25-.29.38-.44.12-.15.17-.25.25-.42.08-.17.04-.32-.02-.45-.06-.12-.57-1.37-.78-1.88-.2-.49-.41-.42-.57-.43h-.48c-.17 0-.45.06-.68.32-.23.26-.89.87-.89 2.12s.91 2.46 1.04 2.63c.13.17 1.79 2.74 4.34 3.84.61.26 1.08.42 1.45.54.61.19 1.16.16 1.6.1.49-.07 1.48-.6 1.69-1.19.21-.58.21-1.08.15-1.19-.06-.1-.23-.17-.48-.3Z"
+      />
+      <path
+        stroke="#fff"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 5.4a6.5 6.5 0 0 0-5.64 9.74L5.5 18.5l3.47-.84A6.5 6.5 0 1 0 12 5.4Z"
+      />
     </svg>
   )
 }
 
-const SLACK_NOTIFICATIONS = [
+const WHATSAPP_NOTIFICATIONS = [
   {
     position: 'left-[3%] top-[27%]',
-    channel: '#viralite',
+    channel: 'Hooks & formats viraux',
     fr: 'Nouveau format partagé',
     en: 'New format shared',
     delay: 0,
   },
   {
     position: 'right-[3%] top-[34%]',
-    channel: '#feedback',
+    channel: 'Retours contenus',
     fr: '3 nouvelles réponses',
     en: '3 new replies',
     delay: 2.8,
   },
   {
     position: 'left-[7%] top-[66%]',
-    channel: '#event',
+    channel: 'Annonces & lives',
     fr: 'Live avec Kevin · cette semaine',
     en: 'Live with Kevin · this week',
     delay: 5.6,
   },
   {
     position: 'right-[6%] top-[72%]',
-    channel: '#success',
+    channel: 'Communauté Empire',
     fr: 'Quelqu’un a réagi 🔥',
     en: 'Someone reacted 🔥',
     delay: 8.4,
@@ -71,7 +79,7 @@ function FloatingSlackActivity({ fr }: { fr: boolean }) {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
-      {SLACK_NOTIFICATIONS.map((notification) => (
+      {WHATSAPP_NOTIFICATIONS.map((notification) => (
         <motion.div
           key={notification.channel}
           className={`absolute hidden w-[220px] items-center gap-3 rounded-2xl border border-white/10 bg-[#171717]/80 p-3 text-left shadow-2xl backdrop-blur-md md:flex ${notification.position}`}
@@ -89,8 +97,8 @@ function FloatingSlackActivity({ fr }: { fr: boolean }) {
             ease: 'easeInOut',
           }}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">
-            <SlackLogo className="h-5 w-5" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111b21]">
+            <WhatsAppIcon className="h-6 w-6" />
           </span>
           <span className="min-w-0">
             <span className="block text-xs font-bold text-empire">{notification.channel}</span>
@@ -266,8 +274,8 @@ export default function CommunityClient() {
                     rel="noopener noreferrer"
                     className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 text-base font-extrabold text-black transition hover:brightness-110"
                   >
-                    <SlackLogo className="h-5 w-5 shrink-0" />
-                    {fr ? 'Rejoindre le Slack gratuit' : 'Join the free Slack'}
+                    <WhatsAppIcon className="h-5 w-5 shrink-0" />
+                    {fr ? 'Rejoindre le groupe WhatsApp' : 'Join the WhatsApp group'}
                     <ExternalLink className="h-4 w-4" aria-hidden />
                   </a>
 
