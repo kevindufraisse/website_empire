@@ -1,9 +1,9 @@
 import CommunityClient from './CommunityClient'
 
 export const metadata = {
-  title: 'Communauté gratuite — Empire Internet',
+  title: 'Communauté : lives, WhatsApp, 1-to-1 | Empire Internet',
   description:
-    'Apprends à créer du contenu sur YouTube, Instagram, LinkedIn et TikTok. Gratuit.',
+    'Rejoignez la communauté Empire : lives chaque semaine, groupe WhatsApp, masterclasses. Puis allez plus loin en 1-to-1 ou en affilié.',
 }
 
 export default function CommunityPage() {
