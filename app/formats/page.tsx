@@ -1,8 +1,9 @@
 import FormatsClient from './FormatsClient'
 
 export const metadata = {
-  title: 'Les formats Empire : tier list, flou → net, réaction, FAQ | Empire Internet',
-  description: 'Les formats qu’Empire monte pour toi : flou → net, tier list, réaction, citation, fausse FAQ, podcast, format long, carrousel, posts et newsletters.',
+  title: 'Formats : FAQ, tier list, Flou → Net, Reel viral | Empire Internet',
+  description:
+    'Choisissez un format Empire (FAQ, tier list, Flou → Net, réaction à un viral), voyez l’aperçu, puis créez-le avec vos idées en vous inscrivant.',
   robots: { index: true, follow: true },
 }
 
