@@ -19,7 +19,7 @@ export default function Page() {
   return (
     <main className="relative home-flat">
       <HeroSection />
-      <section className="w-full border-b border-white/[0.06] bg-[#090909] py-6 sm:py-7">
+      <section className="w-full border-b border-white/[0.06] bg-[#090909] py-6 sm:py-7 md:hidden">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <FeaturedInSection variant="monochrome" />
         </div>

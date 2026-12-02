@@ -116,15 +116,6 @@ const copy = {
     eyebrow: 'Accompagnement 1-to-1 · Done-for-you',
     headline: 'Travaille en 1-to-1 avec Kevin',
     headlineAccent: 'ou son équipe.',
-    subtitle:
-      'Tu parles 1 heure par semaine depuis ton iPhone avec tes écouteurs. On prépare tes sujets, on écrit dans ta voix, on monte et on publie chaque jour sur tes 7 réseaux.',
-    mobileSubtitle:
-      'Tu parles 1 h par semaine depuis ton iPhone. On produit et publie tout chaque jour sur tes 7 réseaux.',
-    bullets: [
-      '1 interview par semaine (1 h max) avec Kevin ou un Head of Content formé par lui',
-      'Production intégrale : posts quotidiens sur 7 réseaux + vidéos YouTube longues',
-      'Offre, pricing et liens suivis retravaillés pour convertir tes vues en clients',
-    ],
     publishedOn: 'Publié chaque jour sur',
     founderNote: '700M+ vues générées · #1 Growth & Lead Gen France',
     clientsProof: '+100 dirigeants et fondateurs accompagnés',
@@ -132,7 +123,6 @@ const copy = {
     solo: 'Essayer l’app Empire 7 jours →',
     steps: ['Tes coordonnées', 'Ton activité', 'Ton créneau'],
     contactTitle: 'Réserver mon appel 1-to-1',
-    contactText: '30 secondes pour tes coordonnées, 2 questions sur ton activité, puis tu choisis ton créneau directement.',
     firstName: 'Prénom',
     lastName: 'Nom',
     email: 'E-mail professionnel',
@@ -170,15 +160,6 @@ const copy = {
     eyebrow: '1-to-1 Done-for-you Program',
     headline: 'Work 1-to-1 with Kevin',
     headlineAccent: 'or his team.',
-    subtitle:
-      'You talk for 1 hour a week from your iPhone with earbuds. We prepare your topics, write in your voice, edit and publish daily across all 7 networks.',
-    mobileSubtitle:
-      'You talk 1 hr a week from your iPhone. We write, edit and publish daily across all 7 channels.',
-    bullets: [
-      '1 weekly interview (1 hr max) with Kevin or a Head of Content trained by him',
-      'Full daily production across 7 social channels + long-form YouTube videos',
-      'Offer, pricing and tracked links refined to convert views into clients',
-    ],
     publishedOn: 'Published daily on',
     founderNote: '700M+ views generated · #1 Growth & Lead Gen France',
     clientsProof: '+100 founders and executives served',
@@ -186,7 +167,6 @@ const copy = {
     solo: 'Try the Empire app free for 7 days →',
     steps: ['Your details', 'Your business', 'Your slot'],
     contactTitle: 'Book my 1-to-1 call',
-    contactText: '30 seconds for your details, 2 quick questions about your company, then pick your slot directly.',
     firstName: 'First name',
     lastName: 'Last name',
     email: 'Work email',
@@ -422,9 +402,6 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
             {t.headline}{' '}
             <span className="text-autopilot">{t.headlineAccent}</span>
           </h1>
-          <p className="mt-2 text-sm text-neutral-400 leading-snug">
-            {t.mobileSubtitle}
-          </p>
         </div>
 
         {/* Left Column — 1-to-1 Value Proposition & Real Client Proof */}
@@ -439,23 +416,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
               {t.headline}{' '}
               <span className="text-autopilot">{t.headlineAccent}</span>
             </h1>
-
-            <p className="mt-3 text-[15px] text-neutral-400 leading-relaxed max-w-xl">
-              {t.subtitle}
-            </p>
           </div>
-
-          {/* 3 crisp bullets */}
-          <ul className="lg:mt-5 space-y-2.5">
-            {t.bullets.map((b) => (
-              <li key={b} className="flex items-start gap-2.5 text-sm sm:text-[14.5px] text-neutral-200 leading-snug">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-autopilot/40 bg-autopilot/15 text-autopilot">
-                  <Check className="h-3 w-3" strokeWidth={3} />
-                </span>
-                <span>{b}</span>
-              </li>
-            ))}
-          </ul>
 
           {/* 7 Networks Strip */}
           <div className="mt-5 flex items-center gap-2.5 flex-wrap">
@@ -563,7 +524,6 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
                 <form onSubmit={submitContact} noValidate className={styles.fieldsCompact}>
                   <div>
                     <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">{t.contactTitle}</h2>
-                    <p className="mt-1 text-xs sm:text-sm text-neutral-400">{t.contactText}</p>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">

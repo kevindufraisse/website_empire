@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, Check, Globe, Loader2 } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
-import { SocialIcons } from '@/components/ui/social-icons'
+import HeroBeforeAfter from '@/components/sections/HeroBeforeAfter'
 import { trackAmplitude, withAmplitudeDeviceId } from '@/lib/amplitude'
 import { startFreeTrial, TRIAL_URL } from '@/lib/startTrial'
 import { CTA_PRIMARY, CtaPair } from '@/components/ui/cta'
@@ -126,24 +126,31 @@ export default function HeroSection() {
   }
 
   return (
-    <section className="relative w-full overflow-hidden border-b border-white/[0.08] bg-[#090909] pt-24 pb-14 sm:pt-28 sm:pb-18 lg:pt-32 lg:pb-20">
+    <>
+    <section
+      className={`relative w-full overflow-hidden bg-[#09090b] pt-[68px] sm:pt-24 lg:pt-[84px] ${
+        autopilot
+          ? 'border-b border-white/[0.08] pb-8 sm:pb-12 lg:pb-12'
+          : 'pb-6 sm:pb-8 lg:pb-8'
+      }`}
+    >
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(680px 300px at 50% 64%, rgba(218, 252, 104, 0.055), transparent 72%)',
+            'radial-gradient(640px 260px at 50% 38%, rgba(218, 252, 104, 0.04), transparent 72%)',
         }}
       />
 
-      <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center px-4 sm:px-6 text-center">
+      <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-4 sm:px-6 text-center">
         {/* Top Eyebrow: Creator faces above the H1 (or Autopilot badge) */}
         {autopilot && heroBadge ? (
           <motion.div
             initial={mounted ? { opacity: 0, y: 8 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className="mb-5"
+            className="mb-4"
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-autopilot/35 bg-autopilot/10 px-3.5 py-1 text-xs font-medium tracking-tight text-autopilot">
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-autopilot" />
@@ -151,12 +158,11 @@ export default function HeroSection() {
             </span>
           </motion.div>
         ) : !autopilot ? (
-          <motion.a
-            href="#home-creators"
+          <motion.div
             initial={mounted ? { opacity: 0, y: 8 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className="group mb-6 inline-flex max-w-full items-center gap-3 rounded-full border border-white/[0.1] bg-[#121215] py-1.5 pr-4 pl-2 transition-colors hover:border-white/[0.2] hover:bg-[#17171b]"
+            className="mb-4 inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/[0.11] bg-[#121216] py-1 pr-3.5 pl-1.5"
           >
             <div className="flex shrink-0 -space-x-2">
               {HERO_CREATORS.map((c) => (
@@ -165,31 +171,17 @@ export default function HeroSection() {
                   src={c.img}
                   alt={c.name}
                   title={c.name}
-                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border-2 border-[#121215] bg-neutral-800 object-cover"
+                  className="h-6 w-6 sm:h-7 sm:w-7 rounded-full border-2 border-[#121216] bg-neutral-800 object-cover"
                   loading="eager"
-                  width={36}
-                  height={36}
+                  width={28}
+                  height={28}
                 />
               ))}
             </div>
-            <span className="text-xs sm:text-[13px] text-neutral-200 text-left leading-snug">
-              {fr ? (
-                <>
-                  Inspiré des plus grands créateurs ·{' '}
-                  <span className="font-medium text-empire group-hover:underline underline-offset-4">
-                    Voir qui recommande ↓
-                  </span>
-                </>
-              ) : (
-                <>
-                  Inspired by top creators ·{' '}
-                  <span className="font-medium text-empire group-hover:underline underline-offset-4">
-                    See who recommends ↓
-                  </span>
-                </>
-              )}
+            <span className="text-xs sm:text-[13px] text-neutral-300 text-left leading-snug">
+              {fr ? 'Inspiré des plus grands créateurs' : 'Inspired by top creators'}
             </span>
-          </motion.a>
+          </motion.div>
         ) : null}
 
         <AnimatePresence mode="wait" initial={false}>
@@ -199,7 +191,7 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="max-w-3xl text-[30px] min-[390px]:text-[33px] sm:text-5xl lg:text-[3.35rem] font-semibold tracking-[-0.035em] leading-[1.07] text-white text-balance"
+            className="max-w-3xl text-[28px] min-[390px]:text-[30px] sm:text-5xl lg:text-[3.25rem] font-semibold tracking-[-0.035em] leading-[1.08] text-white text-balance"
             dangerouslySetInnerHTML={{ __html: heroTitle.replace(/<br\/>/g, '<br>') }}
           />
         </AnimatePresence>
@@ -209,7 +201,7 @@ export default function HeroSection() {
             initial={mounted ? { opacity: 0, y: 8 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.08 }}
-            className="mt-5 max-w-2xl text-base sm:text-lg lg:text-[1.15rem] font-normal leading-relaxed text-neutral-400 text-balance"
+            className="mt-3 sm:mt-4 max-w-xl text-[14px] min-[390px]:text-[15px] sm:text-lg font-normal leading-snug sm:leading-relaxed text-zinc-400 text-balance"
             dangerouslySetInnerHTML={{ __html: heroTitleH2.replace(/<br\/>/g, '<br>') }}
           />
         )}
@@ -219,18 +211,18 @@ export default function HeroSection() {
             initial={mounted ? { opacity: 0, y: 8 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.14 }}
-            className="mt-4 max-w-xl text-[15px] sm:text-base text-neutral-400 leading-relaxed"
+            className="mt-3 sm:mt-4 max-w-xl text-[15px] sm:text-base text-zinc-400 leading-relaxed"
             dangerouslySetInnerHTML={{ __html: heroSubtitle }}
           />
         )}
 
-        {/* Single-Action URL Input -> Direct Self-Serve Onboarding (Shopify / Clay / Semrush pattern) */}
+        {/* Single-Action URL Input -> Direct Self-Serve Onboarding */}
         <motion.div
           id="hero-cta-block"
           initial={mounted ? { opacity: 0, y: 10 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.16, duration: 0.4 }}
-          className="mt-8 flex w-full max-w-[620px] flex-col items-center gap-4"
+          className="mt-4 sm:mt-5 flex w-full max-w-[580px] flex-col items-center"
         >
           <div className="w-full">
             {autopilot ? (
@@ -255,19 +247,51 @@ export default function HeroSection() {
                 }
               />
             ) : (
-              <div className="w-full">
+              <div className="relative w-full">
+                {/* Desktop only: the handwritten arrow needs the left margin */}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute right-[calc(100%+14px)] top-1/2 hidden -translate-y-[54%] select-none items-center gap-1.5 whitespace-nowrap min-[1060px]:flex"
+                >
+                  <span
+                    className="-rotate-[5deg] -translate-y-1 text-[20px] font-semibold leading-none text-zinc-300"
+                    style={{ fontFamily: 'var(--font-caveat), cursive' }}
+                  >
+                    {fr ? 'Entrez votre site ici' : 'Enter your site here'}
+                  </span>
+                  <svg
+                    viewBox="0 0 54 36"
+                    fill="none"
+                    className="h-[30px] w-[46px] shrink-0 overflow-visible text-zinc-300"
+                  >
+                    <path
+                      d="M3 10 C 18 2, 33 6, 48 19"
+                      stroke="currentColor"
+                      strokeWidth="1.85"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M40 22 L 49.5 20 L 45.5 11.5"
+                      stroke="currentColor"
+                      strokeWidth="1.85"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+
                 <form
                   onSubmit={handleOnboardingSubmit}
-                  className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-2xl border bg-[#131317] p-2 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] transition-all ${
+                  className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-[14px] border bg-[#121216] p-1.5 shadow-[0_20px_48px_-16px_rgba(0,0,0,0.85)] transition-colors ${
                     inputError
                       ? 'border-red-500/70'
-                      : 'border-white/[0.18] hover:border-white/[0.28] focus-within:border-empire focus-within:shadow-[0_0_0_4px_rgba(218,252,104,0.10),0_24px_60px_-16px_rgba(0,0,0,0.85)]'
+                      : 'border-white/[0.18] hover:border-white/[0.28] focus-within:border-empire focus-within:shadow-[0_0_0_4px_rgba(218,252,104,0.10),0_20px_48px_-16px_rgba(0,0,0,0.85)]'
                   }`}
                 >
-                  <div className="flex flex-1 items-center gap-3 px-3.5 py-2.5 sm:py-2 min-w-0">
+                  <div className="flex flex-1 items-center gap-2.5 px-3 py-2 min-w-0">
                     <Globe
                       className={`h-4 w-4 shrink-0 transition-colors ${
-                        parsed?.valid ? 'text-empire' : 'text-neutral-400'
+                        parsed?.valid ? 'text-empire' : 'text-zinc-400'
                       }`}
                       aria-hidden
                     />
@@ -286,13 +310,13 @@ export default function HeroSection() {
                           : 'your-site.com or offer link'
                       }
                       aria-label={fr ? 'Lien de votre site ou offre' : 'Your website or offer link'}
-                      className="w-full bg-transparent text-[15px] sm:text-base text-white placeholder:text-neutral-500 focus:outline-none min-w-0"
+                      className="w-full bg-transparent text-base sm:text-[15px] text-white placeholder:text-zinc-500 focus:outline-none min-w-0"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={launching}
-                    className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-6 py-3.5 sm:py-4 text-sm sm:text-[15px] font-bold text-black shadow-[0_0_24px_rgba(218,252,104,0.22)] transition-all hover:brightness-105 active:scale-[0.99] disabled:opacity-75"
+                    className="group inline-flex h-12 sm:h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-empire px-5 text-[15px] sm:text-sm font-semibold text-[#09090b] transition-all hover:brightness-105 active:scale-[0.99] disabled:opacity-75"
                   >
                     {launching ? (
                       <>
@@ -313,7 +337,7 @@ export default function HeroSection() {
                     {inputError}
                   </p>
                 ) : parsed?.valid ? (
-                  <p className="mt-3 inline-flex items-center gap-1.5 text-xs sm:text-[13px] text-neutral-300">
+                  <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs sm:text-[13px] text-zinc-300">
                     <Check className="h-3.5 w-3.5 shrink-0 text-empire" />
                     {fr ? (
                       <>
@@ -331,24 +355,11 @@ export default function HeroSection() {
               </div>
             )}
           </div>
-
-          {/* 7 channels row cleanly centered underneath */}
-          {!autopilot && (
-            <div className="mt-1 flex items-center gap-3 text-neutral-500">
-              <span className="text-xs text-neutral-500">{fr ? 'Publie sur' : 'Publishes to'}</span>
-              <div className="flex items-center gap-3 text-neutral-400 [&_svg]:h-4 [&_svg]:w-4 [&_path]:fill-current [&_circle]:fill-current">
-                <SocialIcons.linkedin />
-                <SocialIcons.youtube />
-                <SocialIcons.instagram />
-                <SocialIcons.newsletter />
-                <SocialIcons.twitter />
-                <SocialIcons.threads />
-                <SocialIcons.facebook />
-              </div>
-            </div>
-          )}
         </motion.div>
+
       </div>
     </section>
+    {!autopilot && <HeroBeforeAfter fr={fr} />}
+    </>
   )
 }
