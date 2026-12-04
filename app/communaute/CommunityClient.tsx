@@ -254,20 +254,6 @@ export default function CommunityClient() {
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-neutral-400">
-                    <a href="/legende" className="underline-offset-2 hover:text-white hover:underline">
-                      {fr ? 'Travailler en 1-to-1' : 'Work 1-to-1'}
-                    </a>
-                    <span aria-hidden className="text-white/20">·</span>
-                    <a
-                      href="https://app.empire-internet.com/affiliate/join/434a8db1"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline-offset-2 hover:text-white hover:underline"
-                    >
-                      {fr ? 'Devenir affilié' : 'Become an affiliate'}
-                    </a>
-                  </div>
                 </form>
               ) : null}
 

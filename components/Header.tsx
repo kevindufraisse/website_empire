@@ -16,31 +16,6 @@ const AFFILIATE_URL = 'https://app.empire-internet.com/affiliate/join/434a8db1'
 
 type NavLink = { key: string; href: string; label: string; external?: boolean }
 
-const FEATURE_LINKS: NavLink[] = [
-  { key: 'formats', href: '/formats', label: 'Formats' },
-  { key: 'messages', href: '/messages', label: 'Messages' },
-  { key: 'diffusion', href: '/diffusion', label: 'Diffusion' },
-  { key: 'vente', href: '/vente', label: 'Vente' },
-  { key: 'communaute', href: '/communaute', label: 'Communauté' },
-  { key: 'mcp', href: '/mcp', label: 'MCP' },
-]
-
-const SECONDARY_LINKS_FR: NavLink[] = [
-  { key: 'one-to-one', href: '/legende', label: 'Travailler en 1-to-1' },
-  { key: 'affiliate', href: AFFILIATE_URL, label: 'Devenir affilié', external: true },
-]
-
-const SECONDARY_LINKS_EN: NavLink[] = [
-  { key: 'one-to-one', href: '/legende', label: 'Work 1-to-1' },
-  { key: 'affiliate', href: AFFILIATE_URL, label: 'Become an affiliate', external: true },
-]
-
-function isFeatureActive(pathname: string | null, href: string) {
-  if (!pathname) return false
-  if (pathname === href) return true
-  return pathname.startsWith(`${href}/`)
-}
-
 export default function Header() {
   const { lang } = useLanguage()
   const fr = lang === 'fr'
@@ -72,15 +47,10 @@ export default function Header() {
     )
   }
 
-  // Header Features style Gump : les 6 briques au centre.
-  // Academy / partenaires gardent leur nav secondaire (pas le catalogue produit).
-  const links: NavLink[] = isAcademyPage || isPartnersPage
-    ? (fr ? SECONDARY_LINKS_FR : SECONDARY_LINKS_EN)
-    : FEATURE_LINKS
-
-  const mobileExtraLinks: NavLink[] = isAcademyPage || isPartnersPage
-    ? []
-    : (fr ? SECONDARY_LINKS_FR : SECONDARY_LINKS_EN)
+  const links: NavLink[] = [
+    { key: 'one-to-one', href: '/legende', label: fr ? 'Travailler en 1-to-1' : 'Work 1-to-1' },
+    { key: 'affiliate', href: AFFILIATE_URL, label: fr ? 'Devenir affilié' : 'Become an affiliate', external: true },
+  ]
 
   const onLink = (link: NavLink) => {
     trackAmplitude('header_menu_clicked', { menu: link.key, item: link.label, path: pathname })
@@ -107,6 +77,8 @@ export default function Header() {
       {fr ? 'Candidater' : 'Apply'}
     </a>
   ) : pathname === '/academy/ancienne' ? (
+    // Sur la page récit (PartnerProgramPage), le prix n'apparaît qu'à la porte
+    // (dernière séquence) : le bouton y descend, sans montant.
     <a
       href="#porte"
       onClick={() => setIsMenuOpen(false)}
@@ -140,40 +112,34 @@ export default function Header() {
     </a>
   )
 
-  const linkClass = (href: string) =>
-    `whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition xl:px-3 xl:text-sm ${
-      isFeatureActive(pathname, href)
-        ? 'text-white'
-        : 'text-neutral-400 hover:text-white'
-    }`
-
   return (
     <header className="fixed left-0 right-0 top-0 z-50 border-b border-white/10 bg-black/90 backdrop-blur-md">
       <nav className={`mx-auto py-3 ${navWidth}`} aria-label={fr ? 'Navigation principale' : 'Main navigation'}>
-        <div className="relative flex min-w-0 items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <a href="/" className="group flex shrink-0 items-center gap-2" aria-label="Empire">
               <span className="text-lg font-bold tracking-tight text-white md:text-xl">Empire</span>
             </a>
+            {/* Pastille de la promo en cours (Black Friday), lue dans la table
+                promotions : rien en cours = rien affiché. Pas sur les pages
+                Academy / partenaires. Le header n'a plus de lien d'essai
+                (choix de Kevin, 26 novembre 2026) : la démo est le seul bouton. */}
             {!isAcademyPage && !isPartnersPage && <SeasonalPromoPill />}
           </div>
 
-          {/* Nav Features centrée style Gump */}
-          <div className="pointer-events-none absolute inset-x-0 hidden items-center justify-center lg:flex">
-            <div className="pointer-events-auto flex items-center gap-0.5 xl:gap-1">
-              {links.map((l) => (
-                <a
-                  key={l.key}
-                  href={l.href}
-                  aria-current={isFeatureActive(pathname, l.href) ? 'page' : undefined}
-                  {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  onClick={() => onLink(l)}
-                  className={linkClass(l.href)}
-                >
-                  {l.label}
-                </a>
-              ))}
-            </div>
+          <div className="hidden items-center gap-1 lg:flex">
+            {links.map((l) => (
+              <a
+                key={l.key}
+                href={l.href}
+                aria-current={pathname === l.href ? 'page' : undefined}
+                {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                onClick={() => onLink(l)}
+                className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition ${pathname === l.href ? 'bg-white/[0.07] text-white' : 'text-neutral-300 hover:bg-white/[0.04] hover:text-white'}`}
+              >
+                {l.label}
+              </a>
+            ))}
           </div>
 
           <div className="flex min-w-0 items-center justify-end gap-2">
@@ -212,28 +178,11 @@ export default function Header() {
                   href={l.href}
                   {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   onClick={() => onLink(l)}
-                  className={`block rounded-lg px-3 py-3 text-base font-semibold ${
-                    isFeatureActive(pathname, l.href) ? 'bg-white/[0.06] text-white' : 'text-white'
-                  }`}
+                  className="block rounded-lg px-3 py-3 text-base font-semibold text-white"
                 >
                   {l.label}
                 </a>
               ))}
-              {mobileExtraLinks.length > 0 && (
-                <div className="mt-3 border-t border-white/10 pt-3 space-y-1">
-                  {mobileExtraLinks.map((l) => (
-                    <a
-                      key={l.key}
-                      href={l.href}
-                      {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                      onClick={() => onLink(l)}
-                      className="block rounded-lg px-3 py-3 text-base font-medium text-neutral-300"
-                    >
-                      {l.label}
-                    </a>
-                  ))}
-                </div>
-              )}
               <a
                 href={loginHref}
                 onClick={onLogin}

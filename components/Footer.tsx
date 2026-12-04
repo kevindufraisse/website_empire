@@ -85,34 +85,8 @@ export default function Footer() {
               <a href="/" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 Empire Internet
               </a>
-              <a href="/formats" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                Formats
-              </a>
-              <a href="/messages" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                Messages
-              </a>
-              <a href="/diffusion" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                Diffusion
-              </a>
-              <a href="/vente" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                {lang === 'fr' ? 'Vente' : 'Sales'}
-              </a>
-              <a href="/communaute" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                {lang === 'fr' ? 'Communauté' : 'Community'}
-              </a>
-              <a href="/mcp" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                MCP
-              </a>
               <a href="/legende" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 {lang === 'fr' ? 'Travailler en 1-to-1' : 'Work 1-to-1'}
-              </a>
-              <a
-                href="https://app.empire-internet.com/affiliate/join/434a8db1"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-neutral-400 hover:text-empire transition-colors"
-              >
-                {lang === 'fr' ? 'Devenir affilié' : 'Become an affiliate'}
               </a>
               <a href="/join-us" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 {lang === 'fr' ? 'Réserver une démo' : 'Book a demo'}
