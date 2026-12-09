@@ -1,0 +1,225 @@
+import { NextRequest, NextResponse } from 'next/server'
+
+/**
+ * Le profil réel d'un visiteur de la maquette, à partir de son @ : nom, photo, bio, abonnés, derniers posts avec vues.
+ * Par défaut, c'est le serveur Empire (Render) qui lit ScrapeCreators pour nous : la clé ne vit qu'à un seul endroit
+ * (`GET /api/public/profile-preview`, src/lib/maquetteProfile.cjs). Si `SCRAPECREATORS_API_KEY` est posée ici,
+ * la route appelle ScrapeCreators en direct, même forme de réponse. Mémoire du process 24 h par compte, négatif 1 h.
+ * Les images sont rendues via /api/maquette/img (les CDN refusent le hotlink).
+ * Rien d'exploitable : `{ profile: null, reason }`, jamais une erreur, la maquette garde ses exemples.
+ * Render lit 3 pages de posts Instagram (36 au plus) : le haut de la file est le meilleur des dernières semaines.
+ */
+
+export const runtime = 'nodejs'
+export const maxDuration = 30
+
+type Net = 'instagram' | 'linkedin' | 'tiktok' | 'youtube'
+type Post = { id: string; thumb: string; views: number; url?: string; caption?: string }
+type Profile = {
+  net: Net; handle: string; name: string; firstName: string; photo: string | null; bio: string
+  followers: number | null; posts: Post[]; fetchedAt: number
+}
+
+const BASE = 'https://api.scrapecreators.com'
+const EMPIRE_API = (process.env.EMPIRE_API_URL || 'https://empire-tracking.onrender.com').replace(/\/$/, '')
+const NETS: Net[] = ['instagram', 'linkedin', 'tiktok', 'youtube']
+const HANDLE_RX = /^[A-Za-z0-9._\-]{1,60}$/
+const TTL_OK = 24 * 3600 * 1000
+const TTL_NULL = 3600 * 1000
+const VIEWS_PER_LIKE = 15 // comme viralViewsEstimate côté Empire : une photo n'a pas de vues, on les estime
+
+const cache = new Map<string, { at: number; ttl: number; value: Profile | null }>()
+const hits = new Map<string, number[]>() // IP → instants des appels (30 par 10 min)
+
+const enc = encodeURIComponent
+const clean = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim()
+const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0 }
+const firstNameOf = (name: string) => (name.trim().split(/\s+/)[0] || name).replace(/[,.|·]+$/, '')
+const proxied = (u: unknown): string | null => (typeof u === 'string' && /^https:\/\//.test(u) ? `/api/maquette/img?u=${enc(u)}` : null)
+const pickUrl = (v: unknown): string | null => {
+  if (typeof v === 'string') return v
+  if (Array.isArray(v)) return pickUrl(v[0])
+  if (v && typeof v === 'object') { const o = v as Record<string, unknown>; return pickUrl(o.url ?? o.url_list ?? o.high ?? o.medium ?? o.default) }
+  return null
+}
+
+async function sc(path: string, key: string) {
+  const r = await fetch(BASE + path, { headers: { 'x-api-key': key }, signal: AbortSignal.timeout(20_000), cache: 'no-store' })
+  if (!r.ok) throw new Error(`ScrapeCreators ${r.status} sur ${path.split('?')[0]}`)
+  return r.json()
+}
+const settle = async <T,>(p: Promise<T>): Promise<T | null> => { try { return await p } catch { return null } }
+
+function finish(net: Net, handle: string, name: string, photo: unknown, bio: unknown, followers: number, posts: Post[]): Profile | null {
+  const n = clean(name) || handle
+  if (!n && !posts.length) return null
+  return {
+    net, handle, name: n, firstName: firstNameOf(n), photo: proxied(photo), bio: clean(bio).slice(0, 220),
+    followers: followers > 0 ? followers : null,
+    posts: posts.filter((p) => p.thumb).sort((a, b) => b.views - a.views).slice(0, 12),
+    fetchedAt: Date.now(),
+  }
+}
+
+/* ---------------------------------------------------------------- */
+
+async function instagram(handle: string, key: string): Promise<Profile | null> {
+  const [prof, feed] = await Promise.all([
+    settle(sc(`/v1/instagram/profile?handle=${enc(handle)}`, key)),
+    settle(sc(`/v2/instagram/user/posts?handle=${enc(handle)}&trim=true`, key)),
+  ])
+  const user = prof?.data?.user || prof?.user || prof?.data || null
+  const items: any[] = Array.isArray(feed?.items) ? feed.items : []
+  if (!user && !items.length) return null
+  const posts: Post[] = items.map((it) => {
+    const code = it.code || it.shortcode
+    const isVideo = it.media_type === 2 || it.is_video || !!it.video_url
+    const thumb = pickUrl(it.image_versions2?.candidates) || it.thumbnail_url || it.display_url || it.thumbnail_src || pickUrl(it.carousel_media?.[0]?.image_versions2?.candidates)
+    const views = num(it.play_count ?? it.ig_play_count ?? it.view_count) || num(it.like_count) * VIEWS_PER_LIKE
+    return {
+      id: String(code || it.pk || it.id || ''), thumb: proxied(thumb) || '', views,
+      url: code ? `https://www.instagram.com/${isVideo ? 'reel' : 'p'}/${code}/` : undefined,
+      caption: clean(typeof it.caption === 'string' ? it.caption : it.caption?.text).slice(0, 140) || undefined,
+    }
+  })
+  return finish('instagram', handle,
+    user?.full_name || user?.name || handle,
+    user?.profile_pic_url_hd || user?.hd_profile_pic_url_info?.url || user?.profile_pic_url,
+    user?.biography,
+    num(user?.edge_followed_by?.count ?? user?.follower_count ?? user?.followers_count),
+    posts)
+}
+
+async function linkedin(slug: string, key: string): Promise<Profile | null> {
+  const data = await settle(sc(`/v1/linkedin/profile?url=${enc(`https://www.linkedin.com/in/${slug}/`)}`, key))
+  if (!data) return null
+  const pr = data.profile || data.data || data
+  const name = pr.name || [pr.firstName || pr.first_name, pr.lastName || pr.last_name].filter(Boolean).join(' ')
+  const recent: any[] = Array.isArray(data.recentPosts) ? data.recentPosts : Array.isArray(pr.recentPosts) ? pr.recentPosts : []
+  // LinkedIn ne rend ni vues ni vignette sur un profil perso : ces posts servent au texte, pas aux grilles.
+  const posts: Post[] = recent.map((p, i) => ({
+    id: String(p.link || p.url || i), thumb: proxied(p.image || p.thumbnail || pickUrl(p.images)) || '',
+    views: num(p.views ?? p.numLikes ?? p.likes ?? p.reactions?.total) * (p.views ? 1 : VIEWS_PER_LIKE),
+    url: p.link || p.url, caption: clean(p.title || p.text).slice(0, 140) || undefined,
+  }))
+  const out = finish('linkedin', slug, name, pr.image || pr.profilePicture || pr.avatar, pr.headline || pr.summary || pr.about,
+    num(pr.followers ?? pr.followerCount ?? pr.connections), posts)
+  return out
+}
+
+async function tiktok(handle: string, key: string): Promise<Profile | null> {
+  // Endpoints documentés chez ScrapeCreators, pas encore utilisés côté Empire : on tolère chaque échec.
+  const [prof, vids, search] = await Promise.all([
+    settle(sc(`/v1/tiktok/profile?handle=${enc(handle)}`, key)),
+    settle(sc(`/v1/tiktok/profile/videos?handle=${enc(handle)}&trim=true`, key)),
+    settle(sc(`/v1/tiktok/search/users?query=${enc(handle)}&trim=true`, key)),
+  ])
+  let user = prof?.user || prof?.data?.user || prof?.userInfo?.user || null
+  const stats = prof?.stats || prof?.data?.stats || prof?.userInfo?.stats || null
+  if (!user && Array.isArray(search?.users)) {
+    user = search.users.find((u: any) => String(u.unique_id || u.uniqueId || '').toLowerCase() === handle.toLowerCase()) || null
+  }
+  const list: any[] = vids?.aweme_list || vids?.videos || vids?.itemList || vids?.data?.aweme_list || []
+  if (!user && !list.length) return null
+  const posts: Post[] = list.map((v) => {
+    const id = String(v.aweme_id || v.id || '')
+    return {
+      id, thumb: proxied(pickUrl(v.video?.cover) || pickUrl(v.video?.origin_cover) || pickUrl(v.cover)) || '',
+      views: num(v.statistics?.play_count ?? v.stats?.playCount ?? v.play_count),
+      url: id ? `https://www.tiktok.com/@${handle}/video/${id}` : undefined, caption: clean(v.desc).slice(0, 140) || undefined,
+    }
+  })
+  return finish('tiktok', handle, user?.nickname || handle,
+    pickUrl(user?.avatar_larger) || pickUrl(user?.avatarLarger) || pickUrl(user?.avatar_medium),
+    user?.signature,
+    num(stats?.followerCount ?? user?.follower_count ?? user?.followerCount), posts)
+}
+
+async function youtube(handle: string, key: string): Promise<Profile | null> {
+  const [chan, vids] = await Promise.all([
+    settle(sc(`/v1/youtube/channel?handle=${enc(handle)}`, key)),
+    settle(sc(`/v1/youtube/channel-videos?handle=${enc(handle)}`, key)),
+  ])
+  const list: any[] = vids?.videos || vids?.results || vids?.items || []
+  const c = chan?.channel || chan?.data || chan || {}
+  const fromVideo = list[0] || {}
+  if (!list.length && !c.title && !c.name) return null
+  const posts: Post[] = list.map((v) => {
+    const id = String(v.id || v.videoId || '')
+    return {
+      id, thumb: proxied(pickUrl(v.thumbnail) || pickUrl(v.thumbnails)) || (id ? proxied(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`)! : ''),
+      views: num(v.viewCountInt ?? v.viewCount ?? v.views),
+      url: v.url || v.link || (id ? `https://www.youtube.com/watch?v=${id}` : undefined), caption: clean(v.title || v.name).slice(0, 140) || undefined,
+    }
+  })
+  return finish('youtube', handle,
+    c.title || c.name || fromVideo.channel?.title || fromVideo.channelName || fromVideo.channel?.name || handle,
+    pickUrl(c.thumbnail) || pickUrl(c.avatar) || pickUrl(c.thumbnails) || pickUrl(fromVideo.channel?.thumbnail) || pickUrl(fromVideo.channel?.avatar),
+    c.description,
+    num(c.subscriberCountInt ?? c.subscriberCount ?? c.subscribers), posts)
+}
+
+/* ---------------------------------------------------------------- */
+
+function tooMany(ip: string) {
+  const now = Date.now()
+  const arr = (hits.get(ip) || []).filter((t) => now - t < 10 * 60_000)
+  arr.push(now)
+  hits.set(ip, arr)
+  return arr.length > 30
+}
+
+export async function GET(req: NextRequest) {
+  const net = String(req.nextUrl.searchParams.get('net') || '') as Net
+  // Le client envoie le dernier segment du lien, sans @ : un pseudo Instagram / TikTok / YouTube, ou le slug LinkedIn.
+  const handle = String(req.nextUrl.searchParams.get('handle') || '').replace(/^@/, '').trim()
+  if (!NETS.includes(net) || !HANDLE_RX.test(handle)) return NextResponse.json({ profile: null, reason: 'bad_request' }, { status: 400 })
+
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',').pop()?.trim() || 'local'
+  if (tooMany(ip)) return NextResponse.json({ profile: null, reason: 'rate_limited' }, { status: 429 })
+
+  const k = `${net}:${handle.toLowerCase()}`
+  const hit = cache.get(k)
+  if (hit && Date.now() - hit.at < hit.ttl) return NextResponse.json({ profile: hit.value, cached: true })
+
+  let profile: Profile | null = null
+  let reason: string | undefined
+  const key = process.env.SCRAPECREATORS_API_KEY || ''
+  if (key) {
+    try {
+      profile = net === 'instagram' ? await instagram(handle, key)
+        : net === 'linkedin' ? await linkedin(handle, key)
+        : net === 'tiktok' ? await tiktok(handle, key)
+        : await youtube(handle, key)
+    } catch {
+      profile = null
+    }
+  } else {
+    // Render lit le profil pour nous. Il rend des URLs d'images brutes : on les fait passer par notre proxy.
+    try {
+      const r = await fetch(`${EMPIRE_API}/api/public/profile-preview?net=${net}&handle=${enc(handle)}`, {
+        headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(25_000), cache: 'no-store',
+      })
+      if (r.status === 429) return NextResponse.json({ profile: null, reason: 'rate_limited' }, { status: 429 })
+      const j = r.ok ? await r.json() : null
+      profile = j?.profile ? proxify(j.profile as Profile) : null
+      reason = j?.reason
+    } catch {
+      profile = null
+      reason = 'upstream'
+    }
+  }
+  cache.set(k, { at: Date.now(), ttl: profile ? TTL_OK : TTL_NULL, value: profile })
+  return NextResponse.json({ profile, reason: profile ? undefined : reason || 'not_found' })
+}
+
+/** Un profil rendu par Render (images brutes) → le même, images servies par /api/maquette/img. */
+function proxify(p: Profile): Profile {
+  return {
+    ...p,
+    photo: p.photo ? proxied(p.photo) ?? (p.photo.startsWith('/api/') ? p.photo : null) : null,
+    posts: (p.posts || [])
+      .map((x) => ({ ...x, thumb: proxied(x.thumb) ?? (x.thumb?.startsWith('/api/') ? x.thumb : '') }))
+      .filter((x) => x.thumb),
+  }
+}
