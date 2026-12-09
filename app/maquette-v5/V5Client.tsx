@@ -650,7 +650,14 @@ function Shell() {
     const a = loadAccount()
     if (a) { setAccount(a); setHandle(a.handle) }
     const p = loadProfile()
-    if (a && p && p.handle.toLowerCase() === a.handle.toLowerCase()) { setProfile(p); openOffer(a.handle) }
+    if (a && p && p.handle.toLowerCase() === a.handle.toLowerCase()) {
+      setProfile(p); openOffer(a.handle)
+      // Un profil gardé depuis plus de 6 h est relu en fond : ses vues et ses posts ont bougé.
+      if (Date.now() - (p.fetchedAt || 0) > 6 * 3600 * 1000) {
+        const req = ++profileReq.current
+        fetchProfile(a.net, a.handle).then((np) => { if (np && req === profileReq.current) { setProfile(np); saveProfile(np) } })
+      }
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const go = (a: Account | null, scroll = true) => {
     setAccount(a); setHandle(a?.handle || 'toi')

@@ -81,7 +81,8 @@ function cutWord(s: string, max: number) {
  */
 function firstSentence(c: string | undefined | null, max = 140, keepMentions = false): string {
   if (!c) return ''
-  let t = stripEmoji(c).replace(/#[\p{L}\p{N}_]+/gu, '')
+  // Une suite d'emojis entre deux phrases sert de point : « La surprise du dimanche soir 🥺❤️ Mon interview… » donne deux phrases.
+  let t = stripEmoji(c.replace(/[\p{Extended_Pictographic}\u{FE0F}\u200D]+\s+(?=\p{Lu})/gu, '\n')).replace(/#[\p{L}\p{N}_]+/gu, '')
   if (!keepMentions) t = t.replace(/@[\w.]+/g, '')
   const lines = t.split(/\n+/).map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => /\p{L}/u.test(l))
   const first = (lines[0] || '').split(/(?<=[.!?])\s+/)[0] || ''
