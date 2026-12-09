@@ -16,7 +16,8 @@ import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { type Ask, BetaGate, LaunchedSheet, PLANS5, type Plan5Id, PayGate, SignupGate, euro } from './gates'
+import { type Ask, BetaGate, LaunchedSheet, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+import { ToolSheet } from './tools5'
 import { D_WELCOME, Phone, WelcomeScene, total } from './phone'
 import { D_KEYWORD, D_LINK, D_MAIL, D_SALES, KeywordScene, LinkScene, MailScene, SalesScene } from './scenes3'
 import { D_LONG, D_POD, D_TOP, LongScene, PodScene, TopScene } from './scenes4'
@@ -67,38 +68,38 @@ const TABS: Tab[] = [
   {
     id: 'temps', title: 'Idées en vues',
     lines: [
-      { id: 'copy', cta: 'Copier un reel qui a percé', label: 'Viral Reel Remake', icon: Clapperboard, a: 'Un reel a déjà percé.', b: 'Tu le refais avec toi dedans.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
-      { id: 'clone', cta: 'Cloner un reel', label: 'AI Video Clone', icon: Sparkles, a: 'Pas envie de filmer ?', b: 'Empire te met dans le reel.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
-      { id: 'formats', cta: 'Trouver mes formats', label: 'Format Engine', icon: LayoutGrid, a: 'Tu envoies une idée.', b: 'Empire te rend trois reels.', usage: 'Une idée seule ne se regarde pas. Empire en tire trois formats : une réaction, un classement, une fausse FAQ. Tu choisis ceux que tu veux et tu parles 20 secondes par format. Empire monte et publie.', result: '3 reels publiés, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
-      { id: 'long', cta: 'Envoyer à ma monteuse', label: 'Long-Form Studio', icon: Film, a: 'Tu filmes une seule fois.', b: 'Une vraie monteuse te livre 19 contenus.', usage: 'Interview, face caméra, classement long ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
-      { id: 'watch', cta: 'Suivre mes concurrents', label: 'Competitor Intelligence', icon: Eye, a: 'Tes concurrents publient.', b: 'Tu le sais chaque matin.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un format : réaction, classement, fausse FAQ… Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
+      { id: 'copy', cta: 'Copier un reel qui a percé', label: 'Viral Reel Remake', icon: Clapperboard, a: 'Colle un reel qui a fait un million de vues.', b: 'Empire te donne son script, plan par plan, pour le tourner avec tes mots.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
+      { id: 'clone', cta: 'Cloner un reel', label: 'AI Video Clone', icon: Sparkles, a: 'Envoie un reel et une photo de toi.', b: 'Il ressort avec ton visage et ta voix, sans que tu allumes la caméra.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
+      { id: 'formats', cta: 'Trouver mes formats', label: 'Format Engine', icon: LayoutGrid, a: 'Une idée en vrac devient une réaction, un classement et une FAQ.', b: 'Tu parles 20 secondes par format, Empire monte.', usage: 'Une idée seule ne se regarde pas. Empire en tire trois formats : une réaction, un classement, une fausse FAQ. Tu choisis ceux que tu veux et tu parles 20 secondes par format. Empire monte et publie.', result: '3 reels publiés, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
+      { id: 'long', cta: 'Envoyer à ma monteuse', label: 'Long-Form Studio', icon: Film, a: 'Tu filmes 30 minutes.', b: 'Une monteuse et un rédacteur en tirent une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra, classement long ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
+      { id: 'watch', cta: 'Suivre mes concurrents', label: 'Competitor Intelligence', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un format : réaction, classement, fausse FAQ… Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
     ],
   },
   {
     id: 'statut', title: 'Vues en abonnés',
     lines: [
-      { id: 'nets', cta: 'Publier sur mes 7 réseaux', label: 'Content Cascade', icon: Share2, a: 'Une vidéo ou un texte.', b: 'Empire en fait 7 publications.', usage: 'Tu pars d’une vidéo : Empire en tire le post LinkedIn, la version courte et la newsletter. Tu pars d’un texte : Empire trouve tout seul le reel viral qui l’illustre et monte ta vidéo. Tu valides une fois, tout part sur 7 réseaux.', result: '175 127 vues, 1 validation', tool: 'cascade', durations: D_NETS, Scene: NetworksScene },
-      { id: 'repost', cta: 'Republier mes meilleurs posts', label: 'Best Content Recycling', icon: RefreshCw, a: 'Tes posts qui ont le mieux marché', b: 'reviennent tout seuls.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les posts qui l’ont dépassé partent en file, et Empire en republie un par semaine.', result: '206 647 vues à la republication', tool: 'repost', durations: D_REPOST, Scene: RepostScene },
-      { id: 'trial', cta: 'Lancer un reel d’essai', label: 'Trial Reels Recycling', icon: FlaskConical, a: 'Tes abonnés l’ont déjà vu.', b: 'Des inconnus le découvrent.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les reels qui l’ont dépassé partent en file, un essai par semaine : Instagram les montre à des gens qui ne te suivent pas.', result: '3 400 inconnus touchés', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
-      { id: 'clip', cta: 'Ouvrir le repartage', label: 'Team Amplification', icon: Users, a: 'Ton équipe repartage tes posts.', b: 'Sans que tu demandes.', usage: 'Tu ouvres le repartage à ton équipe, à tes clients, à qui tu veux. Dès que tu publies, Empire republie ton post sur leur compte LinkedIn, Instagram ou TikTok, avec ton lien.', result: '15 000 vues de plus', durations: D_CLIP, Scene: ClipScene },
-      { id: 'shoot', cta: 'Créer mes photos', label: 'AI Photo Shooting', icon: Camera, a: 'Une photo de toi.', b: 'Les images de tous tes posts.', usage: 'Tu ajoutes une photo de toi, prise au téléphone. Sur chaque post, Empire crée la photo qui va avec : l’image du post LinkedIn, la miniature YouTube, la couverture du reel Instagram.', result: '4 images créées, sans photographe', durations: D_SHOOT, Scene: ShootScene },
+      { id: 'nets', cta: 'Publier sur mes 7 réseaux', label: 'Content Cascade', icon: Share2, a: 'Tu valides un contenu une fois.', b: 'Il part adapté sur Instagram, TikTok, YouTube, LinkedIn, X, Threads et Facebook.', usage: 'Tu pars d’une vidéo : Empire en tire le post LinkedIn, la version courte et la newsletter. Tu pars d’un texte : Empire trouve tout seul le reel viral qui l’illustre et monte ta vidéo. Tu valides une fois, tout part sur 7 réseaux.', result: '175 127 vues, 1 validation', tool: 'cascade', durations: D_NETS, Scene: NetworksScene },
+      { id: 'repost', cta: 'Republier mes meilleurs posts', label: 'Best Content Recycling', icon: RefreshCw, a: 'Tes posts qui ont le mieux marché repartent une fois par semaine.', b: 'Ceux qui ne t’ont jamais vu les découvrent.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les posts qui l’ont dépassé partent en file, et Empire en republie un par semaine.', result: '206 647 vues à la republication', tool: 'repost', durations: D_REPOST, Scene: RepostScene },
+      { id: 'trial', cta: 'Lancer un reel d’essai', label: 'Trial Reels Recycling', icon: FlaskConical, a: 'Tes meilleurs reels sont montrés à des gens qui ne te suivent pas.', b: 'Sans apparaître sur ton profil.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les reels qui l’ont dépassé partent en file, un essai par semaine : Instagram les montre à des gens qui ne te suivent pas.', result: '3 400 inconnus touchés', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
+      { id: 'clip', cta: 'Ouvrir le repartage', label: 'Team Amplification', icon: Users, a: 'Ton équipe et tes clients repartagent chaque post sur leurs comptes.', b: 'Sans que tu aies à le demander.', usage: 'Tu ouvres le repartage à ton équipe, à tes clients, à qui tu veux. Dès que tu publies, Empire republie ton post sur leur compte LinkedIn, Instagram ou TikTok, avec ton lien.', result: '15 000 vues de plus', durations: D_CLIP, Scene: ClipScene },
+      { id: 'shoot', cta: 'Créer mes photos', label: 'AI Photo Shooting', icon: Camera, a: 'Une photo de toi au téléphone suffit.', b: 'Empire crée l’image de chaque post, la miniature YouTube et la couverture du reel.', usage: 'Tu ajoutes une photo de toi, prise au téléphone. Sur chaque post, Empire crée la photo qui va avec : l’image du post LinkedIn, la miniature YouTube, la couverture du reel Instagram.', result: '4 images créées, sans photographe', durations: D_SHOOT, Scene: ShootScene },
     ],
   },
   {
     id: 'argent', title: 'Abonnés en clients',
     lines: [
-      { id: 'link', cta: 'Activer la promotion automatique', label: 'Tracked Links', icon: LinkIcon, a: 'Chaque post finit par ton lien.', b: 'Tu sais lequel a vendu.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
-      { id: 'keyword', cta: 'Choisir mon mot-clé', label: 'Keyword Auto-DM', icon: MessageSquare, a: 'Il commente un mot.', b: 'Empire lui répond et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
-      { id: 'welcome', cta: 'Écrire mon bonjour', label: 'Followers Welcome', icon: Hand, a: 'Il s’abonne.', b: 'Il reçoit ton bonjour.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
-      { id: 'mail', cta: 'Écrire ma newsletter', label: 'Sales Newsletter', icon: Mail, a: 'Ton reel devient une newsletter.', b: 'Un clic, elle part sur Substack.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
-      { id: 'sales', cta: 'Lancer mes posts de vente', label: 'Sales Content Recycling', icon: ShoppingBag, a: 'Tu ne vends plus.', b: 'Empire vend pour toi chaque semaine.', usage: 'Tu choisis ce qu’Empire publie pour vendre : carrousel, reel, post ou story de vente, avec ton mot à commenter. Empire les range dans ton calendrier et les republie chaque semaine, sur tous tes réseaux.', result: '3 démos réservées', tool: 'salesrepost', durations: D_SALES, Scene: SalesScene },
+      { id: 'link', cta: 'Activer la promotion automatique', label: 'Tracked Links', icon: LinkIcon, a: 'Ton lien finit chaque post.', b: 'Tu sais quel contenu a amené le clic, le rendez-vous et la vente.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
+      { id: 'keyword', cta: 'Choisir mon mot-clé', label: 'Keyword Auto-DM', icon: MessageSquare, a: 'Quelqu’un commente un mot sous ton post.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
+      { id: 'welcome', cta: 'Écrire mon bonjour', label: 'Followers Welcome', icon: Hand, a: 'Chaque nouvel abonné reçoit un message de toi.', b: 'Sa réponse arrive rangée dans tes leads.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
+      { id: 'mail', cta: 'Écrire ma newsletter', label: 'Sales Newsletter', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
+      { id: 'sales', cta: 'Lancer mes posts de vente', label: 'Sales Content Recycling', icon: ShoppingBag, a: 'Tes carrousels, reels et stories de vente reviennent chaque semaine sur tous tes réseaux.', b: 'Sans que tu les reprogrammes.', usage: 'Tu choisis ce qu’Empire publie pour vendre : carrousel, reel, post ou story de vente, avec ton mot à commenter. Empire les range dans ton calendrier et les republie chaque semaine, sur tous tes réseaux.', result: '3 démos réservées', tool: 'salesrepost', durations: D_SALES, Scene: SalesScene },
     ],
   },
   {
     id: 'pod', title: 'Empire Community', short: 'Community', soon: true,
     lines: [
-      { id: 'pod', cta: 'Rejoindre la bêta', label: 'Empire Pod', icon: Rocket, a: 'Tu publies.', b: 'Les membres d’Empire te poussent.', usage: 'Bientôt. Chaque membre d’Empire est prévenu quand tu publies : il like et commente ton post dans la première heure, celle qui décide de sa portée. Tu fais pareil pour eux.', result: 'Bientôt dans Empire', durations: D_POD, Scene: PodScene },
-      { id: 'top', cta: 'Rejoindre la bêta', label: 'Empire Top Posts', icon: Trophy, a: 'Les posts qui percent chez les membres.', b: 'Tu reprends leur format.', usage: 'Bientôt. Chaque semaine, Empire te montre les posts qui ont le plus percé chez les membres, avec le format qui a marché. Un clic, il est dans ta liste.', result: 'Bientôt dans Empire', durations: D_TOP, Scene: TopScene },
+      { id: 'pod', cta: 'Rejoindre la bêta', label: 'Empire Pod', icon: Rocket, a: 'Dès que tu publies, des membres d’Empire likent et commentent dans la première heure.', b: 'Celle qui décide de ta portée.', usage: 'Bientôt. Chaque membre d’Empire est prévenu quand tu publies : il like et commente ton post dans la première heure, celle qui décide de sa portée. Tu fais pareil pour eux.', result: 'Bientôt dans Empire', durations: D_POD, Scene: PodScene },
+      { id: 'top', cta: 'Rejoindre la bêta', label: 'Empire Top Posts', icon: Trophy, a: 'Chaque semaine, les posts qui ont le plus percé chez les membres.', b: 'Avec le format à reprendre en un clic.', usage: 'Bientôt. Chaque semaine, Empire te montre les posts qui ont le plus percé chez les membres, avec le format qui a marché. Un clic, il est dans ta liste.', result: 'Bientôt dans Empire', durations: D_TOP, Scene: TopScene },
     ],
   },
 ]
@@ -149,7 +150,7 @@ function StartHint() {
   )
 }
 
-function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onGo: (a: Account | null) => void; cta?: string; hint?: boolean }) {
+function AccountField({ onGo, cta = 'Voir sur mon compte', hint = false }: { onGo: (a: Account | null) => void; cta?: string; hint?: boolean }) {
   const [h, setH] = useState('')
   const [net, setNet] = useState<AccNet>('instagram')
   const type = (v: string) => { setH(v); const n = netOf(v); if (n) setNet(n) }
@@ -157,6 +158,7 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onG
   return (
     <div className="relative w-full max-w-xl">
       {hint && <StartHint />}
+      <p className="mb-2.5 text-sm font-medium text-neutral-300">Donne ton compte Instagram, LinkedIn, TikTok ou YouTube : tu vois Empire tourner dessus.</p>
       <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex w-full flex-col gap-2 rounded-2xl border border-white/15 bg-[#101012] p-2 text-left focus-within:border-empire/60 sm:flex-row sm:items-center">
         <div role="radiogroup" aria-label="Ton réseau" className="flex items-center gap-1 pl-1">
           {ACC_NETS.map(({ n }) => (
@@ -168,6 +170,43 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onG
       </form>
       <p className="mt-3 text-center text-sm text-neutral-500">Gratuit, sans carte. <button type="button" onClick={() => onGo(null)} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">Je n’ai pas encore de compte</button></p>
     </div>
+  )
+}
+
+/** Le compte à rebours de l'offre de bienvenue, rendu mm:ss. */
+function useCountdown(until: number | null) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { if (!until) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [until])
+  const left = until ? Math.max(0, until - now) : 0
+  return { left, text: `${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` }
+}
+
+/**
+ * L'offre qui apparaît dès que son compte est lu : ce qu'Empire a trouvé chez lui (ses vrais chiffres),
+ * puis le premier mois de Growth à prix réduit, 15 minutes, jamais rouvert pour ce compte.
+ */
+function WelcomeOfferCard({ profile, offer, onTake }: { profile: Profile; offer: WelcomeOffer; onTake: () => void }) {
+  const { left, text } = useCountdown(offer.until)
+  const top = profile.posts[0]
+  const above = profile.posts.filter((x) => x.views >= 10000).length
+  const growth = PLANS5.find((x) => x.id === offer.plan)!
+  if (left <= 0) return null
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.15 }} className="mt-3 w-full max-w-xl rounded-2xl border border-white/15 bg-[#101012] p-4 text-left">
+      <p className="text-sm text-neutral-400">Sur ton compte, Empire a déjà trouvé</p>
+      <div className="mt-2 flex items-center gap-3">
+        {top?.thumb && <img src={top.thumb} alt="" className="h-14 w-11 shrink-0 rounded-lg object-cover" />}
+        <p className="text-[15px] leading-snug text-neutral-200">
+          {top ? <>Ton post le plus vu : <b className="tabular-nums text-white">{fmtViews(top.views)} vues</b>.</> : 'Tes derniers posts.'}
+          {above > 0 ? <> {above} de tes posts dépassent 10 000 vues : ils peuvent repartir chaque semaine.</> : <> Empire en tire tes prochains formats.</>}
+        </p>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 pt-4">
+        <p className="min-w-0 flex-1 text-[15px] text-neutral-200">Ton premier mois de <b className="text-white">{growth.name}</b> à <b className="text-white">{offer.firstMonth} €</b> <span className="text-neutral-500 line-through">{growth.price} €</span></p>
+        <span className="rounded-md bg-white/[0.06] px-2 py-1 font-mono text-sm tabular-nums text-neutral-300">{text}</span>
+        <button type="button" onClick={onTake} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110 sm:w-auto">Prendre l’offre <ArrowRight className="h-4 w-4" /></button>
+      </div>
+    </motion.div>
   )
 }
 
@@ -244,56 +283,40 @@ function HeroH1() {
   }
   return (
     <h1 className={`${display} mt-6 text-[2.75rem] sm:text-7xl xl:text-[5rem]`}>
-      <span className="block">{'Create once,'.split(' ').map((w) => word(w))}</span>
-      <span className="block text-empire">{'grow everywhere.'.split(' ').map((w) => word(w))}</span>
+      <span className="block">{'Turn content'.split(' ').map((w) => word(w))}</span>
+      <span className="block text-empire">{'into customers.'.split(' ').map((w) => word(w))}</span>
     </h1>
   )
 }
 
 /**
- * Le H2 : la chaîne, en anglais. Le vert saute d'un résultat au suivant (views, followers),
- * puis se pose sur « customers » comme un coup de surligneur.
+ * Le H2 : la phrase que Kevin a retenue (« Empire helps you discover what works… »), d'un seul ton.
+ * Le vert est déjà dans le H1 : ici rien n'est surligné.
  */
-const SUB: (string | { w: string; step: number })[] = [
-  'Turn', 'your', 'content', 'into', { w: 'views,', step: 1 }, { w: 'followers', step: 2 }, 'and', { w: 'customers.', step: 3 }, 'Automatically.',
-]
+const SUB = 'Empire helps you discover what works, create content, grow your audience and convert attention into customers.'.split(' ')
 function HeroSub() {
   const still = useReducedMotion()
-  const [at, setAt] = useState(still ? 3 : 0)
-  useEffect(() => {
-    if (still) return
-    const ts = [900, 1500, 2100].map((ms, k) => setTimeout(() => setAt(k + 1), ms))
-    return () => ts.forEach(clearTimeout)
-  }, [still])
-  let n = 0
-  const word = (w: string, cls = '') => { const i = n++; return <motion.span key={i} initial={still ? false : { opacity: 0, y: 10, filter: 'blur(5px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.45, ease, delay: 0.3 + i * 0.04 }} className={`inline-block whitespace-pre ${cls}`}>{w} </motion.span> }
   return (
-    <h2 className={`${display} mt-5 max-w-2xl text-balance text-[1.3rem] leading-snug text-neutral-300 sm:text-2xl xl:text-[1.95rem]`}>
-      {SUB.map((t) => {
-        if (typeof t === 'string') return word(t)
-        if (t.step < 3) return word(t.w, `transition-colors duration-500 ${at === t.step ? 'text-empire' : ''}`)
-        return (
-          <span key="customers" className="relative inline-block">
-            <motion.span aria-hidden initial={false} animate={{ scaleX: at >= 3 ? 1 : 0 }} transition={{ duration: 0.5, ease }} style={{ originX: 0 }} className="absolute -inset-x-[0.1em] bottom-[0.02em] top-[0.06em] -rotate-1 rounded-[0.18em] bg-empire" />
-            {word(t.w, `relative transition-colors duration-300 ${at >= 3 ? 'text-black delay-150' : ''}`)}
-          </span>
-        )
-      })}
+    <h2 className={`${display} mt-5 max-w-3xl text-balance text-[1.2rem] leading-snug text-neutral-300 sm:text-2xl xl:text-[1.75rem]`}>
+      {SUB.map((w, i) => (
+        <motion.span key={i} initial={still ? false : { opacity: 0, y: 10, filter: 'blur(5px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.45, ease, delay: 0.3 + i * 0.035 }} className="inline-block whitespace-pre">{w} </motion.span>
+      ))}
     </h2>
   )
 }
 
-type AccountApi = { account: Account | null; profile: Profile | null; profileLoading: boolean; onGo: (a: Account | null) => void; onChange: () => void; onMore: () => void; onSee: () => void }
+type AccountApi = { account: Account | null; profile: Profile | null; profileLoading: boolean; offer?: WelcomeOffer | null; onTakeOffer?: () => void; onGo: (a: Account | null) => void; onChange: () => void; onMore: () => void; onSee: () => void }
 
-function Hero({ account, profile, profileLoading, onGo, onChange, onMore, onSee }: AccountApi) {
+function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee }: AccountApi) {
   return (
     <section className="px-4 pb-14 pt-12 text-center sm:px-6 md:pb-20 md:pt-20">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
         <CreatorPill />
         <HeroH1 />
         <HeroSub />
-        <div className="mt-9 flex w-full justify-center">
+        <div className="mt-9 flex w-full flex-col items-center">
           {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <AccountField onGo={onGo} />}
+          {account && profile && offer && onTakeOffer && <WelcomeOfferCard profile={profile} offer={offer} onTake={onTakeOffer} />}
         </div>
       </div>
     </section>
@@ -366,7 +389,7 @@ function AgentChip({ done, doneLabel = 'Fait, sans toi' }: { done: boolean; done
 
 /** Le bouton d'une scène : voir est gratuit, lancer passe par la porte (compte puis formule). L'onglet Community passe par la bêta. */
 type Launch = (ask: Ask) => void
-function Scene({ onLaunch, onSoon, jump }: { onLaunch: Launch; onSoon: () => void; jump: Jump | null }) {
+function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
   const [tabId, setTabId] = useState<TabId>("temps")
   const [i, setI] = useState(0)
   const [auto, setAuto] = useState(true)
@@ -413,7 +436,7 @@ function Scene({ onLaunch, onSoon, jump }: { onLaunch: Launch; onSoon: () => voi
       setRun((r) => r + 1)
     }, 700)
   }
-  const tryIt = () => { if (tab.soon) onSoon(); else onLaunch({ label: line.label }) }
+  const tryIt = () => onTry(line.id, !!tab.soon)
 
   return (
     <section id="scene" className="scroll-mt-16 px-4 pb-24 sm:px-6 md:pb-32">
@@ -446,7 +469,7 @@ function Scene({ onLaunch, onSoon, jump }: { onLaunch: Launch; onSoon: () => voi
                   <Words text={line.label} />
                 </h2>
                 <p className="mt-5 max-w-md text-balance text-lg leading-snug text-neutral-300 sm:text-xl lg:text-2xl">
-                  <Words text={line.a} delay={0.25} className="inline" /> <Words text={line.b} className="inline text-empire" delay={0.4} />
+                  <Words text={line.a} delay={0.25} className="inline" /> <Words text={line.b} className="inline text-neutral-400" delay={0.4} />
                 </p>
               </motion.div>
             </AnimatePresence>
@@ -609,15 +632,27 @@ function Shell() {
   const [step, setStep] = useState<'signup' | 'pay' | 'launched' | 'beta' | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
   const [plan, setPlan] = useState<Plan5Id>('growth')
+  // L'offre de bienvenue s'ouvre la première fois qu'un compte est lu sur cet appareil, et ne se rouvre jamais pour ce compte.
+  const [offer, setOffer] = useState<WelcomeOffer | null>(null)
+  // L'outil ouvert : la personne fait la chose sur ses vraies données, puis paie pour voir le résultat.
+  const [tool, setTool] = useState<string | null>(null)
+  const toolBeta = useRef(false)
+  const openOffer = (handle: string) => {
+    const k = `empire_v5_offer_${handle.toLowerCase()}`
+    let until = 0
+    try { until = Number(localStorage.getItem(k)) || 0 } catch { /* stockage refusé */ }
+    if (!until) { until = Date.now() + WELCOME_OFFER_MS; try { localStorage.setItem(k, String(until)) } catch { /* l'offre vaut pour cette visite */ } }
+    setOffer(until > Date.now() ? { plan: 'growth', firstMonth: WELCOME_FIRST_MONTH, until } : null)
+  }
   const see = () => document.getElementById('scene')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   // Le compte reste sur cet appareil : en revenant, la personne se retrouve reliée.
   useEffect(() => {
     const a = loadAccount()
     if (a) { setAccount(a); setHandle(a.handle) }
     const p = loadProfile()
-    if (a && p && p.handle.toLowerCase() === a.handle.toLowerCase()) setProfile(p)
+    if (a && p && p.handle.toLowerCase() === a.handle.toLowerCase()) { setProfile(p); openOffer(a.handle) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const go = (a: Account | null) => {
+  const go = (a: Account | null, scroll = true) => {
     setAccount(a); setHandle(a?.handle || 'toi')
     try { if (a) localStorage.setItem(ACC_KEY, JSON.stringify(a)); else localStorage.removeItem(ACC_KEY) } catch { /* stockage refusé : le compte vaut pour cette visite */ }
     // On va lire son compte. Une réponse d'un @ précédent, arrivée en retard, est ignorée.
@@ -628,19 +663,21 @@ function Shell() {
       fetchProfile(a.net, a.handle).then((p) => {
         if (req !== profileReq.current) return
         setProfile(p); saveProfile(p); setProfileLoading(false)
+        if (p) openOffer(a.handle)
       })
     } else setProfileLoading(false)
-    see()
+    if (scroll) see()
   }
-  const change = () => { setAccount(null); setProfile(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
+  const change = () => { setAccount(null); setProfile(null); setOffer(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
   /** Lancer quelque chose : voir était gratuit, obtenir demande un compte, garder demande une formule. Déjà payé : c'est lancé tout de suite. */
   const launch: Launch = (what) => {
     setAsk({ ...what, handle: account?.handle ?? null })
     setStep(!user ? 'signup' : !paid ? 'pay' : 'launched')
   }
   const more = () => launch({ label: 'tes autres réseaux' })
-  const acc: AccountApi = { account, profile, profileLoading, onGo: go, onChange: change, onMore: more, onSee: see }
-  useEffect(() => { document.body.style.overflow = step ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step])
+  const takeOffer = () => { setPlan('growth'); launch({ label: 'Empire Growth' }) }
+  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: takeOffer, onGo: go, onChange: change, onMore: more, onSee: see }
+  useEffect(() => { document.body.style.overflow = step || tool ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool])
   const [jump, setJump] = useState<Jump | null>(null)
   const close = () => setStep(null)
 
@@ -657,7 +694,7 @@ function Shell() {
             <a href="#prix" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-neutral-300 hover:text-white md:block">Tarifs</a>
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
-            <button type="button" onClick={() => { reset(); change(); setStep(null); window.scrollTo({ top: 0 }) }} className="hidden text-xs text-neutral-600 hover:text-neutral-400 lg:block">Maquette · recommencer</button>
+            <button type="button" onClick={() => { reset(); change(); setStep(null); try { Object.keys(localStorage).filter((k) => k.startsWith('empire_v5_offer_')).forEach((k) => localStorage.removeItem(k)) } catch { /* rien */ } window.scrollTo({ top: 0 }) }} className="hidden text-xs text-neutral-600 hover:text-neutral-400 lg:block">Maquette · recommencer</button>
             {account && (
               <a href="#top" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-3 text-sm font-medium">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span><span className="h-1.5 w-1.5 rounded-full bg-empire" /></a>
             )}
@@ -671,15 +708,24 @@ function Shell() {
       <div id="top" />
       <Hero {...acc} />
       <div className="px-4 pb-6 sm:px-6 md:pb-10"><div className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></div></div>
-      <Scene jump={jump} onLaunch={launch} onSoon={() => setStep('beta')} />
+      <Scene jump={jump} onTry={(id, beta) => { toolBeta.current = beta; setTool(id) }} />
       <div data-home-section="results"><CaseStudiesSection includeTestimonials /></div>
       <Prices onPick={(id) => { setPlan(id); launch({ label: `Empire ${PLANS5.find((x) => x.id === id)!.name}` }) }} />
       <Final {...acc} />
       <FAQSection variant="home" />
 
+      {tool && (
+        <ToolSheet
+          key={tool}
+          id={tool}
+          onClose={() => setTool(null)}
+          requestAccount={(net, handle) => go({ net, handle } as Account, false)}
+          onPay={(what) => { setTool(null); if (toolBeta.current) setStep('beta'); else launch(what) }}
+        />
+      )}
       <AnimatePresence>
         {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={() => setStep('pay')} />}
-        {step === 'pay' && <PayGate key="pay" ask={ask} initial={plan} onClose={close} onPaid={(id) => { setPlan(id); setStep('launched') }} />}
+        {step === 'pay' && <PayGate key="pay" ask={ask} initial={plan} offer={offer} onClose={close} onPaid={(id) => { setPlan(id); setStep('launched') }} />}
         {step === 'launched' && <LaunchedSheet key="launched" ask={ask} plan={plan} onClose={close} />}
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>

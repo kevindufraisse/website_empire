@@ -23,6 +23,8 @@ function useMe() {
     profile,
     name: profile?.name || 'Toi',
     handle: profile?.handle || 'toi',
+    /** Son métier quand le réseau le donne (titre LinkedIn, catégorie Instagram). */
+    job: profile?.job || '',
     photo: profile?.photo ?? null,
     top,
     caption: (max: number) => (top ? shortCaption(top.caption, max) : ''),
@@ -62,7 +64,7 @@ export function LinkScene({ play, onDone }: SceneProps) {
             <span data-cur="promo-switch" className={`ml-auto flex h-[22px] w-[38px] shrink-0 items-center rounded-full p-[2px] transition duration-300 ${on ? 'bg-[#111]' : 'bg-neutral-300'}`}><motion.i animate={{ x: on ? 16 : 0 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} className="block h-[18px] w-[18px] rounded-full bg-white shadow" /></span>
           </div>
           <div className={`${card} p-3.5`}>
-            <div className="flex items-center gap-2.5"><Avatar name="toi" src={me.photo} fallback={ME} size={34} /><div className="min-w-0"><p className="truncate text-[12.5px] font-semibold leading-tight">{me.name}</p><p className="text-[10px] text-neutral-500">Ton post LinkedIn</p></div><span className="ml-auto"><NetDot n="linkedin" size={22} /></span></div>
+            <div className="flex items-center gap-2.5"><Avatar name="toi" src={me.photo} fallback={ME} size={34} /><div className="min-w-0"><p className="truncate text-[12.5px] font-semibold leading-tight">{me.name}</p><p className="truncate text-[10px] text-neutral-500">{me.job || 'Ton post LinkedIn'}</p></div><span className="ml-auto"><NetDot n="linkedin" size={22} /></span></div>
             <p className="mt-2.5 line-clamp-3 text-[13.5px] leading-snug">{postText}</p>
             <p data-cur="post-link" className="mt-2 min-h-[20px] truncate text-[13.5px] font-semibold leading-snug text-[#0a66c2]">{on && <Typed text={`Réserve ton appel : ${link}`} speed={24} delay={250} />}</p>
             {on && <Rise delay={1.2} className="mt-1.5 flex w-fit items-center gap-1.5 rounded-full bg-empire px-2.5 py-1 text-[10.5px] font-semibold"><Link2 size={11} /> Ajouté par Empire, à la fin du post</Rise>}

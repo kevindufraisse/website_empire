@@ -1214,6 +1214,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
   const titles = profile ? captionedPosts(profile.posts).slice(0, 4).map((p) => shortCaption(p.caption, 60)) : []
   const shots = SHOTS.map((p, i) => ({ ...p, title: titles[i] || p.title }))
   const who = profile?.name || 'Toi'
+  const job = profile?.job || ''
   const gridCount = profile && profile.posts.length >= 3 ? Math.min(9, profile.posts.length - (profile.posts.length % 3)) : 0
   const grid = gridCount ? profile!.posts.slice(0, gridCount).map((p) => p.thumb) : GRID
   return (
@@ -1250,7 +1251,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
         <Layer id="post" className="bg-[#f3f2ef] px-2.5 pt-11">
           <div className={`${card} overflow-hidden`}>
             <div className="p-3">
-              <div className="flex items-center gap-2.5"><Avatar name="toi" src={photo} fallback={KEVIN} size={34} /><div className="min-w-0"><p className="truncate text-[12.5px] font-semibold leading-tight">{who}</p><p className="text-[10px] text-neutral-500">Post LinkedIn</p></div><span className="ml-auto"><NetDot n="linkedin" size={22} /></span></div>
+              <div className="flex items-center gap-2.5"><Avatar name="toi" src={photo} fallback={KEVIN} size={34} /><div className="min-w-0"><p className="truncate text-[12.5px] font-semibold leading-tight">{who}</p><p className="truncate text-[10px] text-neutral-500">{job || 'Post LinkedIn'}</p></div><span className="ml-auto"><NetDot n="linkedin" size={22} /></span></div>
               <p className="mt-2.5 line-clamp-2 text-[13px] leading-snug">{titles[0] || '99 % de mes nouveaux abonnés me répondent.'}</p>
             </div>
             {photo
