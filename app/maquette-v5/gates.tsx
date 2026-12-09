@@ -63,10 +63,17 @@ export function SignupGate({ ask, onClose, onDone }: { ask: Ask | null; onClose:
 }
 
 /** Étape 2 : la formule. Trois cartes, la formule du milieu d'office, un seul bouton. */
-export function PayGate({ ask, initial = 'growth', onClose, onPaid }: { ask: Ask | null; initial?: Plan5Id; onClose: () => void; onPaid: (plan: Plan5Id) => void }) {
+/** L'offre de bienvenue : le premier mois d'une formule à prix réduit, jusqu'à une heure donnée. Ouverte une seule fois par compte. */
+export type WelcomeOffer = { plan: Plan5Id; firstMonth: number; until: number }
+export const WELCOME_OFFER_MS = 15 * 60 * 1000
+export const WELCOME_FIRST_MONTH = 99
+
+export function PayGate({ ask, initial = 'growth', offer = null, onClose, onPaid }: { ask: Ask | null; initial?: Plan5Id; offer?: WelcomeOffer | null; onClose: () => void; onPaid: (plan: Plan5Id) => void }) {
   const { pay } = useEmpire()
   const [id, setId] = useState<Plan5Id>(initial)
   const p = PLANS5.find((x) => x.id === id)!
+  const live = offer && offer.until > Date.now() ? offer : null
+  const today = live && live.plan === id ? live.firstMonth : p.price
   return (
     <Modal onClose={onClose} wide>
       <Eyebrow>Ta formule</Eyebrow>
@@ -77,7 +84,9 @@ export function PayGate({ ask, initial = 'growth', onClose, onPaid }: { ask: Ask
           return (
             <button key={x.id} type="button" onClick={() => setId(x.id)} aria-pressed={on} className={`rounded-2xl border p-4 text-left transition ${on ? 'border-empire bg-empire/10' : 'border-white/10 hover:border-white/25'}`}>
               <p className="flex items-center justify-between text-sm font-semibold">{x.name}{on && <Check className="h-4 w-4 text-empire" />}</p>
-              <p className={`${display} mt-1 text-3xl tabular-nums`}>{x.price} €<span className="text-sm font-normal text-neutral-500"> /mois</span></p>
+              {live && live.plan === x.id
+                ? <p className={`${display} mt-1 text-3xl tabular-nums`}>{live.firstMonth} €<span className="ml-1.5 text-base font-normal text-neutral-500 line-through">{x.price} €</span><span className="block text-xs font-normal tracking-normal text-neutral-400">le 1er mois, puis {x.price} €/mois</span></p>
+                : <p className={`${display} mt-1 text-3xl tabular-nums`}>{x.price} €<span className="text-sm font-normal text-neutral-500"> /mois</span></p>}
               <p className="mt-1 text-xs text-neutral-400">{x.rhythm} · ~{x.volume} contenus</p>
             </button>
           )
@@ -86,7 +95,7 @@ export function PayGate({ ask, initial = 'growth', onClose, onPaid }: { ask: Ask
       <ul className="mt-5 grid gap-2 text-sm text-neutral-300 sm:grid-cols-2">
         {p.items.map((x) => <li key={x} className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-empire" /> {x}</li>)}
       </ul>
-      <button type="button" onClick={() => { pay(id); onPaid(id) }} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3.5 font-semibold text-black hover:brightness-110">Payer {euro(p.price)} et lancer <ArrowRight className="h-4 w-4" /></button>
+      <button type="button" onClick={() => { pay(id); onPaid(id) }} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3.5 font-semibold text-black hover:brightness-110">Payer {euro(today)} et lancer <ArrowRight className="h-4 w-4" /></button>
       <p className="mt-3 text-center text-xs text-neutral-500">Sans engagement, satisfait ou remboursé. Maquette : aucun paiement n’est pris.</p>
     </Modal>
   )

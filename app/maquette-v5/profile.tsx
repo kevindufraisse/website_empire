@@ -27,6 +27,8 @@ export type Profile = {
   /** Photo de profil déjà passée par le proxy, ou null si le réseau n'en rend pas. */
   photo: string | null
   bio: string
+  /** Son métier quand le réseau le donne (titre LinkedIn, catégorie Instagram), sinon vide. */
+  job?: string
   followers: number | null
   /** Les derniers posts, les plus vus d'abord. */
   posts: ProfilePost[]
@@ -77,6 +79,43 @@ export async function fetchProfile(net: ProfileNet, handle: string, signal?: Abo
     return j?.profile ?? null
   } catch {
     return null
+  }
+}
+
+/** Un reel lu à partir de son lien, ou trouvé par une recherche. Vignette et photo déjà passées par le proxy. */
+export type Reel = {
+  url: string
+  net: 'instagram' | 'tiktok' | 'youtube'
+  thumb: string
+  views: number
+  likes?: number
+  caption?: string
+  author?: string
+  authorPhoto?: string | null
+  durationS?: number
+}
+
+/** Lit un reel à partir de son lien (Instagram, TikTok, YouTube). Null si illisible : l'outil le dit, jamais d'erreur. */
+export async function fetchReel(url: string, signal?: AbortSignal): Promise<Reel | null> {
+  try {
+    const r = await fetch(`/api/maquette/reel?url=${encodeURIComponent(url.trim())}`, { signal })
+    if (!r.ok) return null
+    const j = (await r.json()) as { reel?: Reel | null }
+    return j?.reel && j.reel.thumb ? j.reel : null
+  } catch {
+    return null
+  }
+}
+
+/** Les reels du mois qui percent sur un sujet, les plus vus d'abord (12 au plus). Vide si rien. */
+export async function fetchViral(q: string, signal?: AbortSignal): Promise<Reel[]> {
+  try {
+    const r = await fetch(`/api/maquette/viral?q=${encodeURIComponent(q.trim())}`, { signal })
+    if (!r.ok) return []
+    const j = (await r.json()) as { reels?: Reel[] }
+    return Array.isArray(j?.reels) ? j.reels : []
+  } catch {
+    return []
   }
 }
 
