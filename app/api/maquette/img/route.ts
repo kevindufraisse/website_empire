@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 export const runtime = 'nodejs'
 export const maxDuration = 15
 
-const HOSTS = /(^|\.)(cdninstagram\.com|fbcdn\.net|licdn\.com|tiktokcdn\.com|tiktokcdn-us\.com|ytimg\.com|googleusercontent\.com|ggpht\.com)$/i
+const HOSTS = /(^|\.)(cdninstagram\.com|fbcdn\.net|licdn\.com|tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|ytimg\.com|googleusercontent\.com|ggpht\.com)$/i
 const MAX_BYTES = 8_000_000
 
 export async function GET(req: NextRequest) {

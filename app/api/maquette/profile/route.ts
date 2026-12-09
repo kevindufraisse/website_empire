@@ -35,6 +35,15 @@ const enc = encodeURIComponent
 const clean = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim()
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0 }
 const firstNameOf = (name: string) => (name.trim().split(/\s+/)[0] || name).replace(/[,.|·]+$/, '')
+
+/** La légende entière d'un post (retours à la ligne gardés, 1 000 caractères au plus) : les outils de la maquette la coupent eux-mêmes, au mot. */
+function captionOf(v: unknown): string {
+  const t = String(v ?? '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (t.length <= 1000) return t;
+  const cut = t.slice(0, 1000);
+  const sp = cut.lastIndexOf(' ');
+  return `${sp > 800 ? cut.slice(0, sp) : cut}…`;
+}
 const proxied = (u: unknown): string | null => (typeof u === 'string' && /^https:\/\//.test(u) ? `/api/maquette/img?u=${enc(u)}` : null)
 const pickUrl = (v: unknown): string | null => {
   if (typeof v === 'string') return v
@@ -79,7 +88,7 @@ async function instagram(handle: string, key: string): Promise<Profile | null> {
     return {
       id: String(code || it.pk || it.id || ''), thumb: proxied(thumb) || '', views,
       url: code ? `https://www.instagram.com/${isVideo ? 'reel' : 'p'}/${code}/` : undefined,
-      caption: clean(typeof it.caption === 'string' ? it.caption : it.caption?.text).slice(0, 140) || undefined,
+      caption: captionOf(typeof it.caption === 'string' ? it.caption : it.caption?.text) || undefined,
     }
   })
   return finish('instagram', handle,
@@ -100,7 +109,7 @@ async function linkedin(slug: string, key: string): Promise<Profile | null> {
   const posts: Post[] = recent.map((p, i) => ({
     id: String(p.link || p.url || i), thumb: proxied(p.image || p.thumbnail || pickUrl(p.images)) || '',
     views: num(p.views ?? p.numLikes ?? p.likes ?? p.reactions?.total) * (p.views ? 1 : VIEWS_PER_LIKE),
-    url: p.link || p.url, caption: clean(p.title || p.text).slice(0, 140) || undefined,
+    url: p.link || p.url, caption: captionOf(p.title || p.text) || undefined,
   }))
   const out = finish('linkedin', slug, name, pr.image || pr.profilePicture || pr.avatar, pr.headline || pr.summary || pr.about,
     num(pr.followers ?? pr.followerCount ?? pr.connections), posts)
@@ -126,7 +135,7 @@ async function tiktok(handle: string, key: string): Promise<Profile | null> {
     return {
       id, thumb: proxied(pickUrl(v.video?.cover) || pickUrl(v.video?.origin_cover) || pickUrl(v.cover)) || '',
       views: num(v.statistics?.play_count ?? v.stats?.playCount ?? v.play_count),
-      url: id ? `https://www.tiktok.com/@${handle}/video/${id}` : undefined, caption: clean(v.desc).slice(0, 140) || undefined,
+      url: id ? `https://www.tiktok.com/@${handle}/video/${id}` : undefined, caption: captionOf(v.desc) || undefined,
     }
   })
   return finish('tiktok', handle, user?.nickname || handle,
@@ -149,7 +158,7 @@ async function youtube(handle: string, key: string): Promise<Profile | null> {
     return {
       id, thumb: proxied(pickUrl(v.thumbnail) || pickUrl(v.thumbnails)) || (id ? proxied(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`)! : ''),
       views: num(v.viewCountInt ?? v.viewCount ?? v.views),
-      url: v.url || v.link || (id ? `https://www.youtube.com/watch?v=${id}` : undefined), caption: clean(v.title || v.name).slice(0, 140) || undefined,
+      url: v.url || v.link || (id ? `https://www.youtube.com/watch?v=${id}` : undefined), caption: captionOf(v.title || v.name) || undefined,
     }
   })
   return finish('youtube', handle,

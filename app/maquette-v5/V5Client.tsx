@@ -590,14 +590,14 @@ function FeaturesMenu({ onPick }: { onPick: (tab: TabId, line: string) => void }
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
   }, [open])
   return (
-    <div ref={ref} className="hidden md:block">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-neutral-300 hover:text-white">
+    <div ref={ref}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-neutral-300 hover:text-white md:px-3">
         Fonctionnalités <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0, y: 6, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 6, x: '-50%' }} transition={{ duration: 0.18, ease }} className="fixed left-1/2 top-[64px] z-50 w-[min(64rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-[#0f0f10] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
-            <div className="grid grid-cols-4 gap-6">
+          <motion.div initial={{ opacity: 0, y: 6, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 6, x: '-50%' }} transition={{ duration: 0.18, ease }} className="fixed left-1/2 top-[64px] z-50 max-h-[calc(100dvh-80px)] w-[min(64rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#0f0f10] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
+            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
               {TABS.map((t) => (
                 <div key={t.id}>
                   <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">{t.title}{t.soon && <span className="ml-1.5 normal-case tracking-normal text-neutral-600">· bêta</span>}</p>
@@ -720,12 +720,12 @@ function Shell() {
           id={tool}
           onClose={() => setTool(null)}
           requestAccount={(net, handle) => go({ net, handle } as Account, false)}
-          onPay={(what) => { setTool(null); if (toolBeta.current) setStep('beta'); else launch(what) }}
+          onPay={(what) => { if (toolBeta.current) setStep('beta'); else launch(what) }}
         />
       )}
       <AnimatePresence>
         {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={() => setStep('pay')} />}
-        {step === 'pay' && <PayGate key="pay" ask={ask} initial={plan} offer={offer} onClose={close} onPaid={(id) => { setPlan(id); setStep('launched') }} />}
+        {step === 'pay' && <PayGate key="pay" ask={ask} initial={plan} offer={offer} onClose={close} onPaid={(id) => { setPlan(id); setTool(null); setStep('launched') }} />}
         {step === 'launched' && <LaunchedSheet key="launched" ask={ask} plan={plan} onClose={close} />}
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>

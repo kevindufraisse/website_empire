@@ -13,7 +13,7 @@ import { ArrowRight, Bookmark, Check, CircleHelp, Clapperboard, Copy, Eye, EyeOf
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { SocialIcons } from '@/components/ui/social-icons'
 import { Aim, AppScreen, Avatar, Clip, Count, Cursor, Detect, Dots, Img, KEVIN, Layer, Pill, Reel, Rise, Shimmer, Typed, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
-import { useProfile, thresholdFor, shortCaption, captionedPosts } from './profile'
+import { realJob, useProfile, thresholdFor, shortCaption, captionedPosts } from './profile'
 
 const A = '/maquette-v5'
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/ /g, ' ')
@@ -1214,7 +1214,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
   const titles = profile ? captionedPosts(profile.posts).slice(0, 4).map((p) => shortCaption(p.caption, 60)) : []
   const shots = SHOTS.map((p, i) => ({ ...p, title: titles[i] || p.title }))
   const who = profile?.name || 'Toi'
-  const job = profile?.job || ''
+  const job = realJob(profile)
   const gridCount = profile && profile.posts.length >= 3 ? Math.min(9, profile.posts.length - (profile.posts.length % 3)) : 0
   const grid = gridCount ? profile!.posts.slice(0, gridCount).map((p) => p.thumb) : GRID
   return (

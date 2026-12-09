@@ -10,7 +10,7 @@ import { Bookmark, Check, ChevronLeft, Clapperboard, Compass, FileText, GalleryH
 import { type Net } from '../maquette-v2/ui'
 import { Aim, AppScreen, Avatar, Bubble, Clip, Count, Cursor, DmHeader, Img, Layer, Notif, Rise, Typed, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
 import { Big, Label, NetDot, Tick } from './scenes2'
-import { captionedPosts, shortCaption, slugOf, useProfile, type Profile } from './profile'
+import { realJob, captionedPosts, shortCaption, slugOf, useProfile, type Profile } from './profile'
 
 const A = '/maquette-v5'
 const ME = `${A}/shoot-studio.jpg`
@@ -24,7 +24,7 @@ function useMe() {
     name: profile?.name || 'Toi',
     handle: profile?.handle || 'toi',
     /** Son métier quand le réseau le donne (titre LinkedIn, catégorie Instagram). */
-    job: profile?.job || '',
+    job: realJob(profile),
     photo: profile?.photo ?? null,
     top,
     caption: (max: number) => (top ? shortCaption(top.caption, max) : ''),

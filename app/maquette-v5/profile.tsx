@@ -82,6 +82,16 @@ export async function fetchProfile(net: ProfileNet, handle: string, signal?: Abo
   }
 }
 
+/**
+ * Son vrai métier, ou rien. Instagram rend souvent une catégorie générique (« Community », « Personal blog »,
+ * « Créateur de contenu numérique ») qui sonne faux dans une phrase : on ne la garde pas.
+ */
+const GENERIC_JOBS = /^(community|personal blog|blog personnel|creator|cr[ée]ateur( de contenu( num[ée]rique)?)?|digital creator|public figure|personnalit[ée] publique|artist|artiste|entrepreneur|video creator|cr[ée]ateur de vid[ée]os|blogger|blogueur|news ?&? ?media website|media|m[ée]dia|education|[ée]ducation|just for fun|page)$/i
+export function realJob(p: Profile | null | undefined): string {
+  const j = (p?.job || '').trim()
+  return j && !GENERIC_JOBS.test(j) ? j : ''
+}
+
 /** Un reel lu à partir de son lien, ou trouvé par une recherche. Vignette et photo déjà passées par le proxy. */
 export type Reel = {
   url: string
