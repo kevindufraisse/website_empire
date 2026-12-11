@@ -156,7 +156,7 @@ export function BetaGate({ onClose }: { onClose: () => void }) {
   const submit = async () => {
     setState('busy'); setErr('')
     try {
-      const r = await fetch('/api/community-join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), lang: 'fr' }) })
+      const r = await fetch('/api/community-join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), lang: 'fr', source: 'accueil' }) })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) { setErr(j.error || 'Réessaie.'); setState('error'); return }
       setState('done')
