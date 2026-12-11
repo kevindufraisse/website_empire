@@ -128,7 +128,7 @@ export function Rise({ children, delay = 0, className = '', cur }: { children: R
  * Le curseur d'Empire : il va de point en point dans l'écran (repère 286 x 606) et clique à l'arrivée.
  * C'est lui qui dit « quelqu'un travaille pour toi » dans chaque scène.
  */
-export function Cursor({ path, duration = 1.3, delay = 0, click = true, label = 'Empire', tone = 'empire', side = 'right' }: { path: [number, number][]; duration?: number; delay?: number; click?: boolean; label?: string; tone?: 'empire' | 'person'; side?: 'right' | 'left' }) {
+export function Cursor({ path, duration = 1.3, delay = 0, click = true, label = '', tone = 'empire', side = 'right' }: { path: [number, number][]; duration?: number; delay?: number; click?: boolean; label?: string; tone?: 'empire' | 'person'; side?: 'right' | 'left' }) {
   const xs = path.map((q) => q[0])
   const ys = path.map((q) => q[1])
   const glide = [0.45, 0, 0.2, 1] as const
@@ -155,7 +155,8 @@ export function Cursor({ path, duration = 1.3, delay = 0, click = true, label = 
         <motion.div animate={click ? { scale: [1, 0.8, 1] } : {}} transition={{ duration: 0.3, delay: end - 0.05 }} style={{ transformOrigin: '0 0' }}>
           <MousePointer2 size={20} className="fill-[#111] text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]" />
         </motion.div>
-        {label && <span className={`absolute ${side === 'left' ? 'right-[2px]' : 'left-[15px]'} top-[17px] flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-[0_2px_6px_rgba(0,0,0,0.2)] ${tone === 'empire' ? 'bg-empire text-black' : 'bg-[#3797f0] text-white'}`}>{tone === 'empire' && <Sparkles size={9} strokeWidth={2.4} />}{label}</span>}
+        {/* Jamais « Empire » à côté du curseur : seulement le prénom d'une personne quand c'est elle qui clique. */}
+        {label && label !== 'Empire' && <span className={`absolute ${side === 'left' ? 'right-[2px]' : 'left-[15px]'} top-[17px] flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-[0_2px_6px_rgba(0,0,0,0.2)] ${tone === 'empire' ? 'bg-empire text-black' : 'bg-[#3797f0] text-white'}`}>{label}</span>}
       </motion.div>
     </>
   )
@@ -165,7 +166,7 @@ export function Cursor({ path, duration = 1.3, delay = 0, click = true, label = 
  * Le curseur qui vise un vrai élément de l'écran, repéré par data-cur : il clique toujours sur le bon bouton,
  * au bon endroit, même quand la mise en page bouge. Il attend son délai, mesure la cible, puis part.
  */
-export function Aim({ to, from = [236, 520], delay = 0, duration = 1, click = true, label = 'Empire', tone = 'empire', side = 'right', dx = 0, dy = 0 }: { to: string | string[]; from?: string | [number, number]; delay?: number; duration?: number; click?: boolean; label?: string; tone?: 'empire' | 'person'; side?: 'right' | 'left'; dx?: number; dy?: number }) {
+export function Aim({ to, from = [236, 520], delay = 0, duration = 1, click = true, label = '', tone = 'empire', side = 'right', dx = 0, dy = 0 }: { to: string | string[]; from?: string | [number, number]; delay?: number; duration?: number; click?: boolean; label?: string; tone?: 'empire' | 'person'; side?: 'right' | 'left'; dx?: number; dy?: number }) {
   const probe = useRef<HTMLSpanElement>(null)
   const [path, setPath] = useState<[number, number][] | null>(null)
   useEffect(() => {
@@ -224,20 +225,23 @@ export function Swarm({ from, to, duration = 1.1, delay = 0, stagger = 0.16, cli
 
 /** Un nombre qui monte jusqu'à sa valeur, en français. */
 export function Count({ to, ms = 1100, delay = 0 }: { to: number; ms?: number; delay?: number }) {
-  const [v, setV] = useState(0)
+  // Part de 60 % du chiffre : un compteur ne montre jamais « 0 vues » pendant qu'il attend.
+  const from = Math.round(to * 0.6)
+  const [v, setV] = useState(from)
   useEffect(() => {
     let raf = 0
+    setV(from)
     const t = setTimeout(() => {
       const t0 = performance.now()
       const tick = (now: number) => {
         const q = Math.min(1, (now - t0) / ms)
-        setV(Math.round(to * (1 - Math.pow(1 - q, 3))))
+        setV(Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))))
         if (q < 1) raf = requestAnimationFrame(tick)
       }
       raf = requestAnimationFrame(tick)
     }, delay)
     return () => { clearTimeout(t); cancelAnimationFrame(raf) }
-  }, [to, ms, delay])
+  }, [to, ms, delay, from])
   return <>{v.toLocaleString('fr-FR').replace(/\u202f/g, ' ')}</>
 }
 
@@ -258,7 +262,27 @@ export function Typed({ text, speed = 20, delay = 0 }: { text: string; speed?: n
 
 /** Une vidéo plein écran, muette, en boucle. */
 export function Clip({ src, poster, className = 'absolute inset-0 h-full w-full object-cover' }: { src: string; poster?: string; className?: string }) {
-  return <video src={src} poster={poster} autoPlay muted loop playsInline className={className} />
+  // Tant que la vidéo n'a pas sa première image, un chargement animé au lieu d'un écran noir.
+  const [ready, setReady] = useState(false)
+  return (
+    <>
+      {!ready && <MediaLoading />}
+      <video src={src} poster={poster} autoPlay muted loop playsInline onLoadedData={() => setReady(true)} className={className} />
+    </>
+  )
+}
+
+/** Un écran qui charge : un dégradé qui passe, le logo qui tourne, et le temps écoulé. */
+export function MediaLoading() {
+  const [s, setS] = useState(0)
+  useEffect(() => { const id = setInterval(() => setS((x) => x + 1), 1000); return () => clearInterval(id) }, [])
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-hidden bg-gradient-to-b from-[#1a1a1d] to-[#0e0e10]">
+      <motion.span className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" animate={{ x: ['-100%', '250%'] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }} />
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#dafc68] border-t-transparent" />
+      <span className="text-[10px] font-semibold text-white/60">Chargement de l’exemple · {Math.max(1, 3 - s)} s</span>
+    </div>
+  )
 }
 
 /** La notification qui tombe en haut de l'écran : c'est elle qui dit « c'est fait ». */
@@ -354,7 +378,7 @@ export function Reel({ src, video, children }: { src: string; video?: string; ch
     <div className="absolute inset-0 bg-black">
       <div className="absolute inset-x-0 top-[30px] aspect-[9/16] overflow-hidden">
         {video
-          ? <video src={video} poster={src} autoPlay muted loop playsInline className="h-full w-full object-cover" />
+          ? <Clip src={video} poster={src} className="h-full w-full object-cover" />
           : <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />}
         {children}
       </div>
@@ -383,7 +407,7 @@ export type SceneProps = { play: boolean; onDone: () => void }
 /* Abonnés en clients                                                  */
 /* ------------------------------------------------------------------ */
 
-const HELLO = 'Salut Marie, merci pour l’abonnement ! Tu me suis pour le contenu, ou tu as un projet en tête ?'
+const HELLO = 'Salut Marie, merci pour le follow ! Tu es là pour quoi : du contenu gratuit, créer du contenu pour ta boîte, ou autre chose ? Tiens-moi au courant ❤️'
 export const D_WELCOME = [1900, 4400, 2500, 3000]
 export function WelcomeScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_WELCOME, play, onDone)

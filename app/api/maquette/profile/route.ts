@@ -14,7 +14,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 30
 
 type Net = 'instagram' | 'linkedin' | 'tiktok' | 'youtube'
-type Post = { id: string; thumb: string; views: number; url?: string; caption?: string }
+type Post = { id: string; thumb: string; views: number; url?: string; caption?: string; likes?: number; comments?: number; textOnly?: boolean }
 type Profile = {
   net: Net; handle: string; name: string; firstName: string; photo: string | null; bio: string
   followers: number | null; posts: Post[]; fetchedAt: number
@@ -228,7 +228,27 @@ function proxify(p: Profile): Profile {
     ...p,
     photo: p.photo ? proxied(p.photo) ?? (p.photo.startsWith('/api/') ? p.photo : null) : null,
     posts: (p.posts || [])
-      .map((x) => ({ ...x, thumb: proxied(x.thumb) ?? (x.thumb?.startsWith('/api/') ? x.thumb : '') }))
+      .map((x) => ({ ...x, thumb: proxied(x.thumb) ?? (x.thumb?.startsWith('/api/') || x.thumb?.startsWith('data:') ? x.thumb : (x.textOnly && x.caption ? textCard(x.caption, p.name) : '')) }))
       .filter((x) => x.thumb),
   }
+}
+
+/**
+ * La vignette d'un post texte (LinkedIn sans image) : une carte blanche avec le début du texte, en SVG.
+ * Les grilles de la maquette le montrent comme n'importe quel post.
+ */
+function textCard(caption: string, name: string): string {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const words = caption.replace(/\s+/g, ' ').trim().split(' ')
+  const lines: string[] = []
+  let cur = ''
+  for (const w of words) {
+    if ((cur + ' ' + w).trim().length > 20) { if (cur) lines.push(cur); cur = w } else cur = (cur + ' ' + w).trim()
+    if (lines.length === 7) break
+  }
+  if (lines.length < 7 && cur) lines.push(cur)
+  if (lines.length === 7 && words.join(' ').length > lines.join(' ').length) lines[6] = lines[6].replace(/\s*\S*$/, '') + '…'
+  const text = lines.map((l, i) => `<text x="28" y="${120 + i * 44}" font-size="${i === 0 ? 30 : 27}" font-weight="${i === 0 ? 700 : 500}" fill="#111">${esc(l)}</text>`).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500"><rect width="400" height="500" fill="#fff"/><rect width="400" height="8" fill="#0a66c2"/><circle cx="46" cy="52" r="18" fill="#0a66c2"/><text x="74" y="60" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#111">${esc(name.slice(0, 22))}</text><g font-family="Arial, sans-serif">${text}</g><text x="28" y="470" font-family="Arial, sans-serif" font-size="18" fill="#666">Post LinkedIn</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }

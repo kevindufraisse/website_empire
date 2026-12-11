@@ -12,8 +12,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Bookmark, Check, CircleHelp, Clapperboard, Copy, Eye, EyeOff, Heart, Home, Layers, ListChecks, ListOrdered, MessageCircle, Mic, Grid3x3, Image as ImageIcon, MoreVertical, MousePointer2, PenLine, Play, RotateCw, Scale, Scissors, Search, Send, SquarePlus, Type, Video } from 'lucide-react'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { SocialIcons } from '@/components/ui/social-icons'
-import { Aim, AppScreen, Avatar, Clip, Count, Cursor, Detect, Dots, Img, KEVIN, Layer, Pill, Reel, Rise, Shimmer, Typed, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
-import { realJob, useProfile, thresholdFor, shortCaption, captionedPosts } from './profile'
+import { Aim, AppScreen, Avatar, Clip, Count, Cursor, Detect, Dots, Img, KEVIN, MediaLoading, Layer, Pill, Reel, Rise, Shimmer, Typed, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
+import { realJob, useProfile, thresholdFor, shortCaption, captionedPosts, useCompetitors, fmtStat, scoreFor, unitOf, ladderFor, useInsight, useViral } from './profile'
 
 const A = '/maquette-v5'
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/ /g, ' ')
@@ -175,6 +175,9 @@ export function CopyScene({ play, onDone }: SceneProps) {
   const mine = useRef<HTMLVideoElement>(null)
   const [t, setT] = useState(0)
   const started = useRef(false)
+  // Tant qu'une vidéo n'a pas sa première image : un chargement animé, jamais un écran noir.
+  const [srcReady, setSrcReady] = useState(false)
+  const [mineReady, setMineReady] = useState(false)
   // Sur Instagram : tu touches « Envoyer », la feuille de partage monte, tu choisis Empire.
   const sheet = useAfter(s === 0 && play, 1500)
   const sent = useAfter(s === 0 && play, 2800)
@@ -195,7 +198,8 @@ export function CopyScene({ play, onDone }: SceneProps) {
   return (
     <div className="absolute inset-0 bg-[#0d0d0e] text-white">
       <motion.div initial={false} animate={s === 0 ? { left: 0, top: 30, width: 286, borderRadius: 0 } : side ? { left: 12, top: 70, width: 127, borderRadius: 16 } : { left: 53, top: 62, width: 180, borderRadius: 16 }} transition={{ duration: 0.8, ease }} className={`absolute overflow-hidden transition-shadow duration-200 ${s === 0 ? '' : cut ? 'ring-2 ring-empire' : 'ring-2 ring-white/15'}`}>
-        <video ref={src} src={`${A}/copie-source.mp4`} poster="/demo/leadmagnet-source-20261104.jpg" autoPlay muted loop playsInline onTimeUpdate={(e) => { setT(e.currentTarget.currentTime); align() }} className="aspect-[9/16] w-full object-cover" />
+        {!srcReady && <MediaLoading />}
+        <video ref={src} src={`${A}/copie-source.mp4`} poster="/demo/leadmagnet-source-20261104.jpg" autoPlay muted loop playsInline onLoadedData={() => setSrcReady(true)} onTimeUpdate={(e) => { setT(e.currentTarget.currentTime); align() }} className="aspect-[9/16] w-full object-cover" />
         {s === 1 && <motion.span initial={{ top: '0%' }} animate={{ top: ['0%', '100%', '0%'] }} transition={{ duration: 2, ease: 'easeInOut' }} className="absolute inset-x-0 h-0.5 bg-empire shadow-[0_0_12px_2px_rgba(218,252,104,0.7)]" />}
         {side && <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1 text-[9px] font-semibold tabular-nums">{stamp(t)}</span>}
       </motion.div>
@@ -253,7 +257,8 @@ export function CopyScene({ play, onDone }: SceneProps) {
       <AnimatePresence>
         {side && (
           <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.7, ease, delay: 0.25 }} className={`absolute left-[147px] top-[70px] w-[127px] overflow-hidden rounded-2xl ring-2 transition-shadow duration-200 ${cut ? 'ring-empire' : 'ring-white/15'}`}>
-            <video ref={mine} src={`${A}/copie-moi.mp4`} poster="/demo/leadmagnet-result-20261104.jpg" autoPlay muted loop playsInline preload="auto" onPlaying={() => { if (started.current) return; started.current = true; const a = src.current; if (a) a.currentTime = 0; const b = mine.current; if (b && b.currentTime > 0.2) b.currentTime = 0 }} className="aspect-[9/16] w-full object-cover" />
+            {!mineReady && <MediaLoading />}
+            <video ref={mine} onLoadedData={() => setMineReady(true)} src={`${A}/copie-moi.mp4`} poster="/demo/leadmagnet-result-20261104.jpg" autoPlay muted loop playsInline preload="auto" onPlaying={() => { if (started.current) return; started.current = true; const a = src.current; if (a) a.currentTime = 0; const b = mine.current; if (b && b.currentTime > 0.2) b.currentTime = 0 }} className="aspect-[9/16] w-full object-cover" />
             <span className="absolute left-1.5 top-1.5 rounded bg-empire px-1 text-[9px] font-semibold tabular-nums text-black">{stamp(t)}</span>
             {profile && (
               <span className="absolute inset-x-1.5 bottom-1.5 flex min-w-0 items-center gap-1 rounded-full bg-black/70 py-[3px] pl-[3px] pr-1.5 text-[9px] font-semibold text-white backdrop-blur">
@@ -400,7 +405,7 @@ function TierReel({ placed }: { placed: number }) {
           <motion.span key={current} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="text-[11px] font-bold text-white">{placed >= TIER_ITEMS.length ? 'Classé' : current}</motion.span>
         </div>
       </div>
-      <video src={`${A}/tier-face.mp4`} poster={`${A}/tier-face.jpg`} autoPlay muted loop playsInline className="h-1/2 w-full object-cover" />
+      <div className="relative h-1/2 w-full"><Clip src={`${A}/tier-face.mp4`} poster={`${A}/tier-face.jpg`} /></div>
     </div>
   )
 }
@@ -432,7 +437,7 @@ export function FormatsScene({ play, onDone }: SceneProps) {
               {idea ? (
                 <div className="flex items-center gap-2">
                   <Img src={idea.thumb} fallback={`${A}/reac-lego.jpg`} className="h-[38px] w-[30px] shrink-0 rounded-md object-cover" />
-                  <div className="min-w-0"><p className="text-[11px] font-semibold leading-tight">Ton post le plus vu</p><p className="text-[10px] tabular-nums text-neutral-500">{fr(idea.views)} vues sur ton compte</p></div>
+                  <div className="min-w-0"><p className="text-[11px] font-semibold leading-tight">Ton post le plus vu</p><p className="text-[10px] tabular-nums text-neutral-500">{fmtStat(idea, profile)} sur ton compte</p></div>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
@@ -545,10 +550,10 @@ const IDEAS: { vocal: boolean; text: string; meta: string; thumb?: string }[] = 
 
 /** Les formats, dessinés : on voit ce que la vidéo va donner avant de choisir. */
 const art = 'relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#141414]'
-function ArtReaction() {
-  return <div className={art}><img src={`${A}/reac-lego.jpg`} alt="" className="h-full w-full object-cover object-top" /></div>
+function ArtReaction({ face }: { face?: string }) {
+  return <div className={art}><img src={face || `${A}/reac-lego.jpg`} alt="" className="h-full w-full object-cover object-top" /></div>
 }
-function ArtTier() {
+function ArtTier({ face }: { face?: string }) {
   const rows: [string, string, number][] = [['S', '#ff7f7f', 1], ['A', '#ffbf7f', 3], ['B', '#ffdf7f', 2], ['C', '#bfff7f', 1]]
   return (
     <div className={`${art} flex flex-col`}>
@@ -560,23 +565,28 @@ function ArtTier() {
           </div>
         ))}
       </div>
-      <img src={`${A}/tier-face.jpg`} alt="" className="h-[42%] w-full object-cover object-top" />
+      <img src={face || `${A}/tier-face.jpg`} alt="" className="h-[42%] w-full object-cover object-top" />
     </div>
   )
 }
-function ArtFaq() {
-  return <div className={art}><img src={`${A}/faq-face.jpg`} alt="" className="h-full w-full object-cover object-[center_14%]" /></div>
+function ArtFaq({ face }: { face?: string }) {
+  return (
+    <div className={art}>
+      <img src={face || `${A}/faq-face.jpg`} alt="" className="h-full w-full object-cover object-[center_14%]" />
+      {face && <div className="absolute inset-x-[6px] top-[10px] overflow-hidden rounded-[5px] shadow"><span className="block bg-zinc-800 py-[2px] text-center text-[5.5px] font-semibold text-white">Pose-moi une question</span><span className="block bg-white px-1 py-[3px] text-center text-[6.5px] font-bold leading-tight text-black">Tu fais comment ?</span></div>}
+    </div>
+  )
 }
-function ArtClone() {
+function ArtClone({ face }: { face?: string }) {
   return (
     <div className={`${art} flex`}>
-      <img src={`${A}/clone-api-avant.jpg`} alt="" className="h-full w-1/2 object-cover" />
+      <img src={face || `${A}/clone-api-avant.jpg`} alt="" className="h-full w-1/2 object-cover" />
       <img src={`${A}/clone-api.jpg`} alt="" className="h-full w-1/2 object-cover" />
       <span className="absolute left-1/2 top-1/2 flex h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-empire text-black shadow-[0_2px_6px_rgba(0,0,0,0.4)]"><Copy size={11} strokeWidth={2.6} /></span>
     </div>
   )
 }
-function ArtSides() {
+function ArtSides({ face }: { face?: string }) {
   return (
     <div className={`${art} flex flex-col`}>
       <div className="flex flex-1 gap-[3px] px-[5px] pt-[6px]">
@@ -587,7 +597,7 @@ function ArtSides() {
           </div>
         ))}
       </div>
-      <img src={`${A}/tier-face.jpg`} alt="" className="h-[40%] w-full object-cover object-top" />
+      <img src={face || `${A}/tier-face.jpg`} alt="" className="h-[40%] w-full object-cover object-top" />
     </div>
   )
 }
@@ -616,7 +626,15 @@ const F_CLONE: SheetFormat = { name: 'Clone', what: 'Refait avec ton visage', ar
 const F_SIDES: SheetFormat = { name: 'Pour ou contre', what: 'Tu tranches, case par case', art: <ArtSides /> }
 const F_POST: SheetFormat = { name: 'Post illustré', what: 'Écrit et illustré, sans filmer', art: <ArtPost /> }
 const F_QUOTE: SheetFormat = { name: 'Citation', what: 'Une phrase, ton avis', art: <ArtQuote /> }
-const REEL_SHEET = [F_REACTION, F_CLONE, F_TIER, F_FAQ, F_SIDES, F_POST]
+/** Les formats pour le reel d'un concurrent : chaque vignette montre la personne de ce reel, pas le visiteur. */
+const reelSheet = (face?: string): SheetFormat[] => face ? [
+  { ...F_REACTION, art: <ArtReaction face={face} /> },
+  { ...F_CLONE, art: <ArtClone face={face} /> },
+  { ...F_TIER, art: <ArtTier face={face} /> },
+  { ...F_FAQ, art: <ArtFaq face={face} /> },
+  { ...F_SIDES, art: <ArtSides face={face} /> },
+  F_POST,
+] : [F_REACTION, F_CLONE, F_TIER, F_FAQ, F_SIDES, F_POST]
 const IDEA_SHEET = [F_TIER, F_FAQ, F_REACTION, F_SIDES, F_QUOTE, F_POST]
 
 /** La fenêtre qui monte du bas : les formats possibles pour cette idée, en images. */
@@ -671,8 +689,17 @@ export function WatchScene({ play, onDone }: SceneProps) {
   // Avec son compte : « Tes idées », ce sont ses deux posts les plus vus, légende et vues réelles. Sinon, le vocal et la note de l'exemple.
   const profile = useProfile()
   const mine = profile ? captionedPosts(profile.posts).slice(0, 2) : []
-  const ideaList = mine.length ? mine.map((p) => ({ vocal: false, text: shortCaption(p.caption, 80), meta: `Ton post · ${fr(p.views)} vues`, thumb: p.thumb })) : IDEAS
+  const ideaList = mine.length ? mine.map((p) => ({ vocal: false, text: shortCaption(p.caption, 80), meta: `Ton post · ${fmtStat(p, profile)}`, thumb: p.thumb })) : IDEAS
   const firstThumb = ideaList[0].thumb
+  // Ses vrais concurrents dès qu'ils sont trouvés (2 au moins) : leur reel qui a le plus pris, avec ses vraies vues.
+  const comp = useCompetitors()
+  const real = !comp.example && comp.list.length >= 2
+  const watch = real
+    ? comp.list.slice(0, 3).map((c, i) => ({ n: c.net as Net, who: `@${c.handle}`, img: c.photo || undefined, hook: shortCaption(c.best.caption, 72) || 'Son reel le plus vu ce mois-ci', views: c.best.views, hot: i === 0 }))
+    : WATCH
+  // La personne du reel choisi : la vignette de son reel (son visage en grand), sinon sa photo.
+  const reelFace = real ? comp.list[1]?.photo || comp.list[1]?.best.thumb || undefined : undefined
+  const followed = real ? comp.list.slice(0, 6).map((c) => ({ n: c.net as Net, who: `@${c.handle}`, img: c.photo || undefined })) : FOLLOWED
   return (
     <AppScreen title="Veille">
       {s === 0 ? null : (
@@ -684,15 +711,15 @@ export function WatchScene({ play, onDone }: SceneProps) {
               return (
                 <span key={t} data-cur={`tab-${k}`} className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-[9px] py-1.5 text-[11.5px] font-semibold transition-colors duration-200 ${on ? 'text-[#111]' : 'text-neutral-500'}`}>
                   {on && <motion.span layoutId="watch-tab" transition={{ duration: 0.3, ease }} className="absolute inset-0 rounded-[9px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.12)]" />}
-                  <span className="relative">{t}</span><span className={`relative rounded-full px-1.5 text-[9.5px] tabular-nums ${on ? 'bg-[#111] text-empire' : 'bg-black/10 text-neutral-500'}`}>{k === 0 ? WATCH.length : ideaList.length}</span>
+                  <span className="relative">{t}</span><span className={`relative rounded-full px-1.5 text-[9.5px] tabular-nums ${on ? 'bg-[#111] text-empire' : 'bg-black/10 text-neutral-500'}`}>{k === 0 ? watch.length : ideaList.length}</span>
                 </span>
               )
             })}
           </div>
           {!ideas ? (
             <>
-              <div className="flex items-center justify-between pt-1"><p className="whitespace-nowrap text-[11px] font-semibold text-neutral-500">Ce qui a pris ce matin</p><span className="flex items-center gap-1.5 whitespace-nowrap text-[10px] text-neutral-500"><span className="flex -space-x-1.5">{FOLLOWED.map((f) => <span key={f.who} className="rounded-full ring-2 ring-[#f4f4f0]"><Avatar name={f.who.replace('@', '')} src={f.img} size={16} /></span>)}</span>{FOLLOWED.length} suivis</span></div>
-              {WATCH.map((r, i) => (
+              <div className="flex items-center justify-between pt-1"><p className="whitespace-nowrap text-[11px] font-semibold text-neutral-500">Ce qui a pris ce matin</p><span className="flex items-center gap-1.5 whitespace-nowrap text-[10px] text-neutral-500"><span className="flex -space-x-1.5">{followed.map((f) => <span key={f.who} className="rounded-full ring-2 ring-[#f4f4f0]"><Avatar name={f.who.replace('@', '')} src={f.img} size={16} /></span>)}</span>{followed.length} suivis</span></div>
+              {watch.map((r, i) => (
                 <motion.div key={r.who} data-cur={`watch-${i}`} initial={{ opacity: 0, x: s === 1 ? 36 : 0 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45, ease, delay: s === 1 ? 0.15 + i * 0.3 : 0 }} className={`${card} relative p-3`}>
                   <div className="flex items-center gap-2.5">
                     <Who n={r.n} who={r.who} img={r.img} size={26} /><p className="min-w-0 truncate text-[12px] font-semibold">{r.who}</p>
@@ -731,7 +758,7 @@ export function WatchScene({ play, onDone }: SceneProps) {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mb-2.5 space-y-2 border-b border-white/10 pb-2.5">
                 {([['Réaction à @billionsofficiel', 'Prête à filmer, le reel t’attend'], [firstThumb ? 'Classement, d’après ton post' : 'Classement, d’après ton vocal', 'La grille est prête, tu classes']] as [string, string][]).map(([title, sub], k) => (
                   <Rise key={title} delay={0.2 + k * 0.35} className="flex items-center gap-2.5">
-                    {k === 0 ? <Avatar name="b" src={WATCH[1].img} size={28} /> : firstThumb ? <Img src={firstThumb} fallback={`${A}/reac-lego.jpg`} className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-empire text-black"><Mic size={13} /></span>}
+                    {k === 0 ? <Avatar name="b" src={watch[1]?.img} size={28} /> : firstThumb ? <Img src={firstThumb} fallback={`${A}/reac-lego.jpg`} className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-empire text-black"><Mic size={13} /></span>}
                     <div className="min-w-0"><p className="truncate text-[12px] font-semibold leading-tight">{title}</p><p className="truncate text-[10.5px] text-white/55">{sub}</p></div>
                     <span className="ml-auto"><Tick delay={0.5 + k * 0.35} /></span>
                   </Rise>
@@ -743,7 +770,7 @@ export function WatchScene({ play, onDone }: SceneProps) {
               <p className="text-[12.5px] font-semibold leading-tight">Ma liste<span className="block text-[10.5px] font-normal text-white/55">{count === 0 ? 'Vide pour l’instant' : `${count} contenu${count > 1 ? 's' : ''}`}</span></p>
               <span className="ml-auto flex items-center gap-2">
                 <span className="flex -space-x-1.5">
-                  {got1 && <motion.span initial={{ scale: 0, y: -40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="rounded-full ring-2 ring-[#111]"><Avatar name="b" src={WATCH[1].img} size={22} /></motion.span>}
+                  {got1 && <motion.span initial={{ scale: 0, y: -40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="rounded-full ring-2 ring-[#111]"><Avatar name="b" src={watch[1]?.img} size={22} /></motion.span>}
                   {got2 && <motion.span initial={{ scale: 0, y: -40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="flex h-[22px] w-[22px] items-center justify-center overflow-hidden rounded-full bg-empire text-black ring-2 ring-[#111]">{firstThumb ? <Img src={firstThumb} fallback={`${A}/reac-lego.jpg`} className="h-full w-full object-cover" /> : <Mic size={11} />}</motion.span>}
                 </span>
                 <motion.span key={sent ? 'ok' : `n${count}`} data-cur="list-go" initial={{ scale: 0.85 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }} className={`flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors duration-300 ${count > 0 ? 'bg-empire text-black' : 'bg-white/10 text-white/50'}`}>{sent ? <><Check size={12} strokeWidth={3} /> Lancé</> : 'Lancer'}</motion.span>
@@ -754,8 +781,8 @@ export function WatchScene({ play, onDone }: SceneProps) {
       </AnimatePresence>
 
       <AnimatePresence>
-        {sheet1 && <FormatSheet key="s1" from={<><Who n="instagram" who="@billionsofficiel" img={WATCH[1].img} size={16} /> Le reel de @billionsofficiel</>} formats={REEL_SHEET} picked={pick1} />}
-        {sheet2 && <FormatSheet key="s2" from={firstThumb ? <><Img src={firstThumb} fallback={`${A}/reac-lego.jpg`} className="h-4 w-4 rounded-[4px] object-cover" /> Ton post à {fr(mine[0].views)} vues</> : <><Mic size={11} /> Ton vocal d’hier</>} formats={IDEA_SHEET} picked={pick2} />}
+        {sheet1 && <FormatSheet key="s1" from={<><Who n={watch[1]?.n ?? 'instagram'} who={watch[1]?.who ?? '@billionsofficiel'} img={watch[1]?.img} size={16} /> Le reel de {watch[1]?.who ?? '@billionsofficiel'}</>} formats={reelSheet(reelFace)} picked={pick1} />}
+        {sheet2 && <FormatSheet key="s2" from={firstThumb ? <><Img src={firstThumb} fallback={`${A}/reac-lego.jpg`} className="h-4 w-4 rounded-[4px] object-cover" /> Ton post à {fmtStat(mine[0], profile)}</> : <><Mic size={11} /> Ton vocal d’hier</>} formats={IDEA_SHEET} picked={pick2} />}
       </AnimatePresence>
 
       {/* Un seul curseur à la fois, celui de la personne : c'est elle qui choisit. */}
@@ -810,13 +837,34 @@ const TEXTS_OUT: [NetLike, string][] = [['linkedin', 'LinkedIn'], ['threads', 'T
 /** Les reels qu'Empire passe en revue avant de garder celui qui illustre ton texte. */
 const FOUND = [`${A}/clone-api-avant.jpg`, `${A}/clone-flamant-avant.jpg`, `${A}/squeezie-raw.jpg`]
 export const D_NETS = [3600, 6000, 2400, 3400, 5000]
+/** Les mots forts d'un post (noms propres, mots longs) : de quoi chercher les reels qui parlent du même sujet. */
+const STOP = new Set(['avec', 'dans', 'pour', 'plus', 'cette', 'mais', 'vous', 'nous', 'leur', 'tout', 'tous', 'sont', 'était', 'être', 'avoir', 'comme', 'quand', 'parce', 'aussi', 'très', 'même', 'faire', 'fait', 'depuis', 'encore', 'après', 'avant', 'chez', 'entre', 'sans', 'mon', 'mes', 'ton', 'tes', 'son', 'ses'])
+function keywordsOf(text: string) {
+  // Pas de mots à apostrophe (« C'est », « P'tite ») ni de petits mots : les mots les plus longs du post, dans l'ordre.
+  const words = (text.normalize('NFC').match(/[\p{L}\p{N}-]{5,}/gu) || []).filter((w) => !STOP.has(w.toLowerCase()) && !/['’]/.test(w))
+  const top = [...new Set(words.map((w) => w.toLowerCase()))].sort((x, y) => y.length - x.length).slice(0, 3)
+  return words.filter((w) => top.includes(w.toLowerCase())).filter((w, i, l) => l.findIndex((x) => x.toLowerCase() === w.toLowerCase()) === i).join(' ')
+}
 export function NetworksScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_NETS, play, onDone)
-  const scan = useSeq(s === 1 && play, [900, 1500, 2100])
-  const found = useAfter(s === 1 && play, 2900)
   // Avec son compte : c'est son post le plus vu qui entre dans la machine. Sinon, un reel de Kevin.
   const profile = useProfile()
   const top = profile?.posts[0] ?? null
+  // Un compte LinkedIn (posts écrits) : l'animation part du texte, qui devient une vidéo. Jamais « ta vidéo devient des textes » sur un texte.
+  const textFirst = !!profile && (profile.net === 'linkedin' || !!top?.textOnly)
+  const lookFor = textFirst ? s <= 1 : s === 1
+  const scan = useSeq(lookFor && play, [900, 1500, 2100])
+  const found = useAfter(lookFor && play, 2900)
+  // Le texte qui devient une vidéo : son post refait, et son sujet (« Squeezie ») d'après Empire.
+  // Les reels montrés sont les vrais reels les plus vus sur ce sujet, pas des images au hasard.
+  const ins = useInsight()
+  const textPost = profile ? (captionedPosts(profile.posts).find((p) => p.id === ins.postId) || captionedPosts(profile.posts)[0] || null) : null
+  const liText = textPost?.caption ? shortCaption(textPost.caption, 150) : LI_TEXT
+  // Les reels cherchés : sur le sujet qu'Empire a lu, sinon sur les mots forts de son post (jamais des images au hasard).
+  const subject = profile ? ((ins.value?.subject || '').trim() || keywordsOf(liText)) : 'Squeezie'
+  const viral = useViral(subject || null)
+  const found3 = (viral || []).slice(0, 3)
+  const pick = found3[0]
   if (s === 4) {
     return (
       <div className="absolute inset-0 overflow-hidden bg-black text-white">
@@ -843,8 +891,8 @@ export function NetworksScene({ play, onDone }: SceneProps) {
     <AppScreen title="Multidiffusion">
       {s <= 1 && (
         <>
-          <Label>Tu pars d’une vidéo ou d’un texte</Label>
-          <Way n={1} title="Ta vidéo devient des textes" done={s === 1}>
+          <Label>{textFirst ? 'Tu pars de ton post' : 'Tu pars d’une vidéo ou d’un texte'}</Label>
+          {!textFirst && <Way n={1} title="Ta vidéo devient des textes" done={s === 1}>
             {s === 0 && (
               <div className="flex items-center gap-2.5">
                 <div className="relative h-[142px] w-[80px] shrink-0 overflow-hidden rounded-xl">{top ? <img src={top.thumb} alt="" className="h-full w-full object-cover" /> : <Clip src={`${A}/reac-lego.mp4`} poster={`${A}/reac-lego.jpg`} />}</div>
@@ -858,23 +906,30 @@ export function NetworksScene({ play, onDone }: SceneProps) {
                 </div>
               </div>
             )}
-          </Way>
-          {s === 0 && <Rise delay={2.6} className="text-center text-[11.5px] text-neutral-500">Empire écoute ton reel et écrit avec tes mots.</Rise>}
-          {s === 1 && (
-            <Way n={2} title="Ton texte devient une vidéo">
-              <div className="flex items-start gap-2"><NetDot n="linkedin" size={20} /><p className="text-[12.5px] leading-snug">{LI_TEXT}</p></div>
-              <p className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold">{found ? <><Tick /> Reel viral trouvé, tout seul</> : <><Dots /> <span className="text-neutral-500">Empire cherche le reel viral qui va avec</span></>}</p>
-              {!found ? (
+          </Way>}
+          {s === 0 && !textFirst && <Rise delay={2.6} className="text-center text-[11.5px] text-neutral-500">Empire écoute ton reel et écrit avec tes mots.</Rise>}
+          {(s === 1 || textFirst) && (
+            <Way n={textFirst ? 1 : 2} title="Ton texte devient une vidéo">
+              <div className="flex items-start gap-2"><NetDot n="linkedin" size={20} /><p className="line-clamp-3 text-[12.5px] leading-snug">{liText}</p></div>
+              <p className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold">{found && (pick || !profile) ? <><Tick /> Le reel le plus vu sur {subject || 'ton sujet'}</> : <><Dots /> <span className="text-neutral-500">{subject ? <>Empire cherche les reels les plus vus sur <b className="text-[#111]">{subject}</b></> : 'Empire cherche le reel viral qui va avec'}</span></>}</p>
+              {!found || (profile && !pick) ? (
                 <div className="mt-2 flex justify-center gap-2">
-                  {FOUND.map((src, i) => <div key={src} className={`relative h-[92px] w-[72px] overflow-hidden rounded-lg transition duration-300 ${scan === i + 1 ? 'ring-2 ring-[#111] ring-offset-2' : 'opacity-50'}`}><img src={src} alt="" className="h-full w-full object-cover object-top" />{scan === i + 1 && <motion.span initial={{ top: '0%' }} animate={{ top: '100%' }} transition={{ duration: 0.55, ease: 'linear' }} className="absolute inset-x-0 h-0.5 bg-empire shadow-[0_0_10px_2px_rgba(218,252,104,0.8)]" />}</div>)}
+                  {(found3.length ? found3.map((r) => ({ src: r.thumb, views: r.views as number | null })) : FOUND.map((src) => ({ src, views: null as number | null }))).map((r, i) => (
+                    <div key={r.src + i} className={`relative h-[92px] w-[72px] overflow-hidden rounded-lg transition duration-300 ${scan === i + 1 ? 'ring-2 ring-[#111] ring-offset-2' : 'opacity-50'}`}>
+                      <Img src={r.src} fallback={`${A}/squeezie-raw.jpg`} className="h-full w-full object-cover object-top" />
+                      {r.views != null && <span className="absolute inset-x-1 bottom-1 rounded bg-black/75 text-center text-[8.5px] font-semibold tabular-nums text-white">{fr(r.views)} vues</span>}
+                      {scan === i + 1 && <motion.span initial={{ top: '0%' }} animate={{ top: '100%' }} transition={{ duration: 0.55, ease: 'linear' }} className="absolute inset-x-0 h-0.5 bg-empire shadow-[0_0_10px_2px_rgba(218,252,104,0.8)]" />}
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <Rise className="mt-2 flex gap-3">
                   <div className="relative h-[150px] w-[84px] shrink-0 overflow-hidden rounded-xl ring-2 ring-empire">
-                    <Clip src={`${A}/squeezie.mp4`} poster={`${A}/squeezie-reel.jpg`} />
+                    {profile && pick ? <Img src={pick.thumb} fallback={`${A}/squeezie-reel.jpg`} className="h-full w-full object-cover" /> : <Clip src={`${A}/squeezie.mp4`} poster={`${A}/squeezie-reel.jpg`} />}
+                    {profile && pick && <span className="absolute inset-x-1 bottom-1 rounded bg-black/75 text-center text-[9px] font-semibold tabular-nums text-white">{fr(pick.views)} vues</span>}
                   </div>
                   <div className="flex flex-1 flex-col justify-center gap-2.5">
-                    {['Trouvé parmi les reels qui percent', 'Ton accroche posée dessus', 'Monté, prêt à publier'].map((t, i) => <Rise key={t} delay={0.3 + i * 0.5} className="flex items-center gap-2 text-[11.5px] font-medium leading-tight"><Tick delay={0.4 + i * 0.5} />{t}</Rise>)}
+                    {[profile && pick?.author ? `Le reel de @${pick.author}` : 'Trouvé parmi les reels qui percent', 'Ton accroche posée dessus', 'Monté, prêt à publier'].map((t, i) => <Rise key={t} delay={0.3 + i * 0.5} className="flex min-w-0 items-center gap-2 text-[11.5px] font-medium leading-tight"><Tick delay={0.4 + i * 0.5} /><span className="truncate">{t}</span></Rise>)}
                   </div>
                 </Rise>
               )}
@@ -888,7 +943,7 @@ export function NetworksScene({ play, onDone }: SceneProps) {
           <Label>Une vidéo et son texte : tu valides une fois</Label>
           <Rise className={`${card} p-2.5`}>
             <div className="flex items-center gap-3">
-              <div className="relative h-[92px] w-[52px] shrink-0 overflow-hidden rounded-lg">{top ? <img src={top.thumb} alt="" className="h-full w-full object-cover" /> : <Clip src={`${A}/squeezie.mp4`} poster={`${A}/squeezie-reel.jpg`} />}</div>
+              <div className="relative h-[92px] w-[52px] shrink-0 overflow-hidden rounded-lg">{textFirst && pick ? <Img src={pick.thumb} fallback={`${A}/squeezie-reel.jpg`} className="h-full w-full object-cover" /> : top && !textFirst ? <img src={top.thumb} alt="" className="h-full w-full object-cover" /> : <Clip src={`${A}/squeezie.mp4`} poster={`${A}/squeezie-reel.jpg`} />}</div>
               <div><p className="line-clamp-3 text-[13px] font-semibold leading-snug">{top?.caption || 'Squeezie a mis 700 000 € dans une seule vidéo YouTube.'}</p><p className="mt-1 text-[11px] text-neutral-500">{top ? 'Ta vidéo et ses textes sont prêts' : 'Le reel et ses textes sont prêts'}</p></div>
             </div>
             <motion.p animate={{ scale: [1, 1, 0.95, 1] }} transition={{ duration: 1.9, times: [0, 0.82, 0.9, 1] }} data-cur="validate" className="mt-2.5 rounded-full bg-empire py-2.5 text-center text-[13px] font-semibold">Valider</motion.p>
@@ -947,7 +1002,7 @@ function PickGrid({ items, best, picked, dim, min }: { items: Item[]; best: numb
 
 /** La règle que tu fixes une fois : l'interrupteur, et le seuil de vues à partir duquel Empire agit seul. */
 const THRESHOLDS = [1000, 10000, 100000]
-function RuleCard({ on, title, sub, rule, value }: { on: boolean; title: string; sub: string; rule: string; value: number | null }) {
+function RuleCard({ on, title, sub, rule, value, ladder = THRESHOLDS, unit = 'vues' }: { on: boolean; title: string; sub: string; rule: string; value: number | null; ladder?: number[]; unit?: string }) {
   return (
     <motion.div layout transition={{ duration: 0.35, ease }} className={`${card} overflow-hidden p-3`}>
       <div className="flex items-center gap-3">
@@ -961,7 +1016,7 @@ function RuleCard({ on, title, sub, rule, value }: { on: boolean; title: string;
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={{ duration: 0.4, ease }}>
             <p className="pt-2.5 text-[10.5px] font-semibold text-neutral-500">{rule}</p>
             <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-              {THRESHOLDS.map((v) => <span key={v} data-cur={`rule-${v}`} className={`whitespace-nowrap rounded-full py-1.5 text-center text-[10px] font-semibold tabular-nums tracking-tight transition duration-300 ${value === v ? 'scale-105 bg-[#111] text-empire' : 'bg-[#f1f1ec] text-neutral-500'}`}>{fr(v)} vues</span>)}
+              {ladder.map((v) => <span key={v} data-cur={`rule-${v}`} className={`whitespace-nowrap rounded-full py-1.5 text-center text-[10px] font-semibold tabular-nums tracking-tight transition duration-300 ${value === v ? 'scale-105 bg-[#111] text-empire' : 'bg-[#f1f1ec] text-neutral-500'}`}>{fr(v)} {unit}</span>)}
             </div>
           </motion.div>
         )}
@@ -991,14 +1046,14 @@ function RuleCursor({ thr = 10000 }: { thr?: number }) {
 /** Sur Threads puis sur X : Empire clique « Publier » dès que le texte est écrit. */
 /** Tous les posts qui dépassent le seuil partent en file : un par semaine, le plus vu d'abord. */
 const WHEN = ['Cette semaine', 'Dans 1 semaine', 'Dans 2 semaines', 'Dans 3 semaines']
-function Queue({ items, sent, done, min = 10000 }: { items: Item[]; sent: boolean; done: string; min?: number }) {
+function Queue({ items, sent, done, min = 10000, unit = 'vues' }: { items: Item[]; sent: boolean; done: string; min?: number; unit?: string }) {
   const list = items.filter((p) => p.views >= min).sort((x, y) => y.views - x.views).slice(0, WHEN.length)
   return (
     <div className="space-y-1.5">
       {list.map((p, i) => (
         <motion.div key={p.img} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, ease, delay: 0.2 + i * 0.3 }} className={`${card} flex items-center gap-2.5 px-2.5 py-1.5`}>
           <img src={p.img} alt="" className="h-[38px] w-[30px] shrink-0 rounded-md object-cover" />
-          <div className="min-w-0"><p className="text-[12px] font-semibold leading-tight">{WHEN[i]}</p><p className="text-[10.5px] tabular-nums text-neutral-500">{fr(p.views)} vues</p></div>
+          <div className="min-w-0"><p className="text-[12px] font-semibold leading-tight">{WHEN[i]}</p><p className="text-[10.5px] tabular-nums text-neutral-500">{fr(p.views)} {unit}</p></div>
           <span className={`ml-auto flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors duration-300 ${i === 0 && sent ? 'bg-empire text-black' : 'bg-[#f1f1ec] text-neutral-500'}`}>{i === 0 && sent ? <><Check size={10} strokeWidth={3} /> {done}</> : 'Programmé'}</span>
         </motion.div>
       ))}
@@ -1021,24 +1076,28 @@ export function RepostScene({ play, onDone }: SceneProps) {
   // Avec son compte : ses six posts les plus vus, et un seuil que 2 à 4 d'entre eux dépassent. Sinon, les posts de Kevin.
   const profile = useProfile()
   const minePosts = profile && profile.posts.length >= 3 ? profile.posts.slice(0, 6) : null
-  const items: Item[] = minePosts ? minePosts.map((p) => ({ img: p.thumb, views: p.views })) : POSTS
-  const thr = minePosts ? thresholdFor(minePosts) : 10000
+  // Sur LinkedIn, ses vraies réactions : la règle se règle en réactions, pas en vues inventées.
+  const score = scoreFor(profile)
+  const unit = minePosts ? unitOf(profile) : 'vues'
+  const items: Item[] = minePosts ? minePosts.map((p) => ({ img: p.thumb, views: score(p) })) : POSTS
+  const thr = minePosts ? thresholdFor(minePosts, score) : 10000
+  const ladder = minePosts ? ladderFor(minePosts, score) : THRESHOLDS
   const { min, on } = useRule(play, thr)
   const over = items.filter((p) => p.views >= thr).length
   const best = items.reduce((a, b) => (b.views > a.views ? b : a), items[0])
   return (
     <AppScreen title="Republication">
-      <RuleCard on={on} title="Republication automatique" sub={on ? 'Activée · chaque semaine' : 'Désactivée'} rule="Republier tout seul mes posts à plus de" value={min} />
+      <RuleCard on={on} title="Republication automatique" sub={on ? 'Activée · chaque semaine' : 'Désactivée'} rule="Republier tout seul mes posts à plus de" value={min} ladder={ladder} unit={unit} />
       {s === 0 ? (
         <PickGrid items={items} best={-1} picked={false} dim={false} min={min ?? undefined} />
       ) : (
         <>
-          <Rise><Label>{over} post{over > 1 ? 's' : ''} dépasse{over > 1 ? 'nt' : ''} {fr(thr)} vues : un par semaine</Label></Rise>
-          <Queue items={items} min={thr} sent={s >= 2} done="Republié" />
+          <Rise><Label>{over} post{over > 1 ? 's' : ''} dépasse{over > 1 ? 'nt' : ''} {fr(thr)} {unit} : un par semaine</Label></Rise>
+          <Queue items={items} min={thr} sent={s >= 2} done="Republié" unit={unit} />
         </>
       )}
       {s === 3 && (minePosts
-        ? <Big sub="sur ton meilleur post, qui repart cette semaine sans que tu y touches"><Count to={best.views} ms={1500} /> vues</Big>
+        ? <Big sub="sur ton meilleur post, qui repart cette semaine sans que tu y touches"><Count to={best.views} ms={1500} /> {unit}</Big>
         : <Big sub="pour le premier, sans que tu y touches"><Count to={206647} ms={1500} /> vues</Big>)}
       {s === 0 && <RuleCursor thr={thr} />}
     </AppScreen>
@@ -1060,10 +1119,13 @@ export function TrialScene({ play, onDone }: SceneProps) {
   // Avec son compte : ses six reels les plus vus, et un seuil que 2 à 4 d'entre eux dépassent. Le reel parti en essai est son meilleur.
   const profile = useProfile()
   const minePosts = profile && profile.posts.length >= 3 ? profile.posts.slice(0, 6) : null
-  const reels: Item[] = minePosts ? minePosts.map((p) => ({ img: p.thumb, views: p.views })) : REELS
-  const thr = minePosts ? thresholdFor(minePosts) : 10000
+  const tScore = scoreFor(profile)
+  const tUnit = minePosts ? unitOf(profile) : 'vues'
+  const reels: Item[] = minePosts ? minePosts.map((p) => ({ img: p.thumb, views: tScore(p) })) : REELS
+  const thr = minePosts ? thresholdFor(minePosts, tScore) : 10000
+  const tLadder = minePosts ? ladderFor(minePosts, tScore) : THRESHOLDS
   const over = reels.filter((p) => p.views >= thr).length
-  const best = minePosts ? minePosts.reduce((a, b) => (b.views > a.views ? b : a), minePosts[0]) : null
+  const best = minePosts ? minePosts.reduce((a, b) => (tScore(b) > tScore(a) ? b : a), minePosts[0]) : null
   const { min, on } = useRule(play, thr)
   const [sent, setSent] = useState(false)
   useEffect(() => { if (s !== 1) return; const t = setTimeout(() => setSent(true), 2700); return () => clearTimeout(t) }, [s])
@@ -1072,12 +1134,12 @@ export function TrialScene({ play, onDone }: SceneProps) {
       {s < 2 ? (
         <Layer id="pick">
           <AppScreen title="Reels d’essai">
-            <RuleCard on={on} title="Reels d’essai automatiques" sub={on ? 'Activés · un par semaine' : 'Désactivés'} rule="Envoyer en essai mes reels à plus de" value={min} />
+            <RuleCard on={on} title="Reels d’essai automatiques" sub={on ? 'Activés · un par semaine' : 'Désactivés'} rule="Envoyer en essai mes reels à plus de" value={min} ladder={tLadder} unit={tUnit} />
             {s === 0 ? (
               <PickGrid items={reels} best={-1} picked={false} dim={false} min={min ?? undefined} />
             ) : (
               <>
-                <Rise><Label>{over} reel{over > 1 ? 's' : ''} dépasse{over > 1 ? 'nt' : ''} {fr(thr)} vues : un essai par semaine</Label></Rise>
+                <Rise><Label>{over} reel{over > 1 ? 's' : ''} dépasse{over > 1 ? 'nt' : ''} {fr(thr)} {tUnit} : un essai par semaine</Label></Rise>
                 <Queue items={reels} min={thr} sent={sent} done="Parti en essai" />
               </>
             )}
@@ -1089,7 +1151,7 @@ export function TrialScene({ play, onDone }: SceneProps) {
           <AppScreen title="Reel d’essai">
             <div className={`${card} flex items-center gap-3 p-2.5`}>
               <div className="relative h-[92px] w-[52px] shrink-0 overflow-hidden rounded-lg">{best ? <Img src={best.thumb} fallback={`${A}/reac-lego.jpg`} className="h-full w-full object-cover" /> : <Clip src={`${A}/reac-lego.mp4`} poster={`${A}/reac-lego.jpg`} />}</div>
-              <div><p className="flex items-center gap-1.5 text-[12.5px] font-semibold leading-snug"><RotateCw size={12} /> Parti en essai, tout seul</p>{best && <p className="mt-0.5 text-[11px] font-semibold tabular-nums">Ton meilleur reel · {fr(best.views)} vues</p>}<p className="mt-0.5 text-[11px] leading-snug text-neutral-500">Instagram le montre à des inconnus. Il n’apparaît pas sur ton profil.</p></div>
+              <div><p className="flex items-center gap-1.5 text-[12.5px] font-semibold leading-snug"><RotateCw size={12} /> Parti en essai, tout seul</p>{best && <p className="mt-0.5 text-[11px] font-semibold tabular-nums">Ton meilleur reel · {fmtStat(best, profile)}</p>}<p className="mt-0.5 text-[11px] leading-snug text-neutral-500">Instagram le montre à des inconnus. Il n’apparaît pas sur ton profil.</p></div>
             </div>
             <div className={`${card} p-3`}>
               <p className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-400"><EyeOff size={12} /> Tes abonnés l’ont déjà vu</p>
@@ -1185,23 +1247,6 @@ const SHOTS: { n: NetLike; title: string; kind: string; img: string; wide?: bool
   { n: 'threads', title: 'LEGO ne vend pas des briques', kind: 'Image du post', img: `${A}/shoot-atelier.jpg` },
 ]
 const GRID = Array.from({ length: 9 }, (_, i) => `${A}/ig/ig${i + 1}.jpg`)
-/**
- * Avec la photo du visiteur : sa photo mise en scène pour chaque usage (image de post, miniature, couverture).
- * Le fond est sa photo floutée, teintée selon l'usage ; sa photo nette par-dessus. Aucune image générée inventée.
- */
-const FRAME_TINT = ['from-[#f5d9b8]/70 to-[#c98b5b]/70', 'from-[#111]/70 to-[#e11d48]/60', 'from-[#6228d7]/60 to-[#ee2a7b]/60', 'from-[#dafc68]/50 to-[#111]/60']
-function Framed({ photo, fallback, tone = 0, text, round = false }: { photo: string; fallback: string; tone?: number; text?: string; round?: boolean }) {
-  return (
-    <span className="absolute inset-0 overflow-hidden">
-      <Img src={photo} fallback={fallback} className="absolute inset-0 h-full w-full scale-125 object-cover blur-md" />
-      <span className={`absolute inset-0 bg-gradient-to-br ${FRAME_TINT[tone % FRAME_TINT.length]}`} />
-      <span className={`absolute inset-0 flex items-center ${text ? 'justify-end gap-[6%] pr-[5%]' : 'justify-center'}`}>
-        {text && <span className="line-clamp-3 flex-1 pl-[6%] text-left font-black uppercase leading-[1.05] tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" style={{ fontSize: '1em' }}>{text}</span>}
-        <Img src={photo} fallback={fallback} style={{ objectPosition: '50% 25%' }} className={`aspect-square h-[78%] shrink-0 object-cover shadow-[0_6px_18px_rgba(0,0,0,0.35)] ring-2 ring-white/80 ${round ? 'rounded-full' : 'rounded-[14%]'}`} />
-      </span>
-    </span>
-  )
-}
 export const D_SHOOT = [2400, 4400, 3400, 3800, 3600]
 export function ShootScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_SHOOT, play, onDone)
@@ -1215,8 +1260,8 @@ export function ShootScene({ play, onDone }: SceneProps) {
   const shots = SHOTS.map((p, i) => ({ ...p, title: titles[i] || p.title }))
   const who = profile?.name || 'Toi'
   const job = realJob(profile)
-  const gridCount = profile && profile.posts.length >= 3 ? Math.min(9, profile.posts.length - (profile.posts.length % 3)) : 0
-  const grid = gridCount ? profile!.posts.slice(0, gridCount).map((p) => p.thumb) : GRID
+  // Les couvertures de reels créées par Empire : toujours les vraies images d'exemple, jamais ses vignettes brutes.
+  const grid = GRID
   return (
     <AnimatePresence initial={false}>
       {s < 2 ? (
@@ -1235,15 +1280,13 @@ export function ShootScene({ play, onDone }: SceneProps) {
                   <div className="min-w-0"><p className="truncate text-[11.5px] font-semibold leading-tight">{p.title}</p><p className={`mt-1 flex items-center gap-1 text-[10.5px] ${filled > i ? 'font-semibold text-black' : 'text-neutral-400'}`}>{filled > i && <Check size={11} strokeWidth={3} />}{p.kind}{filled > i ? ' créée' : ' manquante'}</p></div>
                   <span data-cur={`shot-${i}`} className={`relative flex h-[46px] w-[64px] items-center justify-center overflow-hidden rounded-lg ${filled > i ? '' : 'border border-dashed border-neutral-300 bg-[#f4f4f0]'}`}>
                     {filled > i
-                      ? photo
-                        ? <><motion.span initial={{ filter: 'blur(10px) brightness(1.6)', scale: 1.2 }} animate={{ filter: 'blur(0px) brightness(1)', scale: 1 }} transition={{ duration: 0.7, ease }} className="absolute inset-0 text-[6px]"><Framed photo={photo} fallback={p.img} tone={i} round={i === 2} text={p.wide ? p.title.split(' ').slice(0, 3).join(' ') : undefined} /></motion.span><Shimmer delay={0.1} /></>
-                        : <><motion.img src={p.img} alt="" initial={{ filter: 'blur(10px) brightness(1.6)', scale: 1.2 }} animate={{ filter: 'blur(0px) brightness(1)', scale: 1 }} transition={{ duration: 0.7, ease }} style={{ objectPosition: p.wide ? 'center' : '50% 22%' }} className="h-full w-full object-cover" /><Shimmer delay={0.1} /></>
+                      ? <><motion.img src={p.img} alt="" initial={{ filter: 'blur(10px) brightness(1.6)', scale: 1.2 }} animate={{ filter: 'blur(0px) brightness(1)', scale: 1 }} transition={{ duration: 0.7, ease }} style={{ objectPosition: p.wide ? 'center' : '50% 22%' }} className="h-full w-full object-cover" /><Shimmer delay={0.1} /></>
                       : <ImageIcon size={15} className="text-neutral-300" />}
                   </span>
                 </motion.div>
               ))}
             </div>
-            {s === 1 && made >= 4 && <Rise className="rounded-2xl bg-[#111] p-3.5 text-white"><p className="flex items-center gap-2 text-[12.5px] font-semibold leading-snug"><Tick /> {photo ? '4 images avec ta photo, une par post. Sans photographe.' : '4 photos de toi, une par post. Sans photographe.'}</p></Rise>}
+            {s === 1 && made >= 4 && <Rise className="rounded-2xl bg-[#111] p-3.5 text-white"><p className="flex items-center gap-2 text-[12.5px] font-semibold leading-snug"><Tick /> 4 images, une par post. Sans photographe.</p></Rise>}
             {s === 1 && made < 4 && <Aim key={made} to={`shot-${made}`} from={made === 0 ? [60, 110] : `shot-${made - 1}`} duration={0.45} click={false} side="left" />}
           </AppScreen>
         </Layer>
@@ -1254,9 +1297,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
               <div className="flex items-center gap-2.5"><Avatar name="toi" src={photo} fallback={KEVIN} size={34} /><div className="min-w-0"><p className="truncate text-[12.5px] font-semibold leading-tight">{who}</p><p className="truncate text-[10px] text-neutral-500">{job || 'Post LinkedIn'}</p></div><span className="ml-auto"><NetDot n="linkedin" size={22} /></span></div>
               <p className="mt-2.5 line-clamp-2 text-[13px] leading-snug">{titles[0] || '99 % de mes nouveaux abonnés me répondent.'}</p>
             </div>
-            {photo
-              ? <motion.div initial={{ scale: 1.15, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease, delay: 0.2 }} className="relative h-[300px] w-full overflow-hidden"><Framed photo={photo} fallback={`${A}/shoot-cafe.jpg`} tone={0} /></motion.div>
-              : <motion.img initial={{ scale: 1.15, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease, delay: 0.2 }} src={`${A}/shoot-cafe.jpg`} alt="" style={{ objectPosition: '50% 20%' }} className="h-[300px] w-full object-cover" />}
+            <motion.img initial={{ scale: 1.15, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease, delay: 0.2 }} src={`${A}/shoot-cafe.jpg`} alt="" style={{ objectPosition: '50% 20%' }} className="h-[300px] w-full object-cover" />
             <div className="flex items-center justify-around px-3 py-2.5 text-[10.5px] font-semibold text-neutral-500"><span>J’aime</span><span>Commenter</span><span>Republier</span><span>Envoyer</span></div>
           </div>
           <Rise delay={1} className="mt-2.5 flex items-center gap-2 rounded-2xl bg-[#111] p-3 text-[12.5px] font-semibold text-white"><Tick delay={1.1} /> Sur LinkedIn : l’image de ton post</Rise>
@@ -1271,9 +1312,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
           </div>
           <div className="flex gap-1.5 px-3.5 pb-2.5 text-[11px] font-semibold">{['Tous', 'Business', 'Marques', 'Récents'].map((c, i) => <span key={c} className={`rounded-lg px-2.5 py-1 ${i === 0 ? 'bg-[#0f0f0f] text-white' : 'bg-neutral-100'}`}>{c}</span>)}</div>
           <div className="relative">
-            {photo
-              ? <motion.div initial={{ scale: 1.12, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease, delay: 0.15 }} className="relative aspect-video w-full overflow-hidden text-[19px]"><Framed photo={photo} fallback={`${A}/yt-respire.jpg`} tone={1} text={shots[1].title.split(' ').slice(0, 5).join(' ')} /></motion.div>
-              : <motion.img initial={{ scale: 1.12, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease, delay: 0.15 }} src={`${A}/yt-respire.jpg`} alt="" className="aspect-video w-full object-cover" />}
+            <motion.img initial={{ scale: 1.12, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease, delay: 0.15 }} src={`${A}/yt-respire.jpg`} alt="" className="aspect-video w-full object-cover" />
             <span className="absolute bottom-1.5 right-1.5 rounded bg-black/85 px-1 py-[1px] text-[9.5px] font-semibold text-white">14:32</span>
           </div>
           <div className="flex items-start gap-2.5 px-3.5 pt-2.5">
@@ -1291,7 +1330,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
       ) : (
         /* Les couvertures des reels, sur le profil Instagram. */
         <Layer id="ig" className="flex flex-col bg-white">
-          <p className="truncate px-4 pt-10 text-[15px] font-bold tracking-tight">{profile ? profile.handle : 'toi'}</p>
+          <p className="truncate px-4 pt-10 text-[15px] font-bold tracking-tight">{profile ? (profile.name || profile.handle) : 'toi'}</p>
           <div className="flex items-center gap-5 px-4 pt-3">
             <span className="rounded-full p-[2px] ring-2 ring-[#e1306c]"><Avatar name="toi" src={photo} fallback={KEVIN} size={58} /></span>
             {profile

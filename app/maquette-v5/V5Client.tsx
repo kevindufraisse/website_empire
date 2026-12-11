@@ -6,30 +6,33 @@
  * rien d'autre. Trois onglets, un par transformation. Un seul bouton par zone.
  */
 
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
 import {
-  ArrowRight, Camera, Check, ChevronDown, Clapperboard, Eye, Film, FlaskConical, Hand, LayoutGrid, Link as LinkIcon,
-  Mail, MessageSquare, Monitor, Plus, RefreshCw, Rocket, Share2, ShoppingBag, Smartphone, Sparkles, Trophy, Users,
+  ArrowDown, ArrowRight, Bot, Camera, Check, ChevronDown, Clapperboard, Eye, Film, FlaskConical, Hand, LayoutGrid, Link as LinkIcon,
+  Mail, MessageSquare, Monitor, Pencil, Plus, RefreshCw, Rocket, Share2, ShoppingBag, Smartphone, Sparkles, Trophy, Users,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { type Ask, BetaGate, LaunchedSheet, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
-import { ToolSheet } from './tools5'
+import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
+import { median } from './insight'
 import { D_WELCOME, Phone, WelcomeScene, total } from './phone'
 import { D_KEYWORD, D_LINK, D_MAIL, D_SALES, KeywordScene, LinkScene, MailScene, SalesScene } from './scenes3'
-import { D_LONG, D_POD, D_TOP, LongScene, PodScene, TopScene } from './scenes4'
+import { D_LONG, D_MCP, D_POD, D_TOP, LongScene, McpScene, PodScene, TopScene } from './scenes4'
 import {
   CloneScene, CopyScene, D_CLONE, D_COPY, D_FORMATS, D_NETS, D_REPOST, D_SHOOT, D_TRIAL, D_WATCH,
   FormatsScene, NetworksScene, RepostScene, ShootScene, TrialScene, WatchScene,
   ClipScene, D_CLIP,
 } from './scenes2'
-import { type Profile, ProfileProvider, fetchProfile, loadProfile, saveProfile, fmtViews } from './profile'
+import {
+  type AutoCompetitor, type CompetitorsState, type Profile, CompetitorsProvider, EXAMPLE_COMPETITORS, EXAMPLE_PROFILE, NicheAsk, ProfileProvider,
+  fetchInsight, fetchProfile, findCompetitors, fmtViews, InsightProvider, loadProfile, needsNiche, saveProfile,
+  type Insight, type InsightState, type Reel, useInsight, useCompetitors,
+} from './profile'
 
-const CaseStudiesSection = dynamic(() => import('@/components/sections/CaseStudiesSection'))
-const FAQSection = dynamic(() => import('@/components/sections/FAQSection'))
 
 const ease = [0.22, 1, 0.36, 1] as const
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
@@ -70,9 +73,10 @@ const TABS: Tab[] = [
     lines: [
       { id: 'copy', cta: 'Copier un reel qui a percé', label: 'Viral Reel Remake', icon: Clapperboard, a: 'Colle un reel qui a fait un million de vues.', b: 'Empire te donne son script, plan par plan, pour le tourner avec tes mots.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
       { id: 'clone', cta: 'Cloner un reel', label: 'AI Video Clone', icon: Sparkles, a: 'Envoie un reel et une photo de toi.', b: 'Il ressort avec ton visage et ta voix, sans que tu allumes la caméra.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
-      { id: 'formats', cta: 'Trouver mes formats', label: 'Format Engine', icon: LayoutGrid, a: 'Une idée en vrac devient une réaction, un classement et une FAQ.', b: 'Tu parles 20 secondes par format, Empire monte.', usage: 'Une idée seule ne se regarde pas. Empire en tire trois formats : une réaction, un classement, une fausse FAQ. Tu choisis ceux que tu veux et tu parles 20 secondes par format. Empire monte et publie.', result: '3 reels publiés, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
-      { id: 'long', cta: 'Envoyer à ma monteuse', label: 'Long-Form Studio', icon: Film, a: 'Tu filmes 30 minutes.', b: 'Une monteuse et un rédacteur en tirent une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra, classement long ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
       { id: 'watch', cta: 'Suivre mes concurrents', label: 'Competitor Intelligence', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un format : réaction, classement, fausse FAQ… Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
+      { id: 'formats', cta: 'Refaire ma meilleure vidéo', label: 'Format Engine', icon: LayoutGrid, a: 'Ton post le plus vu, refait dans les formats qui percent.', b: 'Classement, devine, pour ou contre, questions : tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton post qui a le plus marché et le refait dans ses formats : un classement, un « devine », un pour ou contre, une FAQ. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
+      { id: 'long', cta: 'Envoyer une vidéo en montage', label: 'Long-Form Studio', icon: Film, a: 'Tu filmes 30 minutes.', b: 'Une monteuse et un rédacteur en tirent une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra, classement long ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
+      { id: 'mcp', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain 8 h », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
     ],
   },
   {
@@ -81,25 +85,25 @@ const TABS: Tab[] = [
       { id: 'nets', cta: 'Publier sur mes 7 réseaux', label: 'Content Cascade', icon: Share2, a: 'Tu valides un contenu une fois.', b: 'Il part adapté sur Instagram, TikTok, YouTube, LinkedIn, X, Threads et Facebook.', usage: 'Tu pars d’une vidéo : Empire en tire le post LinkedIn, la version courte et la newsletter. Tu pars d’un texte : Empire trouve tout seul le reel viral qui l’illustre et monte ta vidéo. Tu valides une fois, tout part sur 7 réseaux.', result: '175 127 vues, 1 validation', tool: 'cascade', durations: D_NETS, Scene: NetworksScene },
       { id: 'repost', cta: 'Republier mes meilleurs posts', label: 'Best Content Recycling', icon: RefreshCw, a: 'Tes posts qui ont le mieux marché repartent une fois par semaine.', b: 'Ceux qui ne t’ont jamais vu les découvrent.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les posts qui l’ont dépassé partent en file, et Empire en republie un par semaine.', result: '206 647 vues à la republication', tool: 'repost', durations: D_REPOST, Scene: RepostScene },
       { id: 'trial', cta: 'Lancer un reel d’essai', label: 'Trial Reels Recycling', icon: FlaskConical, a: 'Tes meilleurs reels sont montrés à des gens qui ne te suivent pas.', b: 'Sans apparaître sur ton profil.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les reels qui l’ont dépassé partent en file, un essai par semaine : Instagram les montre à des gens qui ne te suivent pas.', result: '3 400 inconnus touchés', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
-      { id: 'clip', cta: 'Ouvrir le repartage', label: 'Team Amplification', icon: Users, a: 'Ton équipe et tes clients repartagent chaque post sur leurs comptes.', b: 'Sans que tu aies à le demander.', usage: 'Tu ouvres le repartage à ton équipe, à tes clients, à qui tu veux. Dès que tu publies, Empire republie ton post sur leur compte LinkedIn, Instagram ou TikTok, avec ton lien.', result: '15 000 vues de plus', durations: D_CLIP, Scene: ClipScene },
+      { id: 'clip', cta: 'Créer mon lien de repartage', label: 'Team Amplification', icon: Users, a: 'Tes clients, tes collègues, tes fans repartagent chaque post sur leurs comptes.', b: 'Sans que tu aies à le demander.', usage: 'Tu ouvres le repartage à ton équipe, à tes clients, à qui tu veux. Dès que tu publies, Empire republie ton post sur leur compte LinkedIn, Instagram ou TikTok, avec ton lien.', result: '15 000 vues de plus', durations: D_CLIP, Scene: ClipScene },
       { id: 'shoot', cta: 'Créer mes photos', label: 'AI Photo Shooting', icon: Camera, a: 'Une photo de toi au téléphone suffit.', b: 'Empire crée l’image de chaque post, la miniature YouTube et la couverture du reel.', usage: 'Tu ajoutes une photo de toi, prise au téléphone. Sur chaque post, Empire crée la photo qui va avec : l’image du post LinkedIn, la miniature YouTube, la couverture du reel Instagram.', result: '4 images créées, sans photographe', durations: D_SHOOT, Scene: ShootScene },
     ],
   },
   {
     id: 'argent', title: 'Abonnés en clients',
     lines: [
-      { id: 'link', cta: 'Activer la promotion automatique', label: 'Tracked Links', icon: LinkIcon, a: 'Ton lien finit chaque post.', b: 'Tu sais quel contenu a amené le clic, le rendez-vous et la vente.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
-      { id: 'keyword', cta: 'Choisir mon mot-clé', label: 'Keyword Auto-DM', icon: MessageSquare, a: 'Quelqu’un commente un mot sous ton post.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
-      { id: 'welcome', cta: 'Écrire mon bonjour', label: 'Followers Welcome', icon: Hand, a: 'Chaque nouvel abonné reçoit un message de toi.', b: 'Sa réponse arrive rangée dans tes leads.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
-      { id: 'mail', cta: 'Écrire ma newsletter', label: 'Sales Newsletter', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
+      { id: 'welcome', cta: 'Accueillir mes nouveaux abonnés', label: 'Followers Welcome', icon: Hand, a: 'Chaque nouvel abonné reçoit un message de toi.', b: 'Sa réponse arrive rangée dans tes leads.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
       { id: 'sales', cta: 'Lancer mes posts de vente', label: 'Sales Content Recycling', icon: ShoppingBag, a: 'Tes carrousels, reels et stories de vente reviennent chaque semaine sur tous tes réseaux.', b: 'Sans que tu les reprogrammes.', usage: 'Tu choisis ce qu’Empire publie pour vendre : carrousel, reel, post ou story de vente, avec ton mot à commenter. Empire les range dans ton calendrier et les republie chaque semaine, sur tous tes réseaux.', result: '3 démos réservées', tool: 'salesrepost', durations: D_SALES, Scene: SalesScene },
+      { id: 'keyword', cta: 'Choisir mon mot-clé', label: 'Keyword Auto-DM', icon: MessageSquare, a: 'Quelqu’un commente un mot sous ton post.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
+      { id: 'mail', cta: 'Écrire ma newsletter', label: 'Sales Newsletter', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
+      { id: 'link', cta: 'Activer la promotion automatique', label: 'Tracked Links', icon: LinkIcon, a: 'Ton lien finit chaque post.', b: 'Tu sais quel contenu a amené le clic, le rendez-vous et la vente.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
     ],
   },
   {
     id: 'pod', title: 'Empire Community', short: 'Community', soon: true,
     lines: [
-      { id: 'pod', cta: 'Rejoindre la bêta', label: 'Empire Pod', icon: Rocket, a: 'Dès que tu publies, des membres d’Empire likent et commentent dans la première heure.', b: 'Celle qui décide de ta portée.', usage: 'Bientôt. Chaque membre d’Empire est prévenu quand tu publies : il like et commente ton post dans la première heure, celle qui décide de sa portée. Tu fais pareil pour eux.', result: 'Bientôt dans Empire', durations: D_POD, Scene: PodScene },
-      { id: 'top', cta: 'Rejoindre la bêta', label: 'Empire Top Posts', icon: Trophy, a: 'Chaque semaine, les posts qui ont le plus percé chez les membres.', b: 'Avec le format à reprendre en un clic.', usage: 'Bientôt. Chaque semaine, Empire te montre les posts qui ont le plus percé chez les membres, avec le format qui a marché. Un clic, il est dans ta liste.', result: 'Bientôt dans Empire', durations: D_TOP, Scene: TopScene },
+      { id: 'top', cta: 'Voir le top des membres', label: 'Empire Top Posts', icon: Trophy, a: 'Chaque semaine, les posts qui ont le plus percé chez les membres.', b: 'Avec le format à reprendre en un clic.', usage: 'Bientôt. Chaque semaine, Empire te montre les posts qui ont le plus percé chez les membres, avec le format qui a marché. Un clic, il est dans ta liste.', result: 'Bientôt dans Empire', durations: D_TOP, Scene: TopScene },
+      { id: 'pod', cta: 'Faire pousser mes posts', label: 'Empire Pod', icon: Rocket, a: 'Dès que tu publies, d’autres clients d’Empire likent et commentent dans la première heure.', b: 'Celle qui décide de ta portée.', usage: 'Bientôt. Chaque membre d’Empire est prévenu quand tu publies : il like et commente ton post dans la première heure, celle qui décide de sa portée. Tu fais pareil pour eux.', result: 'Bientôt dans Empire', durations: D_POD, Scene: PodScene },
     ],
   },
 ]
@@ -156,7 +160,7 @@ function AccountField({ onGo, cta = 'Voir sur mon compte', hint = false }: { onG
   const type = (v: string) => { setH(v); const n = netOf(v); if (n) setNet(n) }
   const submit = () => { const handle = handleOf(h); onGo(handle ? { handle, net } : null) }
   return (
-    <div className="relative w-full max-w-xl">
+    <div data-account-field className="relative w-full max-w-xl">
       {hint && <StartHint />}
       <p className="mb-2.5 text-sm font-medium text-neutral-300">Donne ton compte Instagram, LinkedIn, TikTok ou YouTube : tu vois Empire tourner dessus.</p>
       <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex w-full flex-col gap-2 rounded-2xl border border-white/15 bg-[#101012] p-2 text-left focus-within:border-empire/60 sm:flex-row sm:items-center">
@@ -182,66 +186,269 @@ function useCountdown(until: number | null) {
 }
 
 /**
- * L'offre qui apparaît dès que son compte est lu : ce qu'Empire a trouvé chez lui (ses vrais chiffres),
- * puis le premier mois de Growth à prix réduit, 15 minutes, jamais rouvert pour ce compte.
+ * L'offre qui apparaît dès que son compte est lu : le premier mois de Growth à prix réduit, 15 minutes.
+ * Le compte à rebours fini, elle ne disparaît pas : elle repasse au prix normal, le bouton reste.
  */
-function WelcomeOfferCard({ profile, offer, onTake }: { profile: Profile; offer: WelcomeOffer; onTake: () => void }) {
+function WelcomeOfferCard({ offer, onTake }: { offer: WelcomeOffer; onTake: () => void }) {
   const { left, text } = useCountdown(offer.until)
-  const top = profile.posts[0]
-  const above = profile.posts.filter((x) => x.views >= 10000).length
   const growth = PLANS5.find((x) => x.id === offer.plan)!
-  if (left <= 0) return null
+  const live = left > 0
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.15 }} className="mt-3 w-full max-w-xl rounded-2xl border border-white/15 bg-[#101012] p-4 text-left">
-      <p className="text-sm text-neutral-400">Sur ton compte, Empire a déjà trouvé</p>
-      <div className="mt-2 flex items-center gap-3">
-        {top?.thumb && <img src={top.thumb} alt="" className="h-14 w-11 shrink-0 rounded-lg object-cover" />}
-        <p className="text-[15px] leading-snug text-neutral-200">
-          {top ? <>Ton post le plus vu : <b className="tabular-nums text-white">{fmtViews(top.views)} vues</b>.</> : 'Tes derniers posts.'}
-          {above > 0 ? <> {above} de tes posts dépassent 10 000 vues : ils peuvent repartir chaque semaine.</> : <> Empire en tire tes prochains formats.</>}
-        </p>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 pt-4">
-        <p className="min-w-0 flex-1 text-[15px] text-neutral-200">Ton premier mois de <b className="text-white">{growth.name}</b> à <b className="text-white">{offer.firstMonth} €</b> <span className="text-neutral-500 line-through">{growth.price} €</span></p>
-        <span className="rounded-md bg-white/[0.06] px-2 py-1 font-mono text-sm tabular-nums text-neutral-300">{text}</span>
-        <button type="button" onClick={onTake} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110 sm:w-auto">Prendre l’offre <ArrowRight className="h-4 w-4" /></button>
-      </div>
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.15 }} className="mt-3 flex w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-white/15 bg-[#101012] p-3 pl-4 text-left">
+      <p className="min-w-0 flex-1 text-[15px] text-neutral-200">
+        {live
+          ? <>Tout débloquer : ton 1er mois de <b className="text-white">{growth.name}</b> à <b className="text-white">{offer.firstMonth} €</b> <span className="text-neutral-500 line-through">{growth.price} €</span></>
+          : <>Tout débloquer avec <b className="text-white">{growth.name}</b> · <b className="text-white">{growth.price} €</b>/mois, sans engagement</>}
+      </p>
+      {live && <span className="rounded-md bg-white/[0.06] px-2 py-1 font-mono text-sm tabular-nums text-neutral-300">{text}</span>}
+      <button type="button" onClick={onTake} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110 sm:w-auto">{live ? 'Prendre l’offre' : 'Commencer'} <ArrowRight className="h-4 w-4" /></button>
     </motion.div>
   )
 }
 
-/** Une fois le compte donné : il est là, comme s'il était branché. Les autres réseaux demandent de s'inscrire. */
-function ConnectedCard({ account, profile, loading, onChange, onMore, onSee }: { account: Account; profile: Profile | null; loading: boolean; onChange: () => void; onMore: () => void; onSee: () => void }) {
+/**
+ * Une fois le compte donné : une ligne, qui dit clairement qu'il est connecté. Les autres réseaux tiennent dans un petit bouton.
+ * Le bouton « Voir sur mon compte » n'est qu'en bas de page : en haut, c'est le scan qui mène à la suite.
+ */
+function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, seeButton = false }: { account: Account; profile: Profile | null; loading: boolean; onChange: () => void; onMore: () => void; onSee: () => void; seeButton?: boolean }) {
   const others = ACC_NETS.filter((x) => x.n !== account.net)
+  const ins = useInsight()
+  const comp = useCompetitors()
+  const loadCtx = useContext(LoadCtx)
+  const [fix, setFix] = useState(false)
+  const tagline = profile ? (ins.value?.tagline || '').trim() : ''
   const [photoBroken, setPhotoBroken] = useState(false)
   const photo = profile?.photo && !photoBroken ? profile.photo : null
+  // La première fois que son compte est lu : une petite fête, pour qu'il sache sans hésiter qu'il est connecté.
+  const still = useReducedMotion()
+  const [party, setParty] = useState(false)
+  useEffect(() => {
+    if (!profile) return
+    const k = `empire_v5_connected_${profile.handle.toLowerCase()}`
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1') } catch { /* fête quand même */ }
+    setParty(true)
+    const t = setTimeout(() => setParty(false), 2600)
+    return () => clearTimeout(t)
+  }, [profile?.handle]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }} className="w-full max-w-xl rounded-2xl border border-white/15 bg-[#101012] p-3 text-left">
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={party && !still ? { opacity: 1, y: 0, scale: [1, 1.025, 1] } : { opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }}
+      className={`relative w-full max-w-xl rounded-2xl border bg-[#101012] px-3 py-2.5 text-left transition-shadow duration-700 ${profile ? 'border-empire/40' : 'border-white/15'} ${party ? 'shadow-[0_0_0_4px_rgba(218,252,104,0.18),0_0_60px_rgba(218,252,104,0.25)]' : ''}`}>
+      <AnimatePresence>{party && !still && <ConnectBurst key="burst" />}</AnimatePresence>
       <div className="flex items-center gap-3">
         {/* Sa vraie photo dès qu'on l'a ; son initiale en attendant, ou si le réseau n'en rend pas. */}
-        <span className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-visible rounded-full text-xl font-bold uppercase text-black ${photo ? '' : 'bg-empire'} ${loading ? 'animate-pulse' : ''}`}>
-          {photo ? <img src={photo} alt="" onError={() => setPhotoBroken(true)} className="h-12 w-12 rounded-full object-cover" /> : account.handle[0]}
-          <span className="absolute -bottom-1.5 -right-1.5 origin-bottom-right scale-[0.62] rounded-md bg-[#101012] ring-[3px] ring-[#101012]"><NetIcon n={account.net as Net} /></span>
+        <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-visible rounded-full text-lg font-bold uppercase text-black ${photo ? '' : 'bg-empire'} ${loading ? 'animate-pulse' : ''}`}>
+          {photo ? <img src={photo} alt="" onError={() => setPhotoBroken(true)} className="h-10 w-10 rounded-full object-cover" /> : account.handle[0]}
+          <span className="absolute -bottom-1.5 -right-1.5 origin-bottom-right scale-[0.55] rounded-md bg-[#101012] ring-[3px] ring-[#101012]"><NetIcon n={account.net as Net} /></span>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-semibold">{profile?.name || `@${account.handle}`}</p>
-          <p className="flex items-center gap-1.5 truncate text-sm text-neutral-400">
-            <span className={`h-2 w-2 shrink-0 rounded-full ${loading ? 'animate-pulse bg-neutral-500' : 'bg-empire'}`} />
+          <p className="truncate font-semibold leading-tight">{profile?.name || `@${account.handle}`}</p>
+          {/* Ce qu'Empire a compris de lui, comme sous un nom de profil. Corrigeable d'un clic. */}
+          {tagline ? (
+            <motion.button type="button" initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} onClick={() => setFix((v) => !v)} disabled={!comp.askNiche} title={comp.askNiche ? 'Corriger' : undefined}
+              className="group mt-0.5 flex max-w-full items-center gap-1 text-[13px] text-neutral-300 enabled:hover:text-white">
+              <span className="truncate">{tagline}</span>{comp.askNiche && <Pencil className="h-3 w-3 shrink-0 opacity-0 transition group-hover:opacity-100" />}
+            </motion.button>
+          ) : profile && ins.loading ? <span className="mt-1 block h-3 w-40 animate-pulse rounded bg-white/10" /> : null}
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-neutral-400">
             {loading
-              ? <span>On regarde ton compte…</span>
-              : <span className="truncate">{profile ? `@${profile.handle}` : 'Compte relié'}{profile?.followers ? ` · ${fmtViews(profile.followers)} abonnés` : ''}</span>}
-            <span>·</span>
-            <button type="button" onClick={onChange} className="shrink-0 underline decoration-neutral-600 underline-offset-4 hover:text-white">changer</button>
+              ? <><span className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-empire border-t-transparent" /><span>On lit ton compte · <span className="text-empire"><LeftText until={loadCtx.until} on={loading} /></span></span></>
+              : profile
+                ? <><motion.span initial={party && !still ? { scale: 0, rotate: -90 } : false} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 14, delay: 0.15 }} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-empire"><Check className="h-3 w-3 text-black" strokeWidth={3.5} /></motion.span><span className="font-semibold text-empire">Connecté</span><span className="truncate">· @{profile.handle}{profile.followers ? ` · ${fmtViews(profile.followers)} abonnés` : ''}</span></>
+                : <span className="truncate">@{account.handle} · compte illisible</span>}
           </p>
         </div>
-        <button type="button" onClick={onSee} className="hidden shrink-0 items-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110 sm:inline-flex">Voir sur mon compte <ArrowRight className="h-4 w-4" /></button>
+        {/* Un seul compte suffit pour essayer : pas d'appel à connecter les autres réseaux ici. Changer de compte reste possible, discret. */}
+        <button type="button" onClick={onChange} className="shrink-0 self-start text-[11px] text-neutral-600 transition hover:text-neutral-300">changer</button>
       </div>
-      <button type="button" onClick={onMore} className="mt-3 flex w-full items-center gap-2 rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-left text-sm text-neutral-300 transition hover:border-empire/60 hover:text-white">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10"><Plus className="h-3.5 w-3.5" /></span>
-        Connecter mes autres réseaux
-        <span className="ml-auto flex items-center gap-1 opacity-70">{others.map((x) => <NetIcon key={x.n} n={x.n as Net} />)}</span>
-      </button>
-      <button type="button" onClick={onSee} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black sm:hidden">Voir sur mon compte <ArrowRight className="h-4 w-4" /></button>
+      {fix && comp.askNiche && <NicheAsk className="mt-2.5" onAsk={(n) => { comp.askNiche?.(n); setFix(false) }} />}
+      {seeButton && <button type="button" onClick={onSee} className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110">Voir sur mon compte <ArrowRight className="h-4 w-4" /></button>}
+    </motion.div>
+  )
+}
+
+/** Des confettis qui partent de sa photo, une seule fois : « c'est bon, on a ton compte ». */
+const BURST = Array.from({ length: 18 }, (_, i) => {
+  const a = (i / 18) * Math.PI * 2 + (i % 2 ? 0.2 : 0)
+  const d = 46 + (i % 3) * 22
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.7, c: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#dafc68' : '#a3e635', s: 4 + (i % 3) * 2, r: i * 37 }
+})
+function ConnectBurst() {
+  return (
+    <span aria-hidden className="pointer-events-none absolute left-8 top-1/2 z-10">
+      <motion.span initial={{ scale: 0.4, opacity: 0.9 }} animate={{ scale: 3.2, opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} className="absolute -left-5 -top-5 h-10 w-10 rounded-full border-2 border-empire" />
+      {BURST.map((b, i) => (
+        <motion.span key={i} initial={{ x: 0, y: 0, opacity: 1, scale: 0.6, rotate: 0 }} animate={{ x: b.x, y: b.y, opacity: 0, scale: 1, rotate: b.r }}
+          transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.05 + (i % 4) * 0.03 }}
+          className="absolute rounded-[2px]" style={{ width: b.s, height: b.s * (i % 2 ? 1 : 2), background: b.c, left: -b.s / 2, top: -b.s / 2 }} />
+      ))}
+    </span>
+  )
+}
+
+/** La photo d'un concurrent ; son initiale si le CDN la refuse (les avatars TikTok expirent vite). */
+function CompDot({ photo, handle }: { photo: string | null; handle: string }) {
+  const [bad, setBad] = useState(false)
+  if (photo && !bad) return <img src={photo} alt="" onError={() => setBad(true)} className="h-7 w-7 rounded-full border-2 border-[#101012] object-cover" />
+  return <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#101012] bg-white/15 text-[10px] font-bold uppercase">{handle[0]}</span>
+}
+
+/** Un nombre qui monte jusqu'à `to` à l'affichage. */
+function CountUp({ to, ms = 1200 }: { to: number; ms?: number }) {
+  const still = useReducedMotion()
+  const [v, setV] = useState(still ? to : 0)
+  useEffect(() => {
+    if (still) { setV(to); return }
+    let raf = 0
+    const t0 = performance.now()
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms)
+      setV(Math.round(to * (1 - Math.pow(1 - k, 3))))
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [to, ms, still])
+  return <span className="tabular-nums">{fmtViews(v)}</span>
+}
+
+type Scan = { profile: Profile; example: boolean; failed: boolean }
+
+/**
+ * Sous sa carte : ce qui perce en ce moment chez les comptes comme lui, en vraies vignettes, avec leurs vues.
+ * Pas ses propres posts (il les connaît) : les reels qu'Empire va l'aider à refaire. Un bouton descend vers les scènes.
+ */
+function ScanReveal({ scan, comp, failedNet }: { scan: Scan; comp: CompetitorsState; onFormats?: () => void; onWatch: (r?: Reel) => void; failedNet?: string }) {
+  const { profile, example, failed } = scan
+  return (
+    <motion.div id="scan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }} className="relative mt-4 w-full max-w-3xl text-left">
+      {example && (
+        <div className="mx-auto mb-3 flex max-w-xl items-center gap-2.5">
+          {profile.photo && <img src={profile.photo} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />}
+          <p className="text-[13px] text-neutral-300">
+            {failed ? (failedNet === 'linkedin' ? 'LinkedIn ne laisse pas lire ce profil sans connexion. Essaie ton Instagram, ton TikTok ou ta chaîne YouTube. ' : 'On n’a pas pu lire ce compte (privé ou introuvable). ') : ''}
+            <span className="font-semibold text-white">Exemple sur le compte de Kevin</span>, fondateur d’Empire. Colle ton @ pour voir le tien.
+          </p>
+        </div>
+      )}
+      {comp.needNiche && comp.askNiche && <NicheAsk className="mx-auto max-w-xl" onAsk={comp.askNiche} />}
+    </motion.div>
+  )
+}
+
+/** Un reel : sa vignette, et sa vraie vidéo qui joue tant que la souris est dessus (sur téléphone, en boucle quand il est à l'écran). */
+function HoverReel({ reel }: { reel: Reel }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [on, setOn] = useState(false)
+  const [bad, setBad] = useState(false)
+  const play = () => { if (!reel.video || bad) return; setOn(true); requestAnimationFrame(() => ref.current?.play().catch(() => {})) }
+  const stop = () => { setOn(false); const v = ref.current; if (v) { v.pause(); v.currentTime = 0 } }
+  return (
+    <span className="relative block" onMouseEnter={play} onMouseLeave={stop} onFocus={play} onBlur={stop}>
+      <ReelImg src={reel.thumb} />
+      {reel.video && !bad && (
+        <video ref={ref} src={on ? reel.video : undefined} loop playsInline preload="none" onError={() => setBad(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${on ? 'opacity-100' : 'opacity-0'}`} />
+      )}
+    </span>
+  )
+}
+
+/** Une vignette de reel : si le CDN la refuse (les vignettes TikTok expirent vite), un fond sombre plutôt qu'une image cassée. */
+function ReelImg({ src }: { src: string }) {
+  const [bad, setBad] = useState(false)
+  if (!src || bad) return <span className="block aspect-[9/16] w-full bg-gradient-to-b from-white/10 to-white/[0.03]" />
+  return <img src={src} alt="" onError={() => setBad(true)} className="aspect-[9/16] w-full object-cover" />
+}
+
+/**
+ * La barre du bas : tant qu'il n'a pas donné son compte et que le champ n'est plus à l'écran, on lui redit où le coller.
+ * Elle disparaît dès qu'un compte est relié, quand un champ est visible, ou s'il la ferme.
+ */
+function StickyAccountBar({ onGo }: { onGo: (a: Account) => void }) {
+  const [show, setShow] = useState(false)
+  const [closed, setClosed] = useState(false)
+  const [h, setH] = useState('')
+  useEffect(() => {
+    const vis = new Set<Element>()
+    let past = window.scrollY > 260
+    const upd = () => setShow(past && vis.size === 0)
+    const io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) vis.add(e.target); else vis.delete(e.target) } upd() })
+    document.querySelectorAll('[data-account-field]').forEach((el) => io.observe(el))
+    const onScroll = () => { const p = window.scrollY > 260; if (p !== past) { past = p; upd() } }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    upd()
+    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll) }
+  }, [])
+  const submit = () => { const handle = handleOf(h); if (handle) onGo({ handle, net: netOf(h) || 'instagram' }) }
+  return (
+    <AnimatePresence>
+      {show && !closed && (
+        <motion.div key="sticky-account" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25, ease }}
+          className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:pb-5">
+          <div className="mx-auto w-full max-w-2xl rounded-2xl border border-empire/50 bg-[#101012]/90 p-2.5 shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+            <p className="flex items-center gap-2 px-2 pb-2 pt-0.5 text-[13px] font-semibold text-white">
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-empire opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-empire" /></span>
+              Mets ton compte : tout ce que tu vois ici se refait avec tes vrais posts
+              <span className="ml-auto flex items-center gap-1 opacity-80 [&_svg]:h-4 [&_svg]:w-4">{(['instagram', 'tiktok', 'linkedin', 'youtube'] as Net[]).map((n) => <NetIcon key={n} n={n} />)}</span>
+            </p>
+            <div className="flex items-center gap-2">
+            <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-black/50 pl-1">
+              <input value={h} onChange={(e) => setH(e.target.value)} aria-label="Ton compte" placeholder="@toncompte ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
+              <button type="submit" disabled={!handleOf(h)} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-empire px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-60">Voir <ArrowRight className="h-4 w-4" /></button>
+            </form>
+            <button type="button" onClick={() => setClosed(true)} aria-label="Masquer la barre" className="shrink-0 rounded-lg px-2 py-2 text-neutral-500 hover:text-white">×</button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/**
+ * Pendant que son compte se lit (20 à 40 s) : sa photo, sur le côté, dans un anneau qui se remplit,
+ * avec l'étape en cours. Visible où qu'il soit sur la page. Une fois tout prêt, il reste sa photo cochée,
+ * qui ramène en haut.
+ */
+function LoadTracker({ steps, photo, name }: { steps: { label: string; done: boolean; busy: boolean }[]; photo?: string | null; name: string }) {
+  const done = steps.filter((x) => x.done).length
+  const all = done === steps.length
+  // Une fois tout prêt, il disparaît : sa photo cochée recouvrait les boutons sur les petits écrans.
+  if (all) return null
+  // Plus de message une fois tout prêt (ni au rechargement) : il ne reste que sa photo cochée.
+  const small = all
+  const cur = steps.find((x) => !x.done)
+  const R = 26
+  const C = 2 * Math.PI * R
+  const pct = Math.max(0.06, done / steps.length)
+  const avatar = (
+    <span className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center">
+      <svg viewBox="0 0 60 60" className="absolute inset-0 -rotate-90">
+        <circle cx="30" cy="30" r={R} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+        <motion.circle cx="30" cy="30" r={R} fill="none" stroke="#dafc68" strokeWidth="3" strokeLinecap="round" strokeDasharray={C}
+          initial={false} animate={{ strokeDashoffset: C * (1 - pct) }} transition={{ duration: 0.8, ease }} />
+      </svg>
+      {!all && <motion.span className="absolute inset-0 rounded-full border-2 border-transparent border-t-empire/70" animate={{ rotate: 360 }} transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }} />}
+      {photo ? <img src={photo} alt="" className="h-11 w-11 rounded-full object-cover" /> : <span className="flex h-11 w-11 items-center justify-center rounded-full bg-empire text-lg font-bold uppercase text-black">{name[0]}</span>}
+      {all && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.55 }} className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#101012] bg-empire"><Check className="h-3 w-3 text-black" strokeWidth={3.5} /></motion.span>}
+    </span>
+  )
+  return (
+    <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, ease }} className="fixed bottom-5 left-4 z-40 sm:bottom-8 sm:left-6">
+      <motion.button type="button" layout onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Revenir en haut"
+        className={`flex items-center gap-3 rounded-[2rem] border border-white/10 bg-[#101012]/85 p-1.5 text-left shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur-xl ${small ? '' : 'pr-5'}`}>
+        {avatar}
+        <AnimatePresence initial={false}>
+          {!small && (
+            <motion.span key="txt" initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} className="block overflow-hidden">
+              <span className="block whitespace-nowrap text-sm font-semibold">{`${cur?.label}…`}</span>
+              <span className="mt-1 flex gap-1">
+                {steps.map((x, i) => <span key={i} className={`h-1 w-7 rounded-full transition ${x.done ? 'bg-empire' : x === cur ? 'bg-empire/40' : 'bg-white/10'}`} />)}
+              </span>
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </motion.button>
     </motion.div>
   )
 }
@@ -268,7 +475,7 @@ function CreatorPill() {
           <img key={c.name} src={c.img} alt={c.name} title={c.name} className="h-6 w-6 rounded-full border-2 border-[#121216] bg-neutral-800 object-cover sm:h-7 sm:w-7" loading="eager" width={28} height={28} />
         ))}
       </div>
-      <span className="text-left text-xs leading-snug text-neutral-300 sm:text-[13px]">Inspiré des plus grands créateurs</span>
+      <span className="text-left text-xs leading-snug text-neutral-300 sm:text-[13px]">Le système des plus gros créateurs du monde</span>
     </motion.div>
   )
 }
@@ -279,7 +486,7 @@ function HeroH1() {
   let n = 0
   const word = (w: string, cls = '') => {
     const i = n++
-    return <motion.span key={i} initial={still ? false : { opacity: 0, y: 18, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.55, ease, delay: i * 0.08 }} className={`inline-block whitespace-pre ${cls}`}>{w} </motion.span>
+    return <motion.span key={i} initial={still ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease, delay: i * 0.08 }} className={`inline-block whitespace-pre ${cls}`}>{w} </motion.span>
   }
   return (
     <h1 className={`${display} mt-6 text-[2.75rem] sm:text-7xl xl:text-[5rem]`}>
@@ -299,24 +506,28 @@ function HeroSub() {
   return (
     <h2 className={`${display} mt-5 max-w-3xl text-balance text-[1.2rem] leading-snug text-neutral-300 sm:text-2xl xl:text-[1.75rem]`}>
       {SUB.map((w, i) => (
-        <motion.span key={i} initial={still ? false : { opacity: 0, y: 10, filter: 'blur(5px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.45, ease, delay: 0.3 + i * 0.035 }} className="inline-block whitespace-pre">{w} </motion.span>
+        <motion.span key={i} initial={still ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.3 + i * 0.035 }} className="inline-block whitespace-pre">{w} </motion.span>
       ))}
     </h2>
   )
 }
 
-type AccountApi = { account: Account | null; profile: Profile | null; profileLoading: boolean; offer?: WelcomeOffer | null; onTakeOffer?: () => void; onGo: (a: Account | null) => void; onChange: () => void; onMore: () => void; onSee: () => void }
+type AccountApi = {
+  account: Account | null; profile: Profile | null; profileLoading: boolean; offer?: WelcomeOffer | null; onTakeOffer?: () => void
+  onGo: (a: Account | null) => void; onChange: () => void; onMore: () => void; onSee: () => void
+  scan?: Scan | null; comp?: CompetitorsState; onFormats?: () => void; onWatch?: (r?: Reel) => void
+}
 
-function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee }: AccountApi) {
+function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onFormats, onWatch }: AccountApi) {
   return (
     <section className="px-4 pb-14 pt-12 text-center sm:px-6 md:pb-20 md:pt-20">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
         <CreatorPill />
         <HeroH1 />
         <HeroSub />
-        <div className="mt-9 flex w-full flex-col items-center">
+        <div id="scan-anchor" className="mt-9 flex w-full scroll-mt-24 flex-col items-center">
           {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <AccountField onGo={onGo} />}
-          {account && profile && offer && onTakeOffer && <WelcomeOfferCard profile={profile} offer={offer} onTake={onTakeOffer} />}
+          {scan && comp && onFormats && onWatch && <ScanReveal key={`${scan.profile.handle}-${scan.example ? 'ex' : 'me'}`} scan={scan} comp={comp} onFormats={onFormats} onWatch={onWatch} failedNet={account?.net} />}
         </div>
       </div>
     </section>
@@ -327,12 +538,46 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
 /* La scène                                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * À côté de « Viral Reel Remake » et « AI Video Clone » : un vrai reel d'un de ses concurrents, celui qu'il pourrait refaire.
+ * Un clic ouvre l'outil directement sur ce reel.
+ */
+function CompetitorReelCard({ lineId, onOpen, className = '' }: { lineId: string; onOpen: () => void; className?: string }) {
+  const comp = useCompetitors()
+  const list = comp.list.filter((c) => c.best?.thumb && /^https?:/.test(c.best.url)).slice(0, 8)
+  if (!list.length) return null
+  const tool = lineId === 'clone' ? 'AI Video Clone' : 'Viral Reel Remake'
+  return (
+    <motion.div key={lineId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.3 }}
+      className={`w-[280px] rounded-2xl border border-white/10 bg-[#121214]/95 p-3 text-left shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur ${className}`}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">{tool}</p>
+      <p className="mt-0.5 text-[13px] font-semibold">{comp.example ? 'Ce qui perce en ce moment' : 'Trouvé chez tes concurrents'}</p>
+      <p className="text-[11.5px] text-neutral-400">{lineId === 'clone' ? 'Choisis celui à cloner avec ton visage.' : 'Choisis celui à refaire avec tes mots.'}</p>
+      <div className="relative mt-2.5">
+        <div className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {list.map((c, i) => (
+            <motion.button key={c.handle} type="button" onClick={() => { seedReel(c.best); onOpen() }} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35 + i * 0.07, ease }} whileHover={{ y: -3 }}
+              className="group w-[76px] shrink-0 snap-start text-left">
+              <span className="relative block overflow-hidden rounded-lg ring-1 ring-white/10 transition group-hover:ring-empire/70">
+                <ReelImg src={c.best.thumb} />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-1.5 pb-1 pt-4 text-[11px] font-semibold tabular-nums">{fmtViews(c.best.views)}</span>
+              </span>
+              <span className="mt-1 flex min-w-0 items-center gap-1"><CompDot photo={c.photo} handle={c.handle} /><span className="truncate text-[10px] text-neutral-400">@{c.handle}</span></span>
+            </motion.button>
+          ))}
+        </div>
+        <span className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#121214] to-transparent" />
+      </div>
+    </motion.div>
+  )
+}
+
 /** Le titre arrive mot par mot, net après un léger flou. */
 function Words({ text, className = '', delay = 0 }: { text: string; className?: string; delay?: number }) {
   return (
     <span className={`block ${className}`}>
       {text.split(' ').map((w, i) => (
-        <motion.span key={i} initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.5, ease, delay: delay + i * 0.055 }} className="inline-block whitespace-pre">{w}{' '}</motion.span>
+        <motion.span key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease, delay: delay + i * 0.055 }} className="inline-block whitespace-pre">{w}{' '}</motion.span>
       ))}
     </span>
   )
@@ -376,6 +621,16 @@ function Aura() {
 
 /** Au-dessus du téléphone : Empire travaille, puis c'est fait. */
 function AgentChip({ done, doneLabel = 'Fait, sans toi' }: { done: boolean; doneLabel?: string }) {
+  const load = useContext(LoadCtx)
+  if (load.busy) return (
+    <div className="pointer-events-none absolute inset-x-0 -top-10 z-10 flex justify-center">
+      <motion.div layout className="relative flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-empire/40 bg-[#101012]/90 px-3 py-1.5 text-[11.5px] font-medium text-white backdrop-blur">
+        <span className="h-3 w-3 animate-spin rounded-full border-2 border-empire border-t-transparent" />
+        <span>{load.label} · <span className="text-empire"><LeftText until={load.until} on /></span></span>
+        <motion.span className="absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-empire/25 to-transparent" animate={{ x: ['-3rem', '22rem'] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }} />
+      </motion.div>
+    </div>
+  )
   return (
     <div className="pointer-events-none absolute inset-x-0 -top-10 z-10 flex justify-center">
       <motion.div layout transition={{ duration: 0.3, ease }} className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11.5px] font-medium backdrop-blur transition-colors duration-300 ${done ? 'border-empire/40 bg-empire/15 text-empire' : 'border-white/10 bg-white/[0.06] text-neutral-300'}`}>
@@ -488,6 +743,7 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
               })}
             </div>
 
+            {(line.id === 'copy' || line.id === 'clone') && <div className="order-4 flex justify-center lg:hidden"><CompetitorReelCard lineId={line.id} onOpen={tryIt} /></div>}
             <div className="order-4 flex flex-wrap items-center justify-center gap-4 lg:mt-10 lg:justify-start">
               <button type="button" onClick={tryIt} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-3 font-semibold text-black transition hover:brightness-110">{line.cta} <ArrowRight className="h-4 w-4" /></button>
               <span className="inline-flex items-center gap-2 text-sm text-neutral-500"><Monitor className="h-4 w-4" /><Smartphone className="h-4 w-4" /> Sur ordinateur et sur téléphone</span>
@@ -498,6 +754,7 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
             <Aura />
             <AgentChip done={shown} doneLabel={tab.soon ? 'En bêta' : undefined} />
             <Tilt><Phone><line.Scene key={key} play={play} onDone={onDone} /></Phone></Tilt>
+            {(line.id === 'copy' || line.id === 'clone') && <div className="absolute right-[calc(100%-22px)] top-16 z-10 hidden lg:block"><CompetitorReelCard lineId={line.id} onOpen={tryIt} /></div>}
             <div className="pointer-events-none absolute inset-x-0 top-full mt-4 flex justify-center lg:inset-x-auto lg:bottom-16 lg:right-[calc(100%-22px)] lg:top-auto lg:mt-0">
               <AnimatePresence>
                 {shown && (
@@ -525,7 +782,7 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
 /* ------------------------------------------------------------------ */
 
 /**
- * Les prix : trois formules côte à côte, à la Gumroad. La grille est celle de Kevin (9 décembre) : 49 / 199 / 599.
+ * Les prix : trois formules côte à côte (non affichée sur la page, les prix sont dans la porte de paiement).
  * Le contenu de chaque carte vit dans `PLANS5` (gates.tsx), le même que la porte de paiement : une seule liste à tenir à jour.
  */
 function Prices({ onPick }: { onPick: (plan: Plan5Id) => void }) {
@@ -567,7 +824,7 @@ function Final({ account, profile, profileLoading, onGo, onChange, onMore, onSee
           <span className="block">Donne ton compte.</span><span className="block text-empire">Regarde ce que ça donne chez toi.</span>
         </h2>
         <div className="mt-10 flex w-full justify-center">
-          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <AccountField onGo={onGo} />}
+          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} seeButton /> : <AccountField onGo={onGo} />}
         </div>
       </div>
     </section>
@@ -621,8 +878,35 @@ function FeaturesMenu({ onPick }: { onPick: (tab: TabId, line: string) => void }
   )
 }
 
+/**
+ * Le chargement de son compte, partagé par les illustrations : rien n'est bloqué, on dit seulement
+ * ce qu'Empire fait et combien de secondes il reste (estimation).
+ */
+type LoadState = { busy: boolean; label: string; until: number }
+const LoadCtx = createContext<LoadState>({ busy: false, label: '', until: 0 })
+// Lire un compte, comprendre ce qu’il fait, trouver ses concurrents : ~40 s en tout (mesuré le 11 décembre 2026).
+const LOAD_ESTIMATE_MS = 40000
+
+/** Les secondes qui restent avant `until`, mises à jour chaque seconde. */
+function useSecondsLeft(until: number, on: boolean) {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!on) return
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [on, until])
+  return Math.ceil((until - now) / 1000)
+}
+
+/** « encore 12 s », puis « presque fini » si l'estimation est dépassée. */
+function LeftText({ until, on }: { until: number; on: boolean }) {
+  const left = useSecondsLeft(until, on)
+  return <span className="tabular-nums">{left > 0 ? `encore ${left} s` : 'presque fini'}</span>
+}
+
 function Shell() {
-  const { user, paid, reset, setHandle } = useEmpire()
+  const { paid, reset, setHandle } = useEmpire()
   const [account, setAccount] = useState<Account | null>(null)
   // Le profil réel du visiteur : lu sur son compte dès qu'il donne son @, gardé sur l'appareil, et servi aux scènes.
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -645,6 +929,67 @@ function Shell() {
     setOffer(until > Date.now() ? { plan: 'growth', firstMonth: WELCOME_FIRST_MONTH, until } : null)
   }
   const see = () => document.getElementById('scene')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // Sans compte (« je n'ai pas encore de compte ») : le scan tourne sur le compte de Kevin, dit tel quel.
+  const [exampleMode, setExampleMode] = useState(false)
+  // Le début du chargement de son compte : sert à dire combien de secondes il reste.
+  const [loadStart, setLoadStart] = useState(0)
+  // Le scan d'ouverture : son compte, sinon l'exemple (aussi quand son compte n'a rien rendu).
+  const failed = !!account && !profileLoading && !profile
+  const scan: Scan | null = profile ? { profile, example: false, failed: false } : (exampleMode || failed) ? { profile: EXAMPLE_PROFILE, example: true, failed } : null
+  // Ses concurrents, trouvés tout seuls à partir de sa niche : lus une fois, servis au scan et aux outils.
+  const [comp, setComp] = useState<CompetitorsState>({ list: [], loading: false, example: false })
+  const compBase = scan?.profile ?? null
+  // Ce qu'il a dit vendre, gardé par compte : sans métier lisible, c'est la seule façon de trouver ses vrais concurrents.
+  const nicheKey = compBase ? `empire_v5_niche_${compBase.handle.toLowerCase()}` : ''
+  const [niche, setNiche] = useState('')
+  useEffect(() => {
+    if (!nicheKey) { setNiche(''); return }
+    try { setNiche(localStorage.getItem(nicheKey) || '') } catch { setNiche('') }
+  }, [nicheKey])
+  const askNiche = (n: string) => {
+    setNiche(n)
+    try { if (nicheKey) localStorage.setItem(nicheKey, n) } catch { /* vaut pour cette visite */ }
+    // Il vient de dire ce qu'il fait : on descend sur les illustrations, qui cherchent ses concurrents.
+    setTimeout(see, 300)
+  }
+  // Ce qu'Empire tire de ses posts (Render) : sa niche, ses recherches de concurrents, son post refait, sa newsletter.
+  // Le post refait est son meilleur, ou celui qu'il touche dans le scan.
+  const [picked, setPicked] = useState<string | undefined>(undefined)
+  const [insight, setInsight] = useState<{ value: Insight | null; loading: boolean; postId?: string }>({ value: null, loading: false })
+  useEffect(() => { setPicked(undefined) }, [profile?.handle])
+  useEffect(() => {
+    if (!profile) { setInsight({ value: null, loading: false }); return }
+    const c = new AbortController()
+    setInsight((x) => ({ value: picked ? x.value : null, loading: true, postId: picked ?? x.postId }))
+    fetchInsight(profile.net, profile.handle, picked, c.signal).then(({ insight: v, postId }) => {
+      if (!c.signal.aborted) setInsight((x) => ({ value: v ?? (picked ? x.value : null), loading: false, postId: postId ?? picked }))
+    })
+    return () => c.abort()
+  }, [profile?.handle, profile?.fetchedAt, picked]) // eslint-disable-line react-hooks/exhaustive-deps
+  const insightValue: InsightState = { ...insight, pick: setPicked }
+  // La niche lue dans ses posts ne change pas d'un post choisi à l'autre : on cherche ses concurrents une fois.
+  const insightQueries = insight.value?.competitorQueries?.join('|') || ''
+  useEffect(() => {
+    if (!compBase) { setComp({ list: [], loading: false, example: false }); return }
+    const ex = !!compBase.example
+    // Empire lit encore ses posts : on attend ses recherches plutôt que de lui poser la question.
+    if (!ex && !niche && !insightQueries && insight.loading) { setComp({ list: [], loading: true, example: ex }); return }
+    // Rien de lisible dans ses posts ni dans son titre : on ne montre pas de médias pris pour des concurrents, on lui demande ce qu'il vend.
+    if (needsNiche(compBase, niche, insight.value)) { setComp({ list: [], loading: false, example: ex, needNiche: true }); return }
+    const c = new AbortController()
+    setComp({ list: [], loading: true, example: ex, niche: niche || insight.value?.niche })
+    findCompetitors(compBase, c.signal, niche, insightQueries ? insightQueries.split('|') : undefined).then((list) => {
+      if (c.signal.aborted) return
+      setComp({ list: list.length ? list : ex ? EXAMPLE_COMPETITORS : [], loading: false, example: ex, niche: niche || insight.value?.niche })
+    }).catch(() => { if (!c.signal.aborted) setComp({ list: ex ? EXAMPLE_COMPETITORS : [], loading: false, example: ex, niche }) })
+    return () => c.abort()
+  }, [compBase?.handle, compBase?.fetchedAt, niche, insightQueries, insight.loading && !insightQueries]) // eslint-disable-line react-hooks/exhaustive-deps
+  const compValue: CompetitorsState = { ...comp, askNiche }
+  /** Amène le scan à l'écran (depuis le bas de page, ou la barre collante). */
+  const bringScan = () => requestAnimationFrame(() => {
+    const el = document.getElementById('scan-anchor')
+    if (el && Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
   // Le compte reste sur cet appareil : en revenant, la personne se retrouve reliée.
   useEffect(() => {
     const a = loadAccount()
@@ -660,30 +1005,61 @@ function Shell() {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const go = (a: Account | null, scroll = true) => {
+    setExampleMode(!a)
     setAccount(a); setHandle(a?.handle || 'toi')
     try { if (a) localStorage.setItem(ACC_KEY, JSON.stringify(a)); else localStorage.removeItem(ACC_KEY) } catch { /* stockage refusé : le compte vaut pour cette visite */ }
     // On va lire son compte. Une réponse d'un @ précédent, arrivée en retard, est ignorée.
     const req = ++profileReq.current
+    // Le même compte, lu il y a moins de 6 h : on le reprend tel quel, sans relancer de recherche.
+    const kept = a ? loadProfile() : null
+    if (a && kept && kept.handle.toLowerCase() === a.handle.toLowerCase() && kept.net === a.net && Date.now() - (kept.fetchedAt || 0) < 6 * 3600 * 1000) {
+      setProfile(kept); setProfileLoading(false); openOffer(a.handle)
+      if (scroll) setTimeout(see, 350)
+      return
+    }
     setProfile(null); saveProfile(null)
     if (a) {
       setProfileLoading(true)
+      setLoadStart(Date.now())
       fetchProfile(a.net, a.handle).then((p) => {
         if (req !== profileReq.current) return
+        // Une chaîne YouTube donnée par son identifiant (UC…) revient avec son vrai @ : on le garde comme compte.
+        if (p && p.handle.toLowerCase() !== a.handle.toLowerCase()) {
+          const real = { ...a, handle: p.handle }
+          setAccount(real); setHandle(p.handle)
+          try { localStorage.setItem(ACC_KEY, JSON.stringify(real)) } catch { /* vaut pour cette visite */ }
+        }
         setProfile(p); saveProfile(p); setProfileLoading(false)
         if (p) openOffer(a.handle)
       })
     } else setProfileLoading(false)
-    if (scroll) see()
+    // On descend tout de suite sur les illustrations : elles disent ce qu'Empire lit, et combien de temps il reste.
+    if (scroll) setTimeout(see, 350)
   }
-  const change = () => { setAccount(null); setProfile(null); setOffer(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
+  const change = () => { setLoadStart(0); setExampleMode(false); setAccount(null); setProfile(null); setOffer(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
   /** Lancer quelque chose : voir était gratuit, obtenir demande un compte, garder demande une formule. Déjà payé : c'est lancé tout de suite. */
   const launch: Launch = (what) => {
     setAsk({ ...what, handle: account?.handle ?? null })
-    setStep(!user ? 'signup' : !paid ? 'pay' : 'launched')
+    // Comme Gump : dès qu'il veut le résultat, on propose l'achat. Le compte Empire se crée après le paiement, pas avant.
+    setStep(paid ? 'launched' : 'pay')
   }
   const more = () => launch({ label: 'tes autres réseaux' })
   const takeOffer = () => { setPlan('growth'); launch({ label: 'Empire Growth' }) }
-  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: takeOffer, onGo: go, onChange: change, onMore: more, onSee: see }
+  const openTool = (id: string) => { toolBeta.current = false; setTool(id) }
+  // Ce qui charge encore, dit dans les illustrations (jamais un écran qui bloque).
+  const loadBusy = !!account && (profileLoading || (!!profile && (insight.loading || comp.loading)))
+  const loadLabel = profileLoading ? 'Empire lit ton compte' : insight.loading ? 'Empire comprend ce que tu fais' : 'Empire trouve tes concurrents'
+  const busySince = useRef(0)
+  if (loadBusy && !busySince.current) busySince.current = loadStart || Date.now()
+  if (!loadBusy) busySince.current = 0
+  const loadValue: LoadState = { busy: loadBusy, label: loadLabel, until: (busySince.current || Date.now()) + LOAD_ESTIMATE_MS }
+  // Un outil en ouvre un autre (« Le copier », « Le cloner » depuis le récap des concurrents).
+  useEffect(() => {
+    const on = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (id) { toolBeta.current = false; setTool(id) } }
+    window.addEventListener(OPEN_TOOL_EVENT, on)
+    return () => window.removeEventListener(OPEN_TOOL_EVENT, on)
+  }, [])
+  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: takeOffer, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') } }
   useEffect(() => { document.body.style.overflow = step || tool ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool])
   const [jump, setJump] = useState<Jump | null>(null)
   const close = () => setStep(null)
@@ -691,23 +1067,27 @@ function Shell() {
   return (
     <main className="min-h-screen bg-[#090909] text-white selection:bg-empire selection:text-black">
       <ProfileProvider profile={profile}>
-      <style dangerouslySetInnerHTML={{ __html: '[data-chrome="header"],[data-chrome="header"] *{display:none!important}' }} />
+      <CompetitorsProvider value={compValue}>
+      <InsightProvider value={insightValue}>
+      <LoadCtx.Provider value={loadValue}>
+      <style dangerouslySetInnerHTML={{ __html: '[data-chrome="header"],[data-chrome="header"] *,[data-chrome="footer"],[data-chrome="footer"] *{display:none!important}' }} />
 
       <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-[#090909]/90 backdrop-blur-md">
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2 md:gap-6">
             <a href="#top" className="text-lg font-bold tracking-tight md:text-xl">Empire</a>
             <FeaturesMenu onPick={(tab, line) => setJump({ tab, line, k: Date.now() })} />
-            <a href="#prix" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-neutral-300 hover:text-white md:block">Tarifs</a>
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
-            <button type="button" onClick={() => { reset(); change(); setStep(null); try { Object.keys(localStorage).filter((k) => k.startsWith('empire_v5_offer_')).forEach((k) => localStorage.removeItem(k)) } catch { /* rien */ } window.scrollTo({ top: 0 }) }} className="hidden text-xs text-neutral-600 hover:text-neutral-400 lg:block">Maquette · recommencer</button>
             {account && (
-              <a href="#top" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-3 text-sm font-medium">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span><span className="h-1.5 w-1.5 rounded-full bg-empire" /></a>
+              <a href="#top" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-3 text-sm font-medium">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span>{profile ? <span className="flex items-center gap-0.5 text-[11px] font-semibold text-empire"><Check className="h-3 w-3" strokeWidth={3} />Connecté</span> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-500" />}</a>
             )}
             {paid
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>
-              : <button type="button" onClick={() => launch({ label: 'Empire' })} className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">S’inscrire</button>}
+              : <>
+                <a href="https://app.empire-internet.com/login" className="text-sm font-medium text-neutral-300 hover:text-white">Se connecter</a>
+                <button type="button" onClick={() => launch({ label: 'Empire' })} className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">S’inscrire</button>
+              </>}
           </div>
         </nav>
       </header>
@@ -715,11 +1095,7 @@ function Shell() {
       <div id="top" />
       <Hero {...acc} />
       <div className="px-4 pb-6 sm:px-6 md:pb-10"><div className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></div></div>
-      <Scene jump={jump} onTry={(id, beta) => { toolBeta.current = beta; setTool(id) }} />
-      <div data-home-section="results"><CaseStudiesSection includeTestimonials /></div>
-      <Prices onPick={(id) => { setPlan(id); launch({ label: `Empire ${PLANS5.find((x) => x.id === id)!.name}` }) }} />
-      <Final {...acc} />
-      <FAQSection variant="home" />
+      <Scene jump={jump} onTry={(id, beta) => { toolBeta.current = beta; if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Empire Top Posts' }) } else if (id === 'mcp' && !beta) launch({ label: 'Empire MCP' }); else setTool(id) }} />
 
       {tool && (
         <ToolSheet
@@ -736,6 +1112,10 @@ function Shell() {
         {step === 'launched' && <LaunchedSheet key="launched" ask={ask} plan={plan} onClose={close} />}
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>
+      {!account && !tool && !step && <StickyAccountBar onGo={(a) => go(a)} />}
+      </LoadCtx.Provider>
+      </InsightProvider>
+      </CompetitorsProvider>
       </ProfileProvider>
     </main>
   )
