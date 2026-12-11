@@ -64,7 +64,6 @@ export function SignupGate({ ask, onClose, onDone }: { ask: Ask | null; onClose:
         <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" placeholder="ton@email.fr" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
         <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110">Créer mon compte <ArrowRight className="h-4 w-4" /></button>
       </form>
-      <p className="mt-3 text-center text-xs text-neutral-500">Maquette : rien n’est créé pour de vrai.</p>
     </Modal>
   )
 }
