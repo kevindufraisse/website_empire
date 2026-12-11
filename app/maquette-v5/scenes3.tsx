@@ -10,7 +10,7 @@ import { Bookmark, Check, ChevronLeft, Clapperboard, Compass, FileText, GalleryH
 import { type Net } from '../maquette-v2/ui'
 import { Aim, AppScreen, Avatar, Bubble, Clip, Count, Cursor, DmHeader, Img, Layer, Notif, Rise, Typed, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
 import { Big, Label, NetDot, Tick } from './scenes2'
-import { realJob, captionedPosts, shortCaption, slugOf, useProfile, type Profile } from './profile'
+import { realJob, captionedPosts, shortCaption, slugOf, useInsight, useProfile, type Profile } from './profile'
 
 const A = '/maquette-v5'
 const ME = `${A}/shoot-studio.jpg`
@@ -37,11 +37,6 @@ function useMe() {
 
 /** Les réseaux où un lien se clique dans le post. */
 const CLICK: Net[] = ['linkedin', 'threads', 'twitter', 'facebook', 'youtube']
-const FUNNEL: { label: string; n: number; w: string; lime?: boolean }[] = [
-  { label: 'Clics sur ton lien', n: 37, w: '100%' },
-  { label: 'Rendez-vous pris', n: 3, w: '34%' },
-  { label: 'Vente', n: 1, w: '16%', lime: true },
-]
 export const D_LINK = [4300, 1500, 1600, 2700, 4800]
 export function LinkScene({ play, onDone }: SceneProps) {
   // L'ancienne étape « le lien part sur chaque réseau » est retirée : après l'activation, on passe au clic (étape 2).
@@ -70,7 +65,8 @@ export function LinkScene({ play, onDone }: SceneProps) {
             {on && <Rise delay={1.2} className="mt-1.5 flex w-fit items-center gap-1.5 rounded-full bg-empire px-2.5 py-1 text-[10.5px] font-semibold"><Link2 size={11} /> Ajouté par Empire, à la fin du post</Rise>}
           </div>
           {on && <Rise delay={1.9} className="mt-3 px-1 text-center text-[11.5px] leading-snug text-neutral-500">Tu l’actives une fois. Chaque post, sur chaque réseau, finit par ton lien.</Rise>}
-          {s === 0 && play && !on && <Aim to="promo-switch" from={[150, 330]} tone="person" label="Toi" side="left" duration={0.9} delay={0.5} />}
+          {/* Sans étiquette : le « Toi » tombait sur « ton lien finit chaque post ». */}
+          {s === 0 && play && !on && <Aim to="promo-switch" from={[150, 330]} tone="person" label="" duration={0.9} delay={0.5} />}
           {s === 2 && <Aim to="post-link" from={[230, 470]} tone="person" label="Marie" dx={-20} duration={1} delay={0.1} />}
         </Layer>
       ) : s === 3 ? (
@@ -101,29 +97,45 @@ export function LinkScene({ play, onDone }: SceneProps) {
         </Layer>
       ) : (
         <Layer id="track">
-          <AppScreen title="Suivi de ton lien">
-            <Rise className={`${card} flex items-center gap-2.5 p-3`}>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#111] text-empire"><Link2 size={15} /></span>
-              <div className="min-w-0"><p className="truncate text-[13px] font-semibold leading-tight">{link}</p><p className="text-[10.5px] text-neutral-500">Suivi sur tes 7 réseaux, ce mois-ci</p></div>
+          <AppScreen title="Ce que ton lien rapporte">
+            {/* Les clics de la semaine, jour par jour, qui montent. */}
+            <Rise className="rounded-2xl bg-[#111] p-3.5 text-white">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-empire text-black"><Link2 size={13} /></span>
+                <p className="min-w-0 truncate text-[11.5px] font-semibold">{link}</p>
+              </div>
+              <p className="mt-2.5 text-[34px] font-semibold leading-none tracking-tight"><Count to={37} ms={900} delay={300} /> <span className="text-[13px] font-medium text-neutral-400">clics cette semaine</span></p>
+              <div className="mt-3 flex h-14 items-end gap-1.5">
+                {[4, 7, 3, 9, 5, 6, 3].map((v, i) => (
+                  <div key={i} className="flex h-full flex-1 flex-col items-center justify-end">
+                    <motion.span initial={{ height: 0 }} animate={{ height: `${v * 10}%` }} transition={{ duration: 0.6, ease, delay: 0.4 + i * 0.08 }} className={`w-full rounded-[4px] ${i === 3 ? 'bg-empire' : 'bg-white/25'}`} />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-1 flex gap-1.5 text-center text-[9px] text-neutral-500">{['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="flex-1">{d}</span>)}</div>
             </Rise>
-            <Rise delay={0.2} className={`${card} space-y-2.5 p-3`}>
-              {FUNNEL.map((f, i) => (
-                <div key={f.label}>
-                  <p className="flex items-baseline justify-between text-[11.5px] font-medium text-neutral-600">{f.label}<b className="text-[15px] font-semibold tabular-nums text-black"><Count to={f.n} ms={800} delay={500 + i * 550} /></b></p>
-                  <div className="mt-1 h-2 rounded-full bg-[#f1f1ec]"><motion.div initial={{ width: 0 }} animate={{ width: f.w }} transition={{ duration: 0.8, ease, delay: 0.5 + i * 0.55 }} className={`h-full rounded-full ${f.lime ? 'bg-empire ring-1 ring-black/10' : 'bg-[#111]'}`} /></div>
+            {/* Du clic à la vente : chaque marche s'allume. */}
+            <Rise delay={1.1} className={`${card} flex items-center justify-between gap-1 p-3`}>
+              {[{ n: 37, l: 'clics' }, { n: 3, l: 'rendez-vous' }, { n: 1, l: 'vente', lime: true }].map((x, i) => (
+                <div key={x.l} className="flex flex-1 items-center gap-1">
+                  <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.45, delay: 1.2 + i * 0.35 }} className="flex-1 text-center">
+                    <p className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full text-[16px] font-semibold tabular-nums ${x.lime ? 'bg-empire text-black' : 'bg-[#f1f1ec] text-black'}`}>{x.n}</p>
+                    <p className="mt-1 text-[10px] font-medium text-neutral-500">{x.l}</p>
+                  </motion.div>
+                  {i < 2 && <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.3, delay: 1.35 + i * 0.35 }} className="mb-4 h-[2px] w-4 origin-left bg-neutral-300" />}
                 </div>
               ))}
             </Rise>
-            <Rise delay={2.1} className={`${card} flex items-center gap-2 px-3 py-2 text-[11.5px] font-semibold`}>
-              <span className="text-neutral-500">D’où ils viennent</span>
-              <span className="ml-auto flex items-center gap-1"><NetDot n="linkedin" size={18} /> 21</span>
-              <span className="flex items-center gap-1"><NetDot n="instagram" size={18} /> 9</span>
-              <span className="flex items-center gap-1"><NetDot n="threads" size={18} /> 7</span>
-            </Rise>
-            <Rise delay={2.6} className="rounded-2xl bg-[#111] p-3.5 text-white">
-              <p className="text-[11.5px] font-medium text-neutral-300">Vente rattachée à ton post LinkedIn</p>
-              <p className="mt-1 text-[30px] font-semibold leading-none tracking-tight text-empire"><Count to={800} ms={900} delay={2700} /> €</p>
-              <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[11px] text-neutral-300"><Avatar name="marie" size={16} /> <span className="truncate">Marie Guibaud · « {me.caption(28) || '99 % de mes nouveaux abonnés…'} »</span></p>
+            {/* Le post qui a amené la vente, et les réseaux d'où viennent les clics. */}
+            <Rise delay={2.3} className={`${card} flex items-center gap-2.5 p-2.5`}>
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#f1f1ec]">
+                {me.top?.thumb ? <Img src={me.top.thumb} fallback={ME} className="h-full w-full object-cover" /> : <Img src={ME} fallback={ME} className="h-full w-full object-cover" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[11.5px] font-semibold">« {me.caption(34) || '99 % de mes nouveaux abonnés…'} »</p>
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] text-neutral-500"><NetDot n="linkedin" size={14} /> 21 <NetDot n="instagram" size={14} /> 9 <NetDot n="threads" size={14} /> 7</p>
+              </div>
+              <p className="shrink-0 rounded-full bg-empire px-2 py-1 text-[12px] font-semibold"><Count to={800} ms={800} delay={2500} /> €</p>
             </Rise>
           </AppScreen>
         </Layer>
@@ -152,13 +164,13 @@ export function KeywordScene({ play, onDone }: SceneProps) {
   // Avec son compte : le mot est commenté sous son post le plus vu, et la conversation part de son @.
   const me = useMe()
   const profile = me.profile
-  const reelImg = profile?.posts[0]?.thumb ?? null
   return (
     <>
       <AnimatePresence initial={false}>
         {s < 2 ? (
           <Layer id="reel" className="bg-black">
-            {reelImg ? <Img src={reelImg} fallback={`${A}/efface.jpg`} className="absolute inset-0 h-full w-full object-cover" /> : <Clip src={`${A}/efface.mp4`} poster={`${A}/efface.jpg`} />}
+            {/* Une vraie vidéo verticale, jamais sa vignette de post (son texte incrusté passait sous la légende). Le poster évite l'écran noir au chargement. */}
+            <Clip src={`${A}/efface.mp4`} poster={`${A}/efface.jpg`} />
             <div className="absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-black/80 to-transparent" />
             <div className="absolute bottom-[104px] right-2.5 flex flex-col items-center gap-3.5 text-white">
               <span className="flex flex-col items-center text-[9.5px] font-semibold"><Heart size={22} />{profile ? '' : '1 204'}</span>
@@ -166,7 +178,7 @@ export function KeywordScene({ play, onDone }: SceneProps) {
               <Send size={21} /><Bookmark size={21} />
             </div>
             <div className="absolute inset-x-3 bottom-4 text-white">
-              <div className="flex min-w-0 items-center gap-2"><Avatar name="toi" src={me.photo} fallback={ME} size={26} /><p className="truncate text-[12px] font-semibold">{me.handle}</p></div>
+              <div className="flex min-w-0 items-center gap-2"><Avatar name="toi" src={me.photo} fallback={ME} size={26} /><p className="truncate text-[12px] font-semibold">{me.profile ? me.name : me.handle}</p></div>
               <p className="mt-1.5 text-[12.5px] leading-snug">Commente <b className="rounded bg-empire px-1 text-black">PROMPT</b> et je t’envoie la méthode.</p>
             </div>
             {s === 0 && <Aim to="reel-comment" from={[80, 300]} tone="person" label="Marie" side="left" dy={-8} duration={1.1} delay={0.7} />}
@@ -187,7 +199,7 @@ export function KeywordScene({ play, onDone }: SceneProps) {
                         {shown > i && (
                           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} transition={{ duration: 0.35, ease }} className="ml-[38px] mt-2 flex items-start gap-2 overflow-hidden">
                             <Avatar name="toi" src={me.photo} fallback={ME} size={22} />
-                            <div className="min-w-0 flex-1"><p className="flex items-center gap-1.5 text-[11px] font-semibold"><span className="truncate">{me.handle}</span> <span className="rounded bg-neutral-100 px-1 text-[9px] font-medium text-neutral-500">Auteur</span></p><p className="text-[12.5px]"><Typed text={c.reply} speed={i === 0 ? 30 : 16} /></p></div>
+                            <div className="min-w-0 flex-1"><p className="flex items-center gap-1.5 text-[11px] font-semibold"><span className="truncate">{me.profile ? me.name : me.handle}</span> <span className="rounded bg-neutral-100 px-1 text-[9px] font-medium text-neutral-500">Auteur</span></p><p className="text-[12.5px]"><Typed text={c.reply} speed={i === 0 ? 30 : 16} /></p></div>
                           </motion.div>
                         )}
                       </Rise>
@@ -257,7 +269,9 @@ export function MailScene({ play, onDone }: SceneProps) {
   const week = me.top
     ? WEEK.map((w, i) => (i === 0 ? { ...w, title: me.caption(60), img: me.top!.thumb } : i === 1 ? { ...w, title: mineTitle } : w))
     : WEEK
-  const nlTitle = mineTitle || 'LEGO ne vend pas des briques'
+  // L'objet écrit par Empire pour son post, quand il est là ; sinon le début de son post.
+  const ins = useInsight()
+  const nlTitle = (me.profile && ins.value?.newsletter?.subject) || mineTitle || 'LEGO ne vend pas des briques'
   return (
     <AnimatePresence initial={false}>
       {s === 0 ? (
@@ -387,11 +401,12 @@ function SaleMonth() {
 }
 /** Le curseur de la personne coche les quatre contenus l'un après l'autre, puis passe la story à 2 par semaine. */
 function SaleCursor({ n, on }: { n: number; on: boolean }) {
-  if (!on) return <Aim key="sw" to="sale-switch" from={[236, 520]} tone="person" label="Toi" side="left" duration={0.9} delay={0.4} />
+  // Sans étiquette : le « Toi » se posait sur le texte de l'interrupteur et des cartes.
+  if (!on) return <Aim key="sw" to="sale-switch" from={[236, 520]} tone="person" label="" duration={0.9} delay={0.4} />
   if (n >= 5) return null
   const to = n < 4 ? `sale-${n}` : 'sale-plus'
   const from: string | [number, number] = n === 0 ? 'sale-switch' : `sale-${n - 1}`
-  return <Aim key={n} to={to} from={from} tone="person" label="Toi" dy={n < 4 ? -24 : 0} duration={n === 0 ? 0.65 : 0.5} delay={n === 0 ? 0.3 : 0.22} />
+  return <Aim key={n} to={to} from={from} tone="person" label="" dy={n < 4 ? -24 : 0} duration={n === 0 ? 0.65 : 0.5} delay={n === 0 ? 0.3 : 0.22} />
 }
 export const D_SALES = [6600, 4800, 3800, 3800, 4400]
 export function SalesScene({ play, onDone }: SceneProps) {
@@ -401,8 +416,10 @@ export function SalesScene({ play, onDone }: SceneProps) {
   // Avec son compte : le carrousel et la story de vente reprennent ses posts les plus vus, sous son @ et avec sa photo.
   const me = useMe()
   const posts = me.profile?.posts ?? []
-  const carouselImg = posts[0]?.thumb ?? null
-  const storyImg = posts[1]?.thumb ?? posts[0]?.thumb ?? null
+  // Sa photo de profil plutôt qu'un de ses posts (un post peut montrer d'autres gens, ou un écran) : c'est lui qui vend.
+  const carouselImg = me.photo ?? posts[0]?.thumb ?? `${A}/ig/ig-hero.jpg`
+  const storyImg = me.photo ?? posts[1]?.thumb ?? posts[0]?.thumb ?? `${A}/ig/ig2.jpg`
+  const saleLink = me.profile ? `graab.me/${slugOf(me.profile.handle)}` : 'graab.me/demo'
   return (
     <AnimatePresence initial={false}>
       {s === 0 ? (
@@ -415,7 +432,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
             </div>
             <div className={`${card} flex items-center gap-2.5 p-2.5`}>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#111] text-empire"><Link2 size={16} /></span>
-              <div className="min-w-0"><p className="text-[10.5px] text-neutral-500">Tu vends ta démo</p><p className="truncate text-[12.5px] font-semibold leading-tight">graab.me/demo</p></div>
+              <div className="min-w-0"><p className="text-[10.5px] text-neutral-500">Tu vends ta démo</p><p className="truncate text-[12.5px] font-semibold leading-tight">{saleLink}</p></div>
               <span className="ml-auto shrink-0 rounded-full bg-empire px-2 py-1 text-[10px] font-semibold">Mot : DEMO</span>
             </div>
             <Label>Tu choisis ce qu’Empire publie pour vendre</Label>
@@ -456,7 +473,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
       ) : s === 2 ? (
         /* Exemple 1 : le carrousel de vente du mardi, dans le fil Instagram. */
         <Layer id="feed" className="bg-white">
-          <div className="flex items-center gap-2 px-3 pb-2 pt-11"><Avatar name="toi" src={me.photo} fallback={ME} size={28} /><p className="truncate text-[12.5px] font-semibold">{me.handle}</p><MoreHorizontal size={16} className="ml-auto shrink-0" /></div>
+          <div className="flex items-center gap-2 px-3 pb-2 pt-11"><Avatar name="toi" src={me.photo} fallback={ME} size={28} /><p className="truncate text-[12.5px] font-semibold">{me.profile ? me.name : me.handle}</p><MoreHorizontal size={16} className="ml-auto shrink-0" /></div>
           <div className="relative h-[330px] w-full overflow-hidden bg-black">
             <Img src={carouselImg} fallback={`${A}/shoot-veste.jpg`} className="h-full w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-14"><p className="text-[21px] font-black leading-[1.05] tracking-tight text-white">Je prends 2 nouveaux clients ce mois-ci.</p></div>
@@ -464,7 +481,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
             <Rise delay={0.5} className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-1 text-[10.5px] font-semibold text-black"><RotateCw size={11} /> Carrousel de vente · mardi</Rise>
           </div>
           <div className="relative flex items-center gap-3.5 px-3 pt-2.5"><Heart size={21} /><MessageCircle size={21} /><Send size={20} /><span className="absolute inset-x-0 top-[18px] flex justify-center gap-1">{[0, 1, 2, 3, 4].map((d) => <i key={d} className={`block h-[5px] w-[5px] rounded-full ${d === 0 ? 'bg-[#3797f0]' : 'bg-neutral-300'}`} />)}</span><Bookmark size={20} className="ml-auto" /></div>
-          <p className="px-3 pt-2 text-[12.5px] leading-snug"><b>{me.handle}</b> Si tu veux qu’on regarde ton compte ensemble, commente <b className="rounded bg-empire px-1">DEMO</b> et je t’envoie le lien.</p>
+          <p className="px-3 pt-2 text-[12.5px] leading-snug"><b>{me.profile ? me.name : me.handle}</b> Si tu veux qu’on regarde ton compte ensemble, commente <b className="rounded bg-empire px-1">DEMO</b> et je t’envoie le lien.</p>
           <Rise delay={1.6} className="mx-3 mt-2.5 flex items-center gap-2 rounded-xl bg-[#f4f4f0] px-3 py-2 text-[11.5px] font-semibold"><Tick delay={1.7} /> Publié tout seul, avec ton mot à commenter</Rise>
         </Layer>
       ) : s === 3 ? (
@@ -478,7 +495,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
             <span className="h-[2px] flex-1 rounded-full bg-white/40" />
           </div>
           <div className="absolute inset-x-3 top-[46px] flex items-center gap-2">
-            <Avatar name="toi" src={me.photo} fallback={ME} size={28} /><p className="min-w-0 truncate text-[12px] font-semibold">{me.handle} <span className="font-normal text-white/70">à l’instant</span></p>
+            <Avatar name="toi" src={me.photo} fallback={ME} size={28} /><p className="min-w-0 truncate text-[12px] font-semibold">{me.profile ? me.name : me.handle} <span className="font-normal text-white/70">à l’instant</span></p>
             <MoreHorizontal size={16} className="ml-auto" /><X size={18} />
           </div>
           <Rise delay={0.5} className="absolute left-3 top-[86px] flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-1 text-[10.5px] font-semibold text-black"><RotateCw size={11} /> Story de vente · mercredi et samedi</Rise>

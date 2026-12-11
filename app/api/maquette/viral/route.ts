@@ -27,27 +27,42 @@ function tooMany(ip: string) {
   return list.length > 20
 }
 
-export async function GET(req: NextRequest) {
-  const q = (req.nextUrl.searchParams.get('q') || '').replace(/\s+/g, ' ').trim()
-  const net = req.nextUrl.searchParams.get('net')
-  if (q.length < 2 || q.length > 60) return NextResponse.json({ reels: [], reason: 'bad_query' }, { status: 400 })
+type One = { reels: unknown[]; reason?: string; cached?: boolean; status?: number }
+
+async function one(q: string, net: string | null, ip: string): Promise<One> {
+  if (q.length < 2 || q.length > 60) return { reels: [], reason: 'bad_query', status: 400 }
   const netQ = net === 'instagram' || net === 'tiktok' ? `&net=${net}` : ''
-  const ip = ipOf(req)
-  if (tooMany(ip)) return NextResponse.json({ reels: [], reason: 'rate_limited' }, { status: 429 })
   const key = `${q.toLowerCase()}|${net || ''}`
   const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < 12 * 3600 * 1000) return NextResponse.json({ reels: hit.value, cached: true })
+  if (hit && Date.now() - hit.at < 12 * 3600 * 1000) return { reels: hit.value, cached: true }
+  if (tooMany(ip)) return { reels: [], reason: 'rate_limited', status: 429 }
   try {
     const r = await fetch(`${EMPIRE_API}/api/public/viral-search?q=${enc(q)}${netQ}`, { headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(25_000), cache: 'no-store' })
-    if (r.status === 429) return NextResponse.json({ reels: [], reason: 'rate_limited' }, { status: 429 })
+    if (r.status === 429) return { reels: [], reason: 'rate_limited', status: 429 }
     const j = (await r.json().catch(() => ({}))) as { reels?: Record<string, unknown>[]; reason?: string }
     const reels = (j.reels || [])
       .map((x) => ({ ...x, thumb: proxied(x.thumb) || '', authorPhoto: proxied(x.authorPhoto) }))
       .filter((x) => x.thumb)
       .slice(0, 12)
     if (reels.length) cache.set(key, { at: Date.now(), value: reels })
-    return NextResponse.json({ reels, reason: reels.length ? undefined : j.reason || 'not_found' })
+    return { reels, reason: reels.length ? undefined : j.reason || 'not_found' }
   } catch {
-    return NextResponse.json({ reels: [], reason: 'unavailable' })
+    return { reels: [], reason: 'unavailable' }
   }
+}
+
+/**
+ * `?q=…` : une recherche. `?q=a&q=b&q=c` (3 au plus) : plusieurs recherches en une seule requête, rendues dans `lists`.
+ * Le navigateur n'ouvre que 6 connexions par site en HTTP/1.1 : trois recherches longues en parallèle bloquaient les images.
+ */
+export async function GET(req: NextRequest) {
+  const qs = req.nextUrl.searchParams.getAll('q').map((q) => q.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  const net = req.nextUrl.searchParams.get('net')
+  const ip = ipOf(req)
+  if (qs.length > 1) {
+    const lists = await Promise.all(qs.slice(0, 3).map((q) => one(q, net, ip)))
+    return NextResponse.json({ lists: lists.map((x) => x.reels) })
+  }
+  const r = await one(qs[0] || '', net, ip)
+  return NextResponse.json({ reels: r.reels, reason: r.reason, cached: r.cached }, { status: r.status || 200 })
 }

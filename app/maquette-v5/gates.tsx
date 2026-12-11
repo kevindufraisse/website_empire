@@ -14,12 +14,19 @@ import { useEmpire } from '../maquette-v2/state'
 const ease = [0.22, 1, 0.36, 1] as const
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
 
-/** La grille demandée par Kevin le 9 décembre : 49 / 199 / 599. Le contenu du 49 € est une proposition à valider, il n'existe pas encore dans Empire. */
+/**
+ * Les formules d'Empire telles qu'elles sont vendues aujourd'hui (/join/empire), outils seuls, sans engagement.
+ * Kevin, 11 décembre 2026 : « on garde le pricing actuel », et dès qu'on clique, on arrive sur le paiement direct.
+ * Volumes : les crédits du mois divisés par le coût d'un post (85), jamais additionnés entre formats.
+ */
 export const PLANS5 = [
-  { id: 'starter', name: 'Starter', price: 49, tag: 'Pour commencer', rhythm: 'Un contenu par semaine', volume: 6, items: ['1 réseau connecté', 'Les formats et le montage', 'Les textes : LinkedIn, Threads, X', 'La republication de tes meilleurs posts'] },
-  { id: 'growth', name: 'Growth', price: 199, tag: 'Le plus choisi', rhythm: 'Un jour sur deux', volume: 25, featured: true, items: ['7 réseaux connectés', 'Tout Starter, sans limite de formats', 'La newsletter et les reels d’essai', 'Le mot commenté, le bonjour, les leads', 'Le live du lundi'] },
-  { id: 'scale', name: 'Scale', price: 599, tag: 'Pour vendre chaque jour', rhythm: 'Tous les jours', volume: 100, items: ['Tout Growth', 'Une monteuse et un rédacteur humains', 'Les posts de vente republiés chaque semaine', 'Le repartage par ton équipe', 'Onboarding 1-1 avec Kevin'] },
+  { id: 'starter', name: 'Starter', price: 199, tag: 'Pour commencer', rhythm: 'Tous les 2 jours', volume: 25, items: ['2 200 crédits par mois', 'Jusqu’à 25 posts ou 11 reels', 'Tous les outils d’Empire', 'Tes 7 réseaux connectés'] },
+  { id: 'growth', name: 'Growth', price: 499, tag: 'Le plus choisi', rhythm: 'Tous les jours', volume: 77, featured: true, items: ['6 600 crédits par mois', 'Jusqu’à 77 posts ou 33 reels', 'Tous les outils d’Empire', 'Le live du lundi et la communauté'] },
+  { id: 'scale', name: 'Scale', price: 799, tag: 'Pour vendre chaque jour', rhythm: '2 fois par jour', volume: 141, items: ['12 000 crédits par mois', 'Jusqu’à 141 posts ou 61 reels', 'Tous les outils d’Empire', 'Onboarding 1-1 offert'] },
 ] as const
+/** Le paiement direct de l'app : la formule choisie, prélevée tout de suite, le compte se crée après. */
+export const payUrl = (id: string) => `https://app.empire-internet.com/join/empire?plan=${id}&period=monthly`
+export const PAYG_URL = 'https://app.empire-internet.com/join/empire?plan=payg'
 export type Plan5Id = typeof PLANS5[number]['id']
 export const euro = (n: number) => `${n.toLocaleString('fr-FR').replace(/ /g, ' ')} €`
 
@@ -68,35 +75,62 @@ export type WelcomeOffer = { plan: Plan5Id; firstMonth: number; until: number }
 export const WELCOME_OFFER_MS = 15 * 60 * 1000
 export const WELCOME_FIRST_MONTH = 99
 
-export function PayGate({ ask, initial = 'growth', offer = null, onClose, onPaid }: { ask: Ask | null; initial?: Plan5Id; offer?: WelcomeOffer | null; onClose: () => void; onPaid: (plan: Plan5Id) => void }) {
-  const { pay } = useEmpire()
+export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { ask: Ask | null; initial?: Plan5Id; offer?: WelcomeOffer | null; onClose: () => void; onPaid: (plan: Plan5Id) => void }) {
   const [id, setId] = useState<Plan5Id>(initial)
+  // Plus d'offre de bienvenue simulée : le prix affiché est celui de la page de paiement.
+  void offer
+  const live = null as WelcomeOffer | null
   const p = PLANS5.find((x) => x.id === id)!
-  const live = offer && offer.until > Date.now() ? offer : null
   const today = live && live.plan === id ? live.firstMonth : p.price
   return (
     <Modal onClose={onClose} wide>
-      <Eyebrow>Ta formule</Eyebrow>
-      <h2 className={`${display} mt-2 text-2xl sm:text-3xl`}>{ask ? <><span className="text-empire">{ask.label}</span> est prêt. Choisis ton rythme.</> : 'Choisis ton rythme.'}</h2>
-      <div className="mt-6 grid gap-2 sm:grid-cols-3">
-        {PLANS5.map((x) => {
-          const on = x.id === id
-          return (
-            <button key={x.id} type="button" onClick={() => setId(x.id)} aria-pressed={on} className={`rounded-2xl border p-4 text-left transition ${on ? 'border-empire bg-empire/10' : 'border-white/10 hover:border-white/25'}`}>
-              <p className="flex items-center justify-between text-sm font-semibold">{x.name}{on && <Check className="h-4 w-4 text-empire" />}</p>
-              {live && live.plan === x.id
-                ? <p className={`${display} mt-1 text-3xl tabular-nums`}>{live.firstMonth} €<span className="ml-1.5 text-base font-normal text-neutral-500 line-through">{x.price} €</span><span className="block text-xs font-normal tracking-normal text-neutral-400">le 1er mois, puis {x.price} €/mois</span></p>
-                : <p className={`${display} mt-1 text-3xl tabular-nums`}>{x.price} €<span className="text-sm font-normal text-neutral-500"> /mois</span></p>}
-              <p className="mt-1 text-xs text-neutral-400">{x.rhythm} · ~{x.volume} contenus</p>
-            </button>
-          )
-        })}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.16),transparent_70%)]" />
+      <div className="relative">
+        <Eyebrow>Ta formule</Eyebrow>
+        <h2 className={`${display} mt-2 text-2xl sm:text-[2rem]`}>{ask ? <><span className="text-empire">{ask.label}</span> est prêt.<br className="hidden sm:block" /> Choisis ton rythme.</> : 'Choisis ton rythme.'}</h2>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {PLANS5.map((x, i) => {
+            const on = x.id === id
+            const promo = live && live.plan === x.id
+            return (
+              <motion.button key={x.id} type="button" onClick={() => setId(x.id)} aria-pressed={on}
+                initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.07, duration: 0.4, ease }} whileHover={{ y: -3 }}
+                className={`relative flex flex-col overflow-hidden rounded-2xl border p-4 text-left transition ${on ? 'border-empire/80 bg-[#151612]' : 'border-white/10 bg-white/[0.02] hover:border-white/25'}`}>
+                {on && <motion.span layoutId="plan-glow" className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,rgba(218,252,104,0.14),transparent_70%)]" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} />}
+                <span className="relative flex items-center justify-between">
+                  <span className="text-sm font-semibold">{x.name}</span>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition ${on ? 'border-empire bg-empire' : 'border-white/20'}`}>{on && <Check className="h-3 w-3 text-black" strokeWidth={3.5} />}</span>
+                </span>
+                <span className={`relative mt-1 w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${'featured' in x && x.featured ? 'bg-empire text-black' : 'bg-white/[0.06] text-neutral-400'}`}>{x.tag}</span>
+                <span className={`relative mt-3 block ${display} text-[2rem] tabular-nums`}>
+                  {promo ? live!.firstMonth : x.price} €
+                  {promo ? <span className="ml-1.5 text-base font-normal text-neutral-500 line-through">{x.price} €</span> : <span className="text-sm font-normal text-neutral-500"> /mois</span>}
+                </span>
+                <span className="relative text-xs text-neutral-400">{promo ? `le 1er mois, puis ${x.price} €/mois` : `${x.rhythm} · jusqu’à ${x.volume} posts`}</span>
+              </motion.button>
+            )
+          })}
+        </div>
+        <AnimatePresence mode="wait">
+          <motion.ul key={id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="mt-5 grid gap-x-6 gap-y-2.5 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 text-sm text-neutral-200 sm:grid-cols-2">
+            {p.items.map((x, k) => (
+              <motion.li key={x} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 + k * 0.05 }} className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-empire/15"><Check className="h-2.5 w-2.5 text-empire" strokeWidth={3.5} /></span>{x}
+              </motion.li>
+            ))}
+          </motion.ul>
+        </AnimatePresence>
+        <motion.a href={payUrl(id)} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-empire px-4 py-4 text-base font-semibold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)] hover:brightness-110">
+          Payer {euro(today)} et lancer <ArrowRight className="h-4 w-4" />
+        </motion.a>
+        <p className="mt-3 text-center text-sm text-neutral-400">Pas prêt pour un abonnement ? <a href={PAYG_URL} className="font-semibold text-white underline-offset-4 hover:underline">À la consommation, dès 25 €</a></p>
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-neutral-500">
+          <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Sans engagement</span>
+          <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Satisfait ou remboursé</span>
+          <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Paiement sécurisé par Stripe</span>
+        </p>
       </div>
-      <ul className="mt-5 grid gap-2 text-sm text-neutral-300 sm:grid-cols-2">
-        {p.items.map((x) => <li key={x} className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-empire" /> {x}</li>)}
-      </ul>
-      <button type="button" onClick={() => { pay(id); onPaid(id) }} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3.5 font-semibold text-black hover:brightness-110">Payer {euro(today)} et lancer <ArrowRight className="h-4 w-4" /></button>
-      <p className="mt-3 text-center text-xs text-neutral-500">Sans engagement, satisfait ou remboursé. Maquette : aucun paiement n’est pris.</p>
     </Modal>
   )
 }

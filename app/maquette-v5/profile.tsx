@@ -6,7 +6,7 @@
  * Toutes les images passent par /api/maquette/img : les CDN d'Instagram et LinkedIn refusent le hotlink.
  */
 
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
 export type ProfileNet = 'instagram' | 'linkedin' | 'tiktok' | 'youtube'
 
@@ -17,6 +17,11 @@ export type ProfilePost = {
   views: number
   url?: string
   caption?: string
+  /** LinkedIn : réactions réelles (les vues d'un profil perso sont estimées depuis elles). */
+  likes?: number
+  comments?: number
+  /** Un post texte sans image : sa vignette est une carte de texte. */
+  textOnly?: boolean
 }
 
 export type Profile = {
@@ -33,6 +38,8 @@ export type Profile = {
   /** Les derniers posts, les plus vus d'abord. */
   posts: ProfilePost[]
   fetchedAt: number
+  /** Le compte d'exemple (Kevin), montré quand le visiteur n'a rien donné ou que son compte n'a rien rendu. */
+  example?: boolean
 }
 
 const Ctx = createContext<Profile | null>(null)
@@ -51,6 +58,32 @@ export function useProfile() {
 /* ------------------------------------------------------------------ */
 
 export const PROFILE_KEY = 'empire_v5_profile'
+
+/**
+ * Ce qui coûte une recherche (analyse Gemini, reels ScrapeCreators, concurrents) est gardé sur l'appareil :
+ * recharger la page ou revenir ne relance rien. Une valeur vide n'est jamais gardée.
+ */
+const STORE_PREFIX = 'empire_v5_cache:'
+export function cacheGet<T>(key: string, maxAgeMs: number): T | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_PREFIX + key) || 'null') as { at: number; v: T } | null
+    return raw && Date.now() - raw.at < maxAgeMs ? raw.v : null
+  } catch {
+    return null
+  }
+}
+export function cacheSet<T>(key: string, v: T) {
+  try {
+    localStorage.setItem(STORE_PREFIX + key, JSON.stringify({ at: Date.now(), v }))
+  } catch {
+    // Stockage plein : on retire les plus vieux et on réessaie une fois.
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith(STORE_PREFIX)).slice(0, 20).forEach((k) => localStorage.removeItem(k))
+      localStorage.setItem(STORE_PREFIX + key, JSON.stringify({ at: Date.now(), v }))
+    } catch { /* tant pis : la valeur vaut pour cette visite */ }
+  }
+}
+const DAY = 24 * 3600 * 1000
 
 export function loadProfile(): Profile | null {
   try {
@@ -103,6 +136,8 @@ export type Reel = {
   author?: string
   authorPhoto?: string | null
   durationS?: number
+  /** La vidéo (lien signé qui expire en quelques heures) : jouée dans la maquette, sinon on garde la vignette. */
+  video?: string | null
 }
 
 /** Lit un reel à partir de son lien (Instagram, TikTok, YouTube). Null si illisible : l'outil le dit, jamais d'erreur. */
@@ -119,14 +154,104 @@ export async function fetchReel(url: string, signal?: AbortSignal): Promise<Reel
 
 /** Les reels du mois qui percent sur un sujet, les plus vus d'abord (12 au plus). Vide si rien. */
 export async function fetchViral(q: string, signal?: AbortSignal): Promise<Reel[]> {
+  const key = `viral:${q.trim().toLowerCase()}`
+  const kept = cacheGet<Reel[]>(key, DAY / 2)
+  if (kept?.length) return kept
   try {
     const r = await fetch(`/api/maquette/viral?q=${encodeURIComponent(q.trim())}`, { signal })
     if (!r.ok) return []
     const j = (await r.json()) as { reels?: Reel[] }
-    return Array.isArray(j?.reels) ? j.reels : []
+    const list = Array.isArray(j?.reels) ? j.reels : []
+    if (list.length) cacheSet(key, list)
+    return list
   } catch {
     return []
   }
+}
+
+/** Plusieurs sujets en une seule requête (le navigateur garde ses connexions pour les images). */
+export async function fetchViralMany(qs: string[], signal?: AbortSignal): Promise<Reel[][]> {
+  if (qs.length < 2) return Promise.all(qs.map((q) => fetchViral(q, signal)))
+  const kept = qs.map((q) => cacheGet<Reel[]>(`viral:${q.trim().toLowerCase()}`, DAY / 2))
+  if (kept.every((x) => x?.length)) return kept as Reel[][]
+  try {
+    const r = await fetch(`/api/maquette/viral?${qs.map((q) => `q=${encodeURIComponent(q.trim())}`).join('&')}`, { signal })
+    if (!r.ok) return qs.map(() => [])
+    const j = (await r.json()) as { lists?: Reel[][] }
+    const lists = qs.map((_, i) => (Array.isArray(j?.lists?.[i]) ? j.lists![i] : []))
+    lists.forEach((l, i) => { if (l.length) cacheSet(`viral:${qs[i].trim().toLowerCase()}`, l) })
+    return lists
+  } catch {
+    return qs.map(() => [])
+  }
+}
+
+/** Les reels qui percent sur un sujet, lus une fois par page et par sujet (les scènes rejouent en boucle). */
+const viralCache = new Map<string, Promise<Reel[]>>()
+export function useViral(q: string | null | undefined): Reel[] | null {
+  const key = (q || '').trim().toLowerCase()
+  const [list, setList] = useState<Reel[] | null>(null)
+  useEffect(() => {
+    if (!key) { setList(null); return }
+    let alive = true
+    let pr = viralCache.get(key)
+    if (!pr) { pr = fetchViral(key); viralCache.set(key, pr) }
+    pr.then((r) => { if (alive) setList(r.filter((x) => x.thumb)) })
+    return () => { alive = false }
+  }, [key])
+  return key ? list : null
+}
+
+/* ------------------------------------------------------------------ */
+/* Ce qu'Empire tire de son compte (Render, /api/public/profile-insight) */
+/* ------------------------------------------------------------------ */
+
+export type RemakeFormat = 'classement' | 'devine' | 'pourcontre' | 'questions'
+export type Remake = { format: RemakeFormat; title: string; items: string[]; hook: string }
+export type Insight = {
+  /** Ce qu'il vend et à qui, lu dans sa bio et ses posts. */
+  niche: string
+  /** Ce qu'il fait, en 2 à 4 mots comme sous un nom de profil : « Créateur de contenu · business ». */
+  tagline?: string
+  /** La personne, la marque ou l'œuvre dont parle son post refait (« Squeezie ») : de quoi trouver les reels qui l'illustrent. */
+  subject?: string
+  audience: string
+  /** De quoi trouver ses vrais concurrents : des sujets, jamais un média. */
+  competitorQueries: string[]
+  /** Son post refait dans les formats d'Empire, avec les règles de titre de l'app. */
+  remakes: Remake[]
+  newsletter: { subject: string; body: string } | null
+}
+export type InsightState = {
+  value: Insight | null
+  loading: boolean
+  /** Le post refait (son meilleur, ou celui qu'il a touché dans le scan). */
+  postId?: string
+  /** Choisir un autre post : les formats et la newsletter sont refaits pour lui. */
+  pick?: (postId: string) => void
+}
+
+export async function fetchInsight(net: ProfileNet, handle: string, postId: string | undefined, signal?: AbortSignal): Promise<{ insight: Insight | null; postId?: string }> {
+  const key = `insight2:${net}:${handle.toLowerCase()}:${postId || ''}`
+  const kept = cacheGet<{ insight: Insight; postId?: string }>(key, DAY)
+  if (kept?.insight) return kept
+  try {
+    const r = await fetch(`/api/maquette/insight?net=${net}&handle=${encodeURIComponent(handle)}${postId ? `&post=${encodeURIComponent(postId)}` : ''}`, { signal })
+    if (!r.ok) return { insight: null }
+    const j = (await r.json()) as { insight?: Insight | null; postId?: string }
+    if (j?.insight) cacheSet(key, { insight: j.insight, postId: j.postId })
+    return { insight: j?.insight ?? null, postId: j?.postId }
+  } catch {
+    return { insight: null }
+  }
+}
+
+const InsightCtx = createContext<InsightState>({ value: null, loading: false })
+export function InsightProvider({ value, children }: { value: InsightState; children: ReactNode }) {
+  return <InsightCtx.Provider value={value}>{children}</InsightCtx.Provider>
+}
+export function useInsight() {
+  return useContext(InsightCtx)
 }
 
 /* ------------------------------------------------------------------ */
@@ -165,6 +290,191 @@ export function slugOf(handle: string): string {
   return s || 'rdv'
 }
 
+/* ------------------------------------------------------------------ */
+/* Le compte d'exemple                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Le compte de Kevin, montré tant que le visiteur n'a pas donné le sien (ou que le sien n'a rien rendu).
+ * Vues réelles, relevées sur ses posts (les mêmes que la scène Republication).
+ */
+export const EXAMPLE_PROFILE: Profile = {
+  net: 'instagram',
+  handle: 'kevin.dufraisse',
+  name: 'Kevin Dufraisse',
+  firstName: 'Kevin',
+  photo: '/demo/kevin-portrait-v13.webp',
+  bio: 'Fondateur d’Empire',
+  job: 'personal branding',
+  followers: 21498,
+  posts: [
+    { id: 'ex-squeezie', thumb: '/maquette-v5/t-squeezie.jpg', views: 131927, caption: 'Squeezie a mis 700 000 €.' },
+    { id: 'ex-lego', thumb: '/maquette-v5/t-lego.jpg', views: 39395, caption: 'LEGO était voué à l’échec. Une seule décision a tout changé.' },
+    { id: 'ex-gta', thumb: '/maquette-v5/t-gta.jpg', views: 27552, caption: 'Tu finis toutes les missions de GTA, mais tu ne postes pas une vidéo par jour.' },
+    { id: 'ex-pompes', thumb: '/maquette-v5/t-pompes.jpg', views: 10790 },
+    { id: 'ex-35ans', thumb: '/maquette-v5/t-35ans.jpg', views: 8957, caption: 'J’ai 35 ans et je suis célibataire.' },
+    { id: 'ex-melty', thumb: '/maquette-v5/t-melty.jpg', views: 7303 },
+  ],
+  fetchedAt: 0,
+  example: true,
+}
+
+/* ------------------------------------------------------------------ */
+/* Ses concurrents, trouvés tout seuls                                 */
+/* ------------------------------------------------------------------ */
+
+/** Un compte qui perce sur le même sujet que le visiteur, avec ses reels du mois les plus vus. */
+export type AutoCompetitor = {
+  handle: string
+  net: Reel['net']
+  photo: string | null
+  /** Son reel le plus vu ce mois-ci sur le sujet. */
+  best: Reel
+  reels: Reel[]
+}
+
+const STOP = new Set([
+  'avec', 'pour', 'dans', 'plus', 'tout', 'tous', 'toute', 'toutes', 'cette', 'votre', 'notre', 'mais', 'comme', 'sans', 'chez',
+  'sont', 'être', 'etre', 'fait', 'faire', 'elle', 'elles', 'nous', 'vous', 'leur', 'leurs', 'aussi', 'très', 'tres', 'bien',
+  'encore', 'depuis', 'quand', 'alors', 'jamais', 'toujours', 'rien', 'quoi', 'ceux', 'celle', 'celui', 'cest', 'était', 'etait',
+  'avoir', 'peut', 'veux', 'vraiment', 'seule', 'seul', 'chaque', 'entre', 'après', 'apres', 'avant', 'pendant', 'jour', 'jours',
+  'this', 'that', 'with', 'from', 'your', 'have', 'what', 'when', 'just', 'will', 'about', 'they', 'them', 'into', 'more',
+])
+
+/** Les mots qui portent le sujet d'un texte : 4 lettres et plus, sans mots vides, dans l'ordre, sans doublon. */
+function keywordsOf(text: string | undefined | null, n = 3): string[] {
+  const out: string[] = []
+  for (const raw of (text || '').replace(/#[\p{L}\p{N}_]+/gu, ' ').replace(/@[\w.]+/g, ' ').split(/[^\p{L}\p{N}]+/u)) {
+    const w = raw.toLowerCase()
+    if (w.length < 4 || STOP.has(w) || /^\d+$/.test(w) || out.includes(w)) continue
+    out.push(w)
+    if (out.length >= n) break
+  }
+  return out
+}
+
+/**
+ * Les recherches qui décrivent sa niche : son métier quand le réseau le donne, puis le sujet de son post le plus vu,
+ * puis sa bio. Deux au plus, de 2 à 3 mots : la recherche de reels rend du bruit sur une phrase entière.
+ */
+export function nicheQueries(p: Profile, niche?: string): string[] {
+  const qs: string[] = []
+  const add = (q: string) => { const t = q.trim(); if (t && !qs.includes(t)) qs.push(t) }
+  // Ce qu'il a dit vendre passe avant tout : c'est la seule description sûre de sa niche.
+  if (niche && niche.trim()) {
+    const kw = keywordsOf(niche, 4)
+    add(kw.length >= 2 ? kw.join(' ') : niche.trim().split(/\s+/).slice(0, 4).join(' '))
+    return qs
+  }
+  const job = realJob(p)
+  if (job) add(job.split(/\s+/).slice(0, 4).join(' '))
+  const top = captionedPosts(p.posts)[0]
+  const fromTop = keywordsOf(top?.caption, 3)
+  if (fromTop.length >= 2) add(fromTop.join(' '))
+  if (qs.length < 2) {
+    const fromBio = keywordsOf(p.bio, 3)
+    if (fromBio.length >= 2) add(fromBio.join(' '))
+  }
+  return qs.slice(0, 2)
+}
+
+/**
+ * Ses concurrents, sans qu'il ait à les chercher : les auteurs des reels du mois qui percent sur sa niche,
+ * lui exclu, rangés par leur meilleur reel. Six au plus. Vide si la recherche ne rend rien.
+ */
+/**
+ * Les médias et les comptes géants qui sortent de n'importe quelle recherche (Konbini, Le Parisien, BFM…) :
+ * ils percent partout, ce ne sont pas ses concurrents.
+ */
+const MEDIA_RX = /^(konbini|leparisien|le_parisien|bfm|bfmtv|bfmbusiness|m6info|tf1|lemonde|lefigaro|liberation|franceinfo|france(tv|inter|24)|brut|hugodecrypte|cur8|20minutes|ouestfrance|lci|cnews|rmc|europe1|leboncoin|vice|buzzfeed|bloomberg|forbes|cnn|bbc|nytimes|business_?insider|thefrenchtouch|topito|melty|madmoizelle|legorafi)/i
+export const isMediaHandle = (h: string) => MEDIA_RX.test(h.replace(/^@/, '').replace(/[._-]?(fr|officiel|official|news|info)$/i, ''))
+
+/** Une niche dite trop vague pour chercher ses concurrents : on lui demande ce qu'il vend plutôt que de montrer des médias. */
+export function needsNiche(p: Profile, niche?: string, insight?: Insight | null): boolean {
+  if (p.example) return false
+  if (niche && niche.trim().length >= 3) return false
+  // Empire a lu ses posts et en a tiré de quoi chercher : pas besoin de lui demander.
+  if (insight?.competitorQueries?.length) return false
+  return !realJob(p)
+}
+
+export async function findCompetitors(p: Profile, signal?: AbortSignal, niche?: string, insightQueries?: string[]): Promise<AutoCompetitor[]> {
+  // Ce qu'il a dit vendre passe avant tout ; sinon les recherches tirées de ses posts ; sinon son métier et ses mots.
+  const qs = niche?.trim() ? nicheQueries(p, niche) : insightQueries?.length ? insightQueries.slice(0, 3) : nicheQueries(p, niche)
+  if (!qs.length) return []
+  const lists = await fetchViralMany(qs, signal)
+  const me = p.handle.toLowerCase().replace(/^@/, '')
+  const by = new Map<string, AutoCompetitor>()
+  const seen = new Set<string>()
+  for (const r of lists.flat()) {
+    if (!r?.url || seen.has(r.url)) continue
+    seen.add(r.url)
+    const handle = (r.author || '').replace(/^@/, '').trim()
+    if (!handle || handle.toLowerCase() === me || isMediaHandle(handle)) continue
+    const k = handle.toLowerCase()
+    const c = by.get(k)
+    if (!c) by.set(k, { handle, net: r.net, photo: r.authorPhoto ?? null, best: r, reels: [r] })
+    else {
+      c.reels.push(r)
+      if (r.views > c.best.views) c.best = r
+      if (!c.photo && r.authorPhoto) c.photo = r.authorPhoto
+    }
+  }
+  return [...by.values()]
+    .map((c) => ({ ...c, reels: [...c.reels].sort((a, b) => b.views - a.views) }))
+    .sort((a, b) => b.best.views - a.best.views)
+    .slice(0, 6)
+}
+
+/** Les comptes que Kevin suit vraiment, avec les vraies vues de leur reel : l'exemple quand la recherche ne rend rien. */
+const EXAMPLE_BEST: Omit<AutoCompetitor, 'reels'>[] = [
+  {
+    handle: 'ninon.ia_officiel', net: 'instagram', photo: '/maquette-v5/veille/ninon.jpg',
+    best: { url: 'exemple-ninon', net: 'instagram', thumb: '/maquette-v5/veille/ninon.jpg', views: 1503738, caption: 'Manifester ne devrait jamais vouloir dire être fiché.', author: 'ninon.ia_officiel' },
+  },
+  {
+    handle: 'billionsofficiel', net: 'instagram', photo: '/maquette-v5/veille/billions.jpg',
+    best: { url: 'exemple-billions', net: 'instagram', thumb: '/maquette-v5/veille/billions.jpg', views: 39395, caption: 'LEGO était voué à l’échec. Une seule décision a tout changé.', author: 'billionsofficiel' },
+  },
+]
+export const EXAMPLE_COMPETITORS: AutoCompetitor[] = EXAMPLE_BEST.map((c) => ({ ...c, reels: [c.best] }))
+
+export type CompetitorsState = {
+  list: AutoCompetitor[]
+  loading: boolean
+  example: boolean
+  /** Sa niche est trop vague (pas de métier lisible) : on lui demande ce qu'il vend avant de chercher. */
+  needNiche?: boolean
+  /** Ce qu'il a dit vendre, et la façon de le dire depuis n'importe quel outil. */
+  niche?: string
+  askNiche?: (n: string) => void
+}
+const CompCtx = createContext<CompetitorsState>({ list: [], loading: false, example: false })
+
+/** La question qui remplace des concurrents faux : « tu vends quoi, à qui ? ». Sa réponse relance la recherche. */
+export function NicheAsk({ onAsk, className = '' }: { onAsk: (n: string) => void; className?: string }) {
+  const [v, setV] = useState('')
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (v.trim().length >= 3) onAsk(v.trim()) }} className={`rounded-xl border border-white/10 bg-white/[0.04] p-3 text-left ${className}`}>
+      <p className="text-[13px] font-semibold text-white">Pour trouver tes vrais concurrents : tu vends quoi, et à qui ?</p>
+      <p className="mt-0.5 text-xs text-neutral-400">Ton compte ne le dit pas assez clairement. Une phrase suffit.</p>
+      <div className="mt-2.5 flex gap-2">
+        <input value={v} onChange={(e) => setV(e.target.value)} placeholder="ex. coaching business pour freelances" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
+        <button type="submit" disabled={v.trim().length < 3} className="shrink-0 rounded-lg bg-empire px-3 py-2 text-sm font-semibold text-black hover:brightness-110 disabled:opacity-50">Trouver</button>
+      </div>
+    </form>
+  )
+}
+
+export function CompetitorsProvider({ value, children }: { value: CompetitorsState; children: ReactNode }) {
+  return <CompCtx.Provider value={value}>{children}</CompCtx.Provider>
+}
+
+/** Ses concurrents trouvés tout seuls : la page les cherche une fois, le scan et les outils les lisent. */
+export function useCompetitors() {
+  return useContext(CompCtx)
+}
+
 /** Les paliers de la règle « republier tout seul mes posts à plus de … » : les mêmes dans la scène et sur le téléphone. */
 export const RULE_LADDER = [1000, 10000, 100000] as const
 
@@ -172,10 +482,50 @@ export const RULE_LADDER = [1000, 10000, 100000] as const
  * Le seuil de la règle, choisi pour que 2 à 4 posts du visiteur le dépassent : c'est ce qui rend la scène crédible
  * (« 3 posts dépassent 10 000 vues », avec les siens). Sans posts, le seuil de l'exemple de Kevin.
  */
-export function thresholdFor(posts: ProfilePost[]): number {
-  if (posts.length < 2) return 10000
-  for (const v of [...RULE_LADDER].reverse()) {
-    if (posts.filter((p) => p.views >= v).length >= 2) return v
-  }
-  return RULE_LADDER[0]
+/**
+ * Les seuils proposés, à l'échelle du compte : un compte LinkedIn à 700 vues voit 100 / 500 / 1 000,
+ * un compte Instagram à 90 000 voit 1 000 / 10 000 / 100 000. Toujours au moins un seuil qu'un de ses posts dépasse.
+ */
+const LADDER_STEPS = [10, 25, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 1000000]
+type Score = (p: ProfilePost) => number
+const byViews: Score = (p) => p.views
+export function ladderFor(posts: ProfilePost[], score: Score = byViews): number[] {
+  if (!posts.length) return [...RULE_LADDER]
+  const reached = LADDER_STEPS.filter((v) => posts.some((p) => score(p) >= v))
+  if (!reached.length) return LADDER_STEPS.slice(0, 3)
+  const top = LADDER_STEPS.indexOf(reached[reached.length - 1])
+  const end = Math.min(LADDER_STEPS.length, top + 2)
+  return LADDER_STEPS.slice(Math.max(0, end - 3), end)
 }
+
+export function thresholdFor(posts: ProfilePost[], score: Score = byViews): number {
+  if (posts.length < 2) return 10000
+  const ladder = ladderFor(posts, score)
+  for (const v of [...ladder].reverse()) {
+    if (posts.filter((p) => score(p) >= v).length >= 2) return v
+  }
+  return ladder[0]
+}
+
+/* ------------------------------------------------------------------ */
+/* Ce qu'on montre d'un post : ses vues, ou sur LinkedIn ses vraies réactions */
+/* ------------------------------------------------------------------ */
+
+/**
+ * LinkedIn ne donne pas les vues des posts d'un profil perso. On montre donc ses vraies réactions (likes + commentaires),
+ * jamais une vue inventée. `views` reste une estimation interne, qui ne sert qu'aux estimations dites comme telles.
+ */
+export function usesReactions(prof?: Profile | null): boolean {
+  return prof?.net === 'linkedin' && !!prof.posts?.some((p) => p.likes != null)
+}
+export const reactionsOf = (p: ProfilePost) => (p.likes ?? 0) + (p.comments ?? 0)
+/** Le chiffre à montrer pour ce post et son unité. */
+export function statOf(p: ProfilePost, prof?: Profile | null): { n: number; unit: string } {
+  return usesReactions(prof) ? { n: reactionsOf(p), unit: 'réactions' } : { n: p.views, unit: 'vues' }
+}
+/** « 41 réactions » ou « 93 516 vues ». */
+export const fmtStat = (p: ProfilePost, prof?: Profile | null) => { const s = statOf(p, prof); return `${fmtViews(s.n)} ${s.unit}` }
+/** Ce qui classe ses posts : ses vues, ou sur LinkedIn ses réactions. */
+export const scoreFor = (prof?: Profile | null): Score => (usesReactions(prof) ? reactionsOf : byViews)
+/** L'unité seule : « vues » ou « réactions ». */
+export const unitOf = (prof?: Profile | null) => (usesReactions(prof) ? 'réactions' : 'vues')

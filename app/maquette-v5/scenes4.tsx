@@ -10,7 +10,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Heart, ListChecks, MessageCircle, Repeat2, Scissors, Send } from 'lucide-react'
 import { Aim, AppScreen, Avatar, Clip, Count, Dots, Img, KEVIN, Rise, Typed, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
 import { Big, Label, NetDot, Tick } from './scenes2'
-import { captionedPosts, shortCaption, useProfile } from './profile'
+import { captionedPosts, fmtStat, shortCaption, useProfile, usesReactions } from './profile'
 
 const A = '/maquette-v5'
 const LONG_TITLE = 'Fake it until you make it'
@@ -113,7 +113,7 @@ export function LongScene({ play, onDone }: SceneProps) {
         <>
           <Rise className={`${card} overflow-hidden p-1.5`}>
             <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
-              {photo ? <LongFace photo={photo} /> : <Clip src={`${A}/long-face.mp4`} poster={`${A}/long-face.jpg`} />}
+              <Clip src={`${A}/long-face.mp4`} poster={`${A}/long-face.jpg`} />
               {profile && <span className="absolute bottom-2 left-2 max-w-[60%] truncate rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">{profile.name}</span>}
               <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-white"><motion.i animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1.2, repeat: Infinity }} className="block h-1.5 w-1.5 rounded-full bg-red-500" />33:12</span>
             </div>
@@ -268,7 +268,7 @@ const TOP: TopPost[] = [
   { who: 'Inès', job: 'recruteuse', hook: 'Le CV qui m’a fait dire oui en 8 secondes.', views: 71000, format: 'Réaction' },
   { who: 'Hugo', job: 'expert-comptable', hook: 'Ce que ton comptable ne te dira pas.', views: 52000, format: 'Fausse FAQ' },
 ]
-export const D_TOP = [3400, 4200, 3600]
+export const D_TOP = [2600, 4200, 3600]
 export function TopScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_TOP, play, onDone)
   const open = useAfter(s === 1 && play, 1150)
@@ -279,7 +279,7 @@ export function TopScene({ play, onDone }: SceneProps) {
   const profile = useProfile()
   const mine = profile ? captionedPosts(profile.posts)[0] ?? null : null
   const list: TopPost[] = mine && profile
-    ? [...TOP.slice(0, 3), { who: profile.firstName || profile.name, job: 'toi', hook: shortCaption(mine.caption, 60), views: mine.views, format: '', photo: profile.photo, thumb: mine.thumb, mine: true }].sort((x, y) => y.views - x.views)
+    ? [...TOP.slice(0, 3), { who: profile.firstName || profile.name, job: usesReactions(profile) ? `toi · ${fmtStat(mine, profile)}` : 'toi', hook: shortCaption(mine.caption, 60), views: mine.views, format: '', photo: profile.photo, thumb: mine.thumb, mine: true }].sort((x, y) => y.views - x.views)
     : TOP
   const target = list.findIndex((p) => !p.mine)
   return (
@@ -288,13 +288,13 @@ export function TopScene({ play, onDone }: SceneProps) {
       {list.map((p, i) => {
         const on = i === target && ((s === 1 && open) || s > 1)
         return (
-          <motion.div key={p.mine ? 'mine' : p.who} data-cur={i === target ? 'top-0' : `top-x${i}`} layout="position" initial={{ opacity: 0, x: 30 }} animate={{ opacity: s >= 1 && i !== target && !p.mine ? 0.5 : 1, x: 0 }} transition={{ duration: 0.4, ease, delay: s === 0 ? 0.15 + i * 0.25 : 0 }} className={`${card} relative p-2.5 ${on ? '!ring-2 !ring-[#111]' : ''} ${p.mine ? '!ring-2 !ring-empire' : ''}`}>
+          <motion.div key={p.mine ? 'mine' : p.who} data-cur={i === target ? 'top-0' : `top-x${i}`} layout="position" initial={{ opacity: 0, x: 30 }} animate={{ opacity: s >= 1 && i !== target && !p.mine ? 0.5 : 1, x: 0 }} transition={{ duration: 0.35, ease, delay: s === 0 ? 0.05 + i * 0.12 : 0 }} className={`${card} relative p-2.5 ${on ? '!ring-2 !ring-[#111]' : ''} ${p.mine ? '!ring-2 !ring-empire' : ''}`}>
             {p.mine && <span className="absolute -top-2 right-3 rounded-full bg-empire px-2 py-0.5 text-[9px] font-semibold text-black">Ton post</span>}
             <div className="flex items-center gap-2.5">
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10.5px] font-bold ${i === 0 ? 'bg-empire text-black' : 'bg-black/[0.07] text-neutral-600'}`}>{i + 1}</span>
               {p.mine ? <Avatar name={p.who} src={p.photo} fallback={KEVIN} size={26} /> : <Avatar name={p.who} size={26} />}
               <div className="min-w-0 flex-1"><p className="truncate text-[12px] font-semibold leading-tight">{p.hook}</p><p className="truncate text-[10px] text-neutral-500">{p.who} · {p.job}</p></div>
-              <p className="shrink-0 text-[11px] font-semibold tabular-nums"><Count to={p.views} delay={400 + i * 250} /></p>
+              <p className="shrink-0 text-[11px] font-semibold tabular-nums">{p.mine && usesReactions(profile) ? <span className="text-neutral-500">LinkedIn</span> : <Count to={p.views} delay={400 + i * 250} />}</p>
             </div>
             <AnimatePresence initial={false}>
               {on && (
@@ -313,5 +313,49 @@ export function TopScene({ play, onDone }: SceneProps) {
       {s === 1 && play && !open && <Aim key="t1" to="top-0" from={[230, 470]} tone="person" label="Toi" duration={0.9} delay={0.25} />}
       {s === 1 && play && open && !taken && <Aim key="t2" to="top-take" from="top-0" tone="person" label="Toi" duration={0.8} delay={1.05} />}
     </AppScreen>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Empire dans Claude (MCP)                                            */
+/* ------------------------------------------------------------------ */
+
+export const D_MCP = [5200, 4600, 3600]
+/**
+ * Il parle à Claude, Claude pilote Empire : écrire le post à partir de son reel le plus vu, puis le programmer.
+ * Les appels d'outils sont ceux du vrai serveur MCP d'Empire (empire_write_post, empire_schedule).
+ */
+export function McpScene({ play, onDone }: SceneProps) {
+  const s = useSteps(D_MCP, play, onDone)
+  const profile = useProfile()
+  const top = profile ? captionedPosts(profile.posts)[0] ?? null : null
+  const subject = top ? shortCaption(top.caption, 46) : 'mon reel le plus vu'
+  const ask = `Écris un post LinkedIn sur « ${subject} » et programme-le demain 8 h.`
+  const tools = [
+    { t: 'empire_write_post', d: 'Post LinkedIn écrit dans ta voix' },
+    { t: 'empire_schedule', d: 'Programmé demain · 08:00' },
+  ]
+  return (
+    <div className="absolute inset-0 bg-[#f7f5f0] px-3.5 pt-11">
+      <div className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#d97757] text-[12px] font-black text-white">✳</span><p className="text-[16px] font-bold tracking-tight">Claude</p><span className="ml-auto rounded-full bg-black/[0.06] px-2 py-0.5 text-[9.5px] font-semibold text-neutral-600">Empire connecté</span></div>
+      <div className="mt-4 space-y-2.5">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[88%] rounded-2xl rounded-br-md bg-[#e9e6df] px-3 py-2 text-[12px] leading-snug">
+          {play ? <Typed text={ask} speed={26} delay={300} /> : ask}
+        </motion.div>
+        {s >= 1 && tools.map((x, i) => (
+          <motion.div key={x.t} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease, delay: i * 1.2 }} className={`${card} flex items-center gap-2 px-2.5 py-2`}>
+            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#111] text-[9px] font-black text-empire">E</span>
+            <div className="min-w-0 flex-1"><p className="font-mono text-[10px] text-neutral-500">{x.t}</p><p className="text-[11.5px] font-semibold">{x.d}</p></div>
+            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.6 + i * 1.2, type: 'spring', stiffness: 400, damping: 14 }} className="flex h-4 w-4 items-center justify-center rounded-full bg-empire"><Check size={10} strokeWidth={3} /></motion.span>
+          </motion.div>
+        ))}
+        {s >= 2 && (
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }} className="max-w-[92%] text-[12px] leading-snug text-neutral-800">
+            C’est fait. Ton post est écrit à partir de ton reel et programmé demain à 8 h sur LinkedIn. Tu le retrouves dans ton calendrier Empire.
+          </motion.div>
+        )}
+      </div>
+      {s === 2 && <Big sub="écrit, programmé, sans ouvrir Empire">1 phrase à Claude</Big>}
+    </div>
   )
 }
