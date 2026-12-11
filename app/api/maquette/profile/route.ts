@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { accountEvent, notifySiteSlack } from '@/lib/site-slack'
 
 /**
  * Le profil réel d'un visiteur de la maquette, à partir de son @ : nom, photo, bio, abonnés, derniers posts avec vues.
@@ -193,6 +194,8 @@ export async function GET(req: NextRequest) {
 
   let profile: Profile | null = null
   let reason: string | undefined
+  // Une lecture déjà faite par Render dans les dernières heures ne renvoie pas de notification Slack.
+  let upstreamCached = false
   const key = process.env.SCRAPECREATORS_API_KEY || ''
   if (key) {
     try {
@@ -213,12 +216,15 @@ export async function GET(req: NextRequest) {
       const j = r.ok ? await r.json() : null
       profile = j?.profile ? proxify(j.profile as Profile) : null
       reason = j?.reason
+      upstreamCached = j?.cached === true
     } catch {
       profile = null
       reason = 'upstream'
     }
   }
   cache.set(k, { at: Date.now(), ttl: profile ? TTL_OK : TTL_NULL, value: profile })
+  // Chaque compte saisi sur l'accueil part dans Slack, lu ou pas (Kevin, 11 décembre 2026). Jamais un compte déjà vu ces dernières heures.
+  if (!upstreamCached && reason !== 'rate_limited' && reason !== 'bad_request') await notifySiteSlack(accountEvent(net, handle, profile, reason || 'not_found'))
   return NextResponse.json({ profile, reason: profile ? undefined : reason || 'not_found' })
 }
 

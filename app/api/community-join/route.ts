@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { notifySiteSlack } from '@/lib/site-slack'
 import { createOrUpdateContact, addTagToContact, ValidationError } from '@/lib/systemeio'
 
 export const runtime = 'nodejs'
@@ -19,7 +20,7 @@ async function tagInSysteme(email: string, locale: string): Promise<number> {
 }
 
 export async function POST(req: NextRequest) {
-  let body: { email?: string; company?: string; lang?: string }
+  let body: { email?: string; company?: string; lang?: string; source?: string }
   try {
     body = await req.json()
   } catch {
@@ -58,6 +59,10 @@ export async function POST(req: NextRequest) {
       { status: 503 },
     )
   }
+
+  // Chaque inscription part dans Slack (Kevin, 11 décembre 2026 : « toutes les inscriptions »).
+  const source = String(body.source || '').slice(0, 40) || 'communauté'
+  await notifySiteSlack({ kind: 'beta', title: `Inscription ${source === 'accueil' ? 'à la bêta Empire Community (accueil)' : `communauté (${source})`}`, lines: [email], fields: { email, source } })
 
   return NextResponse.json({
     success: true,
