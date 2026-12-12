@@ -94,8 +94,9 @@ function useScale() {
 }
 
 /** Même cadre que les scènes du site : bord 7 px, liseré, rayon 39 px, écran clair. */
-export function Phone({ children }: { children: ReactNode }) {
-  const s = useScale()
+export function Phone({ children, scale }: { children: ReactNode; scale?: number }) {
+  const auto = useScale()
+  const s = scale ?? auto
   return (
     <div style={{ width: W * s, height: H * s }} className="relative mx-auto">
       <div style={{ width: W, height: H, transform: `scale(${s})`, borderColor: '#292b2c', outlineColor: '#626568', color: INK }} className="absolute left-0 top-0 origin-top-left overflow-hidden rounded-[39px] border-[7px] bg-white shadow-[0_30px_70px_rgba(0,0,0,0.55)] outline outline-1">

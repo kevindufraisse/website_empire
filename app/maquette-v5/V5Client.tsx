@@ -575,17 +575,6 @@ function CompetitorReelCard({ lineId, onOpen, className = '' }: { lineId: string
   )
 }
 
-/** Le titre arrive mot par mot, net après un léger flou. */
-function Words({ text, className = '', delay = 0 }: { text: string; className?: string; delay?: number }) {
-  return (
-    <span className={`block ${className}`}>
-      {text.split(' ').map((w, i) => (
-        <motion.span key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease, delay: delay + i * 0.055 }} className="inline-block whitespace-pre">{w}{' '}</motion.span>
-      ))}
-    </span>
-  )
-}
-
 /** Le téléphone flotte, et se tourne un peu vers la souris sur ordinateur. */
 function Tilt({ children }: { children: ReactNode }) {
   const rx = useSpring(useMotionValue(0), { stiffness: 120, damping: 18 })
@@ -670,7 +659,7 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
   }, [active])
   const goTo = (id: TabId) => {
     const el = document.getElementById(`scene-${id}`)
-    if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 120, behavior: 'smooth' })
+    if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - PIN_TOP, behavior: 'smooth' })
   }
   return (
     <section id="scene" className="scroll-mt-16 px-4 pb-24 sm:px-6 md:pb-32">
@@ -698,19 +687,65 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
   )
 }
 
-/** Une transformation : son titre, ses fonctionnalités qui défilent, et le téléphone. Le téléphone ne se monte qu'à l'approche. */
+/** La hauteur sous l'en-tête et la barre des transformations. */
+const PIN_TOP = 124
+/** Combien de scroll pour passer d'une fonctionnalité à la suivante, en hauteur d'écran. */
+const PIN_STEP = 0.75
+
+/** La place du téléphone sur un écran de téléphone : ce qui reste une fois le titre, les repères et le bouton posés. */
+function usePinnedPhoneScale() {
+  const [s, setS] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    const f = () => setS(window.innerWidth < 1024 ? Math.max(0.5, Math.min(0.9, (window.innerHeight - PIN_TOP - 300) / 620)) : Math.max(0.7, Math.min(1.08, (window.innerHeight - PIN_TOP - 90) / 620)))
+    f()
+    window.addEventListener('resize', f)
+    return () => window.removeEventListener('resize', f)
+  }, [])
+  return s
+}
+
+/**
+ * Une transformation : le téléphone reste fixé à l'écran, et le scroll fait passer d'une fonctionnalité à la suivante
+ * (la barre de repères se remplit au scroll). Le téléphone ne se monte qu'à l'approche.
+ */
 function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
+  const count = tab.lines.length
   const [i, setI] = useState(0)
-  const [auto, setAuto] = useState(true)
+  const [p, setP] = useState(0)
   const [run, setRun] = useState(0)
   const [shown, setShown] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const play = useInView(ref, { amount: 0.35 })
+  const pin = useRef<HTMLDivElement>(null)
+  const play = useInView(pin, { amount: 0.35 })
   const near = useInView(ref, { once: true, margin: '600px 0px' })
+  const phoneScale = usePinnedPhoneScale()
   const tabId = tab.id
   const line = tab.lines[i]
   const key = `${tabId}-${line.id}-${run}`
   const last = line.durations[line.durations.length - 1]
+
+  // Le scroll dans la section donne la fonctionnalité affichée et le remplissage de la barre.
+  useEffect(() => {
+    let raf = 0
+    const f = () => {
+      raf = 0
+      const el = ref.current
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      const span = r.height - (window.innerHeight - PIN_TOP)
+      const v = span > 0 ? Math.min(1, Math.max(0, (PIN_TOP - r.top) / span)) : 0
+      setP(v)
+      setI(Math.min(count - 1, Math.floor(v * count)))
+    }
+    const on = () => { if (!raf) raf = requestAnimationFrame(f) }
+    f()
+    window.addEventListener('scroll', on, { passive: true })
+    window.addEventListener('resize', on)
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf) }
+  }, [count])
+
+  // Une nouvelle fonctionnalité : son animation repart du début.
+  useEffect(() => { setRun((r) => r + 1) }, [i])
 
   // La carte de résultat arrive avec la dernière étape de la scène.
   useEffect(() => {
@@ -722,80 +757,74 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, play])
 
-  const bring = () => {
+  /** Amène la page sur la k-ième fonctionnalité de la section. */
+  const goTo = (k: number) => {
     const el = ref.current
     if (!el) return
-    const top = el.getBoundingClientRect().top
-    if (Math.abs(top - 120) > 24) window.scrollTo({ top: window.scrollY + top - 120, behavior: 'smooth' })
+    const r = el.getBoundingClientRect()
+    const span = r.height - (window.innerHeight - PIN_TOP)
+    window.scrollTo({ top: window.scrollY + r.top - PIN_TOP + span * ((k + 0.08) / count), behavior: 'smooth' })
   }
-  const pick = (k: number) => { setI(k); setAuto(false); setRun((r) => r + 1) }
-  // Une fonctionnalité choisie dans le menu du header : on ouvre sa scène et on l'amène à l'écran.
+  // Une fonctionnalité choisie dans le menu du header : on scrolle jusqu'à elle.
   useEffect(() => {
     if (!jump) return
     const k = Math.max(0, tab.lines.findIndex((l) => l.id === jump.line))
-    setI(k); setAuto(false); setRun((r) => r + 1)
-    requestAnimationFrame(bring)
+    requestAnimationFrame(() => goTo(k))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump])
-  const onDone = () => {
-    window.setTimeout(() => {
-      if (auto) setI((x) => (x + 1) % tab.lines.length)
-      setRun((r) => r + 1)
-    }, 700)
-  }
+  // L'animation finie, elle rejoue : c'est le scroll qui fait passer à la suivante.
+  const onDone = () => { window.setTimeout(() => setRun((r) => r + 1), 900) }
   const tryIt = () => onTry(line.id, !!tab.soon)
+  const fill = (k: number) => Math.min(1, Math.max(0, p * count - k))
 
   return (
-    <div id={`scene-${tabId}`} ref={ref} className="pt-16 lg:pt-24">
-        <p className="mb-5 text-center text-sm font-semibold uppercase tracking-[0.16em] text-empire lg:text-left">{n} · {tab.title}</p>
-<div className="grid items-center gap-y-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
-          {/* Sur téléphone : titre, repères, téléphone, puis le bouton. Sur ordinateur : une colonne de texte à gauche. */}
+    <div id={`scene-${tabId}`} ref={ref} style={{ height: `calc(${count} * ${PIN_STEP * 100}svh + 100svh - ${PIN_TOP}px)` }} className="relative">
+      <div ref={pin} style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP}px)` }} className="sticky flex flex-col justify-center">
+        <div className="grid items-center gap-y-3 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
           <div className="contents lg:block">
-            <AnimatePresence mode="wait">
-              <motion.div key={`${tabId}-${line.id}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.45, ease }} className="order-1 min-h-[10rem] sm:min-h-0 lg:min-h-[17rem]">
-                {/* Le nom de la fonctionnalité est le titre ; la promesse en deux tons l'explique dessous. Pas de paragraphe. */}
-                <h2 className={`${display} text-balance text-4xl sm:text-5xl lg:text-6xl`}>
-                  <Words text={line.label} />
-                </h2>
-                <p className="mt-5 max-w-md text-balance text-lg leading-snug text-neutral-300 sm:text-xl lg:text-2xl">
-                  <Words text={line.a} delay={0.25} className="inline" /> <Words text={line.b} className="inline text-neutral-400" delay={0.4} />
-                </p>
-              </motion.div>
-            </AnimatePresence>
+            <div className="order-1">
+              <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.16em] text-empire sm:text-sm lg:mb-5 lg:text-left">{n} · {tab.title}</p>
+              <AnimatePresence mode="wait">
+                <motion.div key={`${tabId}-${line.id}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35, ease }} className="lg:min-h-[17rem]">
+                  <h2 className={`${display} text-balance text-center text-3xl sm:text-5xl lg:text-left lg:text-6xl`}>{line.label}</h2>
+                  <p className="mx-auto mt-2 line-clamp-2 max-w-md text-balance text-center text-[15px] leading-snug text-neutral-300 sm:text-xl lg:mx-0 lg:mt-5 lg:line-clamp-none lg:text-left lg:text-2xl">
+                    {line.a} <span className="text-neutral-400">{line.b}</span>
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
             <div className="order-2 flex w-full max-w-xl items-start gap-1.5 sm:gap-2 lg:mt-10">
               {tab.lines.map((l, k) => {
                 const on = k === i
                 return (
-                  <button key={l.id} type="button" onClick={() => pick(k)} aria-pressed={on} className="group min-w-0 flex-1 basis-0 text-left">
+                  <button key={l.id} type="button" onClick={() => goTo(k)} aria-pressed={on} className="group min-w-0 flex-1 basis-0 text-left">
                     <span className="block h-0.5 w-full overflow-hidden rounded-full bg-white/15">
-                      {on && <motion.i key={key} className="block h-full bg-empire" initial={{ width: 0 }} animate={{ width: play ? '100%' : 0 }} transition={{ duration: total(l.durations) / 1000, ease: 'linear' }} />}
+                      <i className="block h-full bg-empire" style={{ width: `${fill(k) * 100}%` }} />
                     </span>
-                    <span className={`mt-2.5 block min-h-[2.5em] text-[11px] leading-tight transition sm:text-[13px] ${on ? 'text-white' : 'text-neutral-500 group-hover:text-neutral-300'}`}>{l.label}</span>
+                    <span className={`mt-2 block min-h-[2.5em] text-[11px] leading-tight transition sm:text-[13px] ${on ? 'text-white' : 'text-neutral-500 group-hover:text-neutral-300'}`}>{l.label}</span>
                   </button>
                 )
               })}
             </div>
 
-            {(line.id === 'copy' || line.id === 'clone') && <div className="order-4 flex justify-center lg:hidden"><CompetitorReelCard lineId={line.id} onOpen={tryIt} /></div>}
-            <div className="order-4 flex flex-wrap items-center justify-center gap-4 lg:mt-10 lg:justify-start">
-              <button type="button" onClick={tryIt} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-3 font-semibold text-black transition hover:brightness-110">{line.cta} <ArrowRight className="h-4 w-4" /></button>
-              <span className="inline-flex items-center gap-2 text-sm text-neutral-500"><Monitor className="h-4 w-4" /><Smartphone className="h-4 w-4" /> Sur ordinateur et sur téléphone</span>
+            <div className="order-3 flex flex-wrap items-center justify-center gap-4 lg:mt-10 lg:justify-start">
+              <button type="button" onClick={tryIt} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-2.5 font-semibold text-black transition hover:brightness-110 lg:py-3">{line.cta} <ArrowRight className="h-4 w-4" /></button>
+              <span className="hidden items-center gap-2 text-sm text-neutral-500 lg:inline-flex"><Monitor className="h-4 w-4" /><Smartphone className="h-4 w-4" /> Sur ordinateur et sur téléphone</span>
             </div>
           </div>
 
-          <div className="relative isolate order-3 mx-auto mb-16 mt-8 w-fit lg:mb-0 lg:mt-0">
+          <div className="relative isolate order-4 mx-auto w-fit">
             <Aura />
-            <AgentChip done={shown} doneLabel={tab.soon ? 'En bêta' : undefined} />
-            <Tilt><Phone>{near ? <line.Scene key={key} play={play} onDone={onDone} /> : <div className="h-full w-full bg-[#0b0b0c]" />}</Phone></Tilt>
+            <div className="hidden lg:block"><AgentChip done={shown} doneLabel={tab.soon ? 'En bêta' : undefined} /></div>
+            <Tilt><Phone scale={phoneScale}>{near ? <line.Scene key={key} play={play} onDone={onDone} /> : <div className="h-full w-full bg-[#0b0b0c]" />}</Phone></Tilt>
             {(line.id === 'copy' || line.id === 'clone') && <div className="absolute right-[calc(100%-22px)] top-16 z-10 hidden lg:block"><CompetitorReelCard lineId={line.id} onOpen={tryIt} /></div>}
-            <div className="pointer-events-none absolute inset-x-0 top-full mt-4 flex justify-center lg:inset-x-auto lg:bottom-16 lg:right-[calc(100%-22px)] lg:top-auto lg:mt-0">
+            <div className="pointer-events-none absolute bottom-16 right-[calc(100%-22px)] hidden lg:flex">
               <AnimatePresence>
                 {shown && (
                   <motion.div key={key} initial={{ opacity: 0, y: 14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5, ease }} className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-black shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
                     <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#111]">
                       <motion.i initial={{ scale: 0.6, opacity: 0.8 }} animate={{ scale: 3, opacity: 0 }} transition={{ duration: 0.9, delay: 0.3, ease: 'easeOut' }} className="absolute inset-0 rounded-full bg-empire" />
-                      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => <motion.i key={deg} initial={{ x: 0, y: 0, opacity: 0 }} animate={{ x: Math.cos((deg * Math.PI) / 180) * 26, y: Math.sin((deg * Math.PI) / 180) * 26, opacity: [0, 1, 0] }} transition={{ duration: 0.7, delay: 0.35, ease: 'easeOut' }} className="absolute left-1/2 top-1/2 -ml-[2px] -mt-[2px] block h-1 w-1 rounded-full bg-empire" />)}
                       <Check className="relative h-3.5 w-3.5 text-empire" />
                     </span>
                     <span className="whitespace-nowrap text-sm font-semibold">{line.result}</span>
@@ -805,6 +834,7 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
             </div>
           </div>
         </div>
+      </div>
     </div>
   )
 }
