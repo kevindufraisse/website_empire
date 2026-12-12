@@ -29,8 +29,8 @@ import {
 } from './scenes2'
 import {
   type AutoCompetitor, type CompetitorsState, type Profile, CompetitorsProvider, EXAMPLE_COMPETITORS, EXAMPLE_PROFILE, NicheAsk, ProfileProvider,
-  fetchInsight, fetchProfile, warmProfile, findCompetitors, fmtViews, InsightProvider, loadProfile, needsNiche, saveProfile,
-  type Insight, type InsightState, type Reel, useInsight, useCompetitors,
+  fetchInsight, fetchProfile, fetchQuickNiche, warmProfile, findCompetitors, fmtViews, InsightProvider, loadProfile, needsNiche, saveProfile,
+  type Insight, type InsightState, type QuickNiche, type Reel, useInsight, useCompetitors,
 } from './profile'
 
 
@@ -184,7 +184,7 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onG
         </div>
         <button type="submit" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-empire px-6 py-3.5 text-base font-bold text-black transition hover:brightness-110">{cta} <ArrowRight className="h-4 w-4" /></button>
       </form>
-      <p className="mt-3 text-center text-sm text-neutral-500">Gratuit, sans carte · résultat en 20 secondes · <button type="button" onClick={() => onGo(null)} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">je n’ai pas encore de compte</button></p>
+      <p className="mt-3 text-center text-sm text-neutral-500"><button type="button" onClick={() => onGo(null)} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">je n’ai pas encore de compte</button></p>
     </div>
   )
 }
@@ -726,9 +726,11 @@ function useStickyPhoneScale() {
 }
 
 /** Le téléphone d'une fonctionnalité : se monte à l'approche, joue quand il est à l'écran, rejoue à la fin. */
-function FeaturePhone({ line, scale, chips = false, beta = false }: { line: Line; scale?: number; chips?: boolean; beta?: boolean }) {
+function FeaturePhone({ line, scale, chips = false, beta = false, active }: { line: Line; scale?: number; chips?: boolean; beta?: boolean; active?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
-  const play = useInView(ref, { amount: 0.35 })
+  const seen = useInView(ref, { amount: 0.35 })
+  // Sur téléphone, c'est la carte devant toi qui joue (`active`) : jamais une carte recouverte ni une qui arrive encore.
+  const play = active ?? seen
   const near = useInView(ref, { once: true, margin: '600px 0px' })
   const [run, setRun] = useState(0)
   const [shown, setShown] = useState(false)
@@ -742,6 +744,8 @@ function FeaturePhone({ line, scale, chips = false, beta = false }: { line: Line
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, play])
   const onDone = () => { window.setTimeout(() => setRun((r) => r + 1), 900) }
+  // Elle repart du début chaque fois qu'elle passe devant.
+  useEffect(() => { if (active) setRun((r) => r + 1) }, [active])
   return (
     <div ref={ref} className="relative isolate mx-auto w-fit">
       <Aura />
@@ -782,7 +786,7 @@ function useCardPhoneScale() {
  * Sur téléphone : chaque fonctionnalité est une carte qui monte et se pose sur la précédente.
  * Les cartes déjà vues restent empilées en haut, un peu décalées : on voit qu'on avance.
  */
-function StackCard({ line, k, count, beta, onTry }: { line: Line; k: number; count: number; beta: boolean; onTry: (id: string, beta: boolean) => void }) {
+function StackCard({ line, k, count, beta, onTry, active }: { line: Line; k: number; count: number; beta: boolean; onTry: (id: string, beta: boolean) => void; active: boolean }) {
   const scale = useCardPhoneScale()
   return (
     <div id={`feat-${line.id}`} data-feature={k} style={{ top: PIN_TOP + 4 + k * 10, height: `calc(100svh - ${PIN_TOP + 16 + k * 10}px)` }}
@@ -793,7 +797,7 @@ function StackCard({ line, k, count, beta, onTry }: { line: Line; k: number; cou
       <div className="mt-3 flex justify-center">
         <button type="button" onClick={() => onTry(line.id, beta)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-4 py-2.5 text-[15px] font-semibold text-black">{line.cta} <ArrowRight className="h-4 w-4" /></button>
       </div>
-      <div className="mt-4 flex flex-1 items-start justify-center"><FeaturePhone line={line} scale={scale} /></div>
+      <div className="mt-4 flex flex-1 items-start justify-center"><FeaturePhone line={line} scale={scale} active={active} /></div>
     </div>
   )
 }
@@ -808,6 +812,28 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
   const scale = useStickyPhoneScale()
   const [i, setI] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
+  // Sur téléphone : la carte devant toi, celle dont le haut a passé le milieu de l'écran. Elle seule joue son animation.
+  const [front, setFront] = useState(-1)
+  useEffect(() => {
+    if (desktop) return
+    let raf = 0
+    const f = () => {
+      raf = 0
+      const box = ref.current
+      if (!box) return
+      const r = box.getBoundingClientRect()
+      if (r.bottom < PIN_TOP + 80 || r.top > window.innerHeight) { setFront(-1); return }
+      const cards = Array.from(box.querySelectorAll<HTMLElement>('[data-feature]'))
+      let k = -1
+      cards.forEach((el, j) => { if (el.getBoundingClientRect().top <= window.innerHeight * 0.45) k = j })
+      setFront(k)
+    }
+    const on = () => { if (!raf) raf = requestAnimationFrame(f) }
+    f()
+    window.addEventListener('scroll', on, { passive: true })
+    window.addEventListener('resize', on)
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf) }
+  }, [desktop])
   // La fonctionnalité au milieu de l'écran est celle que montre le téléphone fixé.
   useEffect(() => {
     const els = Array.from(ref.current?.querySelectorAll<HTMLElement>('[data-feature]') || [])
@@ -816,7 +842,8 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
     }, { rootMargin: '-45% 0px -50% 0px' })
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
-  }, [])
+    // Les blocs changent quand la page passe en version ordinateur : on observe les nouveaux, sinon le téléphone ne suit plus.
+  }, [desktop])
   /** Amène une fonctionnalité au milieu de l'écran. */
   const goToFeat = (id: string) => {
     const el = document.getElementById(`feat-${id}`)
@@ -853,7 +880,7 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
           {tab.lines.map((l, k) => {
             const on = !desktop || k === i
             return (
-              !desktop ? <StackCard key={l.id} line={l} k={k} count={tab.lines.length} beta={!!tab.soon} onTry={onTry} /> :
+              !desktop ? <StackCard key={l.id} line={l} k={k} count={tab.lines.length} beta={!!tab.soon} onTry={onTry} active={k === front} /> :
               <div key={l.id} id={`feat-${l.id}`} data-feature={k} className={`flex flex-col justify-center py-12 transition-opacity duration-500 lg:min-h-[70svh] lg:py-0 ${on ? 'opacity-100' : 'opacity-25'}`}>
                 <h2 className={`${display} text-balance text-center text-4xl sm:text-5xl lg:text-left lg:text-[3.25rem] lg:leading-[1.05]`}>{l.label}</h2>
                 <p className="mx-auto mt-4 max-w-md text-balance text-center text-lg leading-snug text-neutral-300 sm:text-xl lg:mx-0 lg:mt-5 lg:text-left lg:text-xl">
@@ -1069,23 +1096,37 @@ function Shell() {
     return () => c.abort()
   }, [profile?.handle, profile?.fetchedAt, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   const insightValue: InsightState = { ...insight, pick: setPicked }
-  // La niche lue dans ses posts ne change pas d'un post choisi à l'autre : on cherche ses concurrents une fois.
-  const insightQueries = insight.value?.competitorQueries?.join('|') || ''
+  // L'analyse rapide (niche + recherches) arrive avant l'analyse complète : c'est elle qui lance la recherche des concurrents.
+  const [quick, setQuick] = useState<{ handle: string; value: QuickNiche | null; loading: boolean }>({ handle: '', value: null, loading: false })
+  useEffect(() => {
+    if (!profile) { setQuick({ handle: '', value: null, loading: false }); return }
+    const c = new AbortController()
+    setQuick({ handle: profile.handle, value: null, loading: true })
+    fetchQuickNiche(profile.net, profile.handle, c.signal).then((v) => { if (!c.signal.aborted) setQuick({ handle: profile.handle, value: v, loading: false }) })
+    return () => c.abort()
+  }, [profile?.handle, profile?.fetchedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  // La niche lue dans ses posts ne change pas d'un post choisi à l'autre : on cherche ses concurrents une fois,
+  // avec l'analyse rapide si elle a répondu (on ne refait pas la recherche quand l'analyse complète arrive), sinon l'analyse complète.
+  const quickQueries = quick.value?.competitorQueries?.join('|') || ''
+  const insightQueries = quickQueries || (quick.loading ? '' : insight.value?.competitorQueries?.join('|') || '')
+  const analysing = quick.loading || insight.loading
   useEffect(() => {
     if (!compBase) { setComp({ list: [], loading: false, example: false }); return }
     const ex = !!compBase.example
     // Empire lit encore ses posts : on attend ses recherches plutôt que de lui poser la question.
-    if (!ex && !niche && !insightQueries && insight.loading) { setComp({ list: [], loading: true, example: ex }); return }
+    if (!ex && !niche && !insightQueries && analysing) { setComp({ list: [], loading: true, example: ex }); return }
     // Rien de lisible dans ses posts ni dans son titre : on ne montre pas de médias pris pour des concurrents, on lui demande ce qu'il vend.
-    if (needsNiche(compBase, niche, insight.value)) { setComp({ list: [], loading: false, example: ex, needNiche: true }); return }
+    const read = insightQueries ? ({ ...(insight.value || {}), competitorQueries: insightQueries.split('|') } as Insight) : insight.value
+    if (needsNiche(compBase, niche, read)) { setComp({ list: [], loading: false, example: ex, needNiche: true }); return }
     const c = new AbortController()
-    setComp({ list: [], loading: true, example: ex, niche: niche || insight.value?.niche })
+    const found = niche || quick.value?.niche || insight.value?.niche
+    setComp({ list: [], loading: true, example: ex, niche: found })
     findCompetitors(compBase, c.signal, niche, insightQueries ? insightQueries.split('|') : undefined).then((list) => {
       if (c.signal.aborted) return
-      setComp({ list: list.length ? list : ex ? EXAMPLE_COMPETITORS : [], loading: false, example: ex, niche: niche || insight.value?.niche })
+      setComp({ list: list.length ? list : ex ? EXAMPLE_COMPETITORS : [], loading: false, example: ex, niche: found })
     }).catch(() => { if (!c.signal.aborted) setComp({ list: ex ? EXAMPLE_COMPETITORS : [], loading: false, example: ex, niche }) })
     return () => c.abort()
-  }, [compBase?.handle, compBase?.fetchedAt, niche, insightQueries, insight.loading && !insightQueries]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [compBase?.handle, compBase?.fetchedAt, niche, insightQueries, analysing && !insightQueries]) // eslint-disable-line react-hooks/exhaustive-deps
   const compValue: CompetitorsState = { ...comp, askNiche }
   /** Amène le scan à l'écran (depuis le bas de page, ou la barre collante). */
   const bringScan = () => requestAnimationFrame(() => {
@@ -1182,7 +1223,7 @@ function Shell() {
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             {account && (
-              <a href="#top" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-3 text-sm font-medium">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span>{profile ? <span className="flex items-center gap-0.5 text-[11px] font-semibold text-empire"><Check className="h-3 w-3" strokeWidth={3} />Connecté</span> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-500" />}</a>
+              <a href="#top" className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-2 text-sm font-medium sm:gap-2 sm:pr-3">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span>{profile ? <span className="flex items-center gap-0.5 text-[11px] font-semibold text-empire"><Check className="h-3 w-3" strokeWidth={3} /><span className="hidden sm:inline">Connecté</span></span> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-500" />}</a>
             )}
             {paid
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>

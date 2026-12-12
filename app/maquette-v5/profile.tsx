@@ -258,6 +258,19 @@ export type InsightState = {
   pick?: (postId: string) => void
 }
 
+/** L'analyse rapide : sa niche et ses recherches de concurrents, avant l'analyse complète. */
+export type QuickNiche = { niche: string; tagline?: string; audience?: string; competitorQueries: string[] }
+export async function fetchQuickNiche(net: ProfileNet, handle: string, signal?: AbortSignal): Promise<QuickNiche | null> {
+  try {
+    const r = await fetch(`/api/maquette/niche?net=${net}&handle=${encodeURIComponent(handle)}`, { signal })
+    if (!r.ok) return null
+    const j = (await r.json()) as { niche?: QuickNiche | null }
+    return j?.niche && Array.isArray(j.niche.competitorQueries) ? j.niche : null
+  } catch {
+    return null
+  }
+}
+
 export async function fetchInsight(net: ProfileNet, handle: string, postId: string | undefined, signal?: AbortSignal): Promise<{ insight: Insight | null; postId?: string }> {
   const key = `insight2:${net}:${handle.toLowerCase()}:${postId || ''}`
   const kept = cacheGet<{ insight: Insight; postId?: string }>(key, DAY)
