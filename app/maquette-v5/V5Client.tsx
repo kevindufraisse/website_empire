@@ -29,7 +29,7 @@ import {
 } from './scenes2'
 import {
   type AutoCompetitor, type CompetitorsState, type Profile, CompetitorsProvider, EXAMPLE_COMPETITORS, EXAMPLE_PROFILE, NicheAsk, ProfileProvider,
-  fetchInsight, fetchProfile, findCompetitors, fmtViews, InsightProvider, loadProfile, needsNiche, saveProfile,
+  fetchInsight, fetchProfile, warmProfile, findCompetitors, fmtViews, InsightProvider, loadProfile, needsNiche, saveProfile,
   type Insight, type InsightState, type Reel, useInsight, useCompetitors,
 } from './profile'
 
@@ -160,13 +160,22 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onG
   const [picked, setPicked] = useState<AccNet | null>(null)
   const net: AccNet = netOf(h) || picked || 'instagram'
   const typed = !!handleOf(h)
+  // Dès qu'il s'arrête de taper (ou colle son lien), Empire commence à lire son compte : le clic ne fait plus attendre.
+  const pasted = useRef(false)
+  useEffect(() => {
+    const handle = handleOf(h)
+    if (!/^[A-Za-z0-9._-]{3,60}$/.test(handle)) return
+    const t = setTimeout(() => warmProfile(net, handle), pasted.current ? 100 : 800)
+    pasted.current = false
+    return () => clearTimeout(t)
+  }, [h, net])
   const submit = () => { const handle = handleOf(h); onGo(handle ? { handle, net } : null) }
   return (
     <div data-account-field className="relative w-full max-w-2xl">
       {hint && <StartHint />}
       <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex w-full flex-col gap-2 rounded-2xl border border-empire/50 bg-[#101012] p-2 text-left shadow-[0_0_0_5px_rgba(218,252,104,0.07),0_24px_60px_rgba(0,0,0,0.55)] focus-within:border-empire sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
-          <input value={h} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" onChange={(e) => { setH(e.target.value); if (netOf(e.target.value)) setPicked(null) }} placeholder="@toncompte ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url" enterKeyHint="go" className="min-w-0 flex-1 bg-transparent py-3 text-base text-white placeholder:text-neutral-500 focus:outline-none sm:text-lg" />
+          <input value={h} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" onPaste={() => { pasted.current = true }} onChange={(e) => { setH(e.target.value); if (netOf(e.target.value)) setPicked(null) }} placeholder="@toncompte ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url" enterKeyHint="go" className="min-w-0 flex-1 bg-transparent py-3 text-base text-white placeholder:text-neutral-500 focus:outline-none sm:text-lg" />
           <span role="radiogroup" aria-label="Réseau" className="flex shrink-0 items-center gap-0.5 [&_svg]:h-5 [&_svg]:w-5">
             {ACC_NETS.map(({ n }) => (
               <button key={n} type="button" role="radio" aria-checked={typed && n === net} aria-label={n} onClick={() => setPicked(n)} className={`rounded-md p-0.5 transition ${typed && n === net ? 'opacity-100 ring-2 ring-empire' : typed ? 'opacity-25 hover:opacity-70' : 'opacity-60'}`}><NetIcon n={n as Net} /></button>

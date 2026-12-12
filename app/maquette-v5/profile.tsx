@@ -103,16 +103,43 @@ export function saveProfile(p: Profile | null) {
   }
 }
 
-/** Appelle la route du site. Rend null si rien d'exploitable (compte privé, introuvable, clé absente, réseau en panne). */
-export async function fetchProfile(net: ProfileNet, handle: string, signal?: AbortSignal): Promise<Profile | null> {
+const profileUrl = (net: ProfileNet, handle: string, warm = false) => `/api/maquette/profile?net=${net}&handle=${encodeURIComponent(handle)}${warm ? '&warm=1' : ''}`
+async function readProfile(url: string, signal?: AbortSignal): Promise<Profile | null> {
   try {
-    const r = await fetch(`/api/maquette/profile?net=${net}&handle=${encodeURIComponent(handle)}`, { signal })
+    const r = await fetch(url, { signal })
     if (!r.ok) return null
     const j = (await r.json()) as { profile?: Profile | null }
     return j?.profile ?? null
   } catch {
     return null
   }
+}
+
+/** Les comptes déjà en cours de lecture pendant que le visiteur tapait : le clic reprend la même lecture. */
+const warming = new Map<string, Promise<Profile | null>>()
+const warmKey = (net: ProfileNet, handle: string) => `${net}:${handle.replace(/^@/, '').toLowerCase()}`
+
+/**
+ * Lance la lecture du compte pendant que le visiteur tape (ou vient de coller son lien), avant son clic.
+ * Le serveur prépare aussi l'analyse et la recherche de concurrents. Rien n'est gardé ni notifié tant qu'il ne valide pas.
+ */
+export function warmProfile(net: ProfileNet, handle: string) {
+  const k = warmKey(net, handle)
+  if (warming.has(k)) return
+  warming.set(k, readProfile(profileUrl(net, handle, true)))
+  if (warming.size > 20) warming.delete(warming.keys().next().value as string)
+}
+
+/** Appelle la route du site. Rend null si rien d'exploitable (compte privé, introuvable, clé absente, réseau en panne). */
+export async function fetchProfile(net: ProfileNet, handle: string, signal?: AbortSignal): Promise<Profile | null> {
+  const pending = warming.get(warmKey(net, handle))
+  if (pending) {
+    // Déjà lu pendant la frappe : on prend ce résultat, et on dit au serveur que le visiteur a validé (base, Slack).
+    void readProfile(profileUrl(net, handle))
+    const p = await pending
+    if (p) return p
+  }
+  return readProfile(profileUrl(net, handle), signal)
 }
 
 /**

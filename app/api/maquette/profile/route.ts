@@ -29,7 +29,8 @@ const TTL_OK = 24 * 3600 * 1000
 const TTL_NULL = 3600 * 1000
 const VIEWS_PER_LIKE = 15 // comme viralViewsEstimate côté Empire : une photo n'a pas de vues, on les estime
 
-const cache = new Map<string, { at: number; ttl: number; value: Profile | null }>()
+/** `warmOnly` : lu pendant la frappe, pas encore validé par le visiteur (ni gardé en base, ni notifié). */
+const cache = new Map<string, { at: number; ttl: number; value: Profile | null; warmOnly?: boolean }>()
 const hits = new Map<string, number[]>() // IP → instants des appels (30 par 10 min)
 
 const enc = encodeURIComponent
@@ -188,14 +189,19 @@ export async function GET(req: NextRequest) {
   const ip = (req.headers.get('x-forwarded-for') || '').split(',').pop()?.trim() || 'local'
   if (tooMany(ip)) return NextResponse.json({ profile: null, reason: 'rate_limited' }, { status: 429 })
 
+  // `warm=1` : le visiteur tape encore. On lit pour gagner du temps, sans notifier ni garder en base.
+  const warm = req.nextUrl.searchParams.get('warm') === '1'
   const k = `${net}:${handle.toLowerCase()}`
   const hit = cache.get(k)
-  if (hit && Date.now() - hit.at < hit.ttl) return NextResponse.json({ profile: hit.value, cached: true })
+  // Lu pendant la frappe puis validé : on repasse par Render (déjà en mémoire là-bas, rapide) pour le garder en base et notifier.
+  const confirmingWarm = !!hit?.warmOnly && !warm
+  if (hit && Date.now() - hit.at < hit.ttl && !confirmingWarm) return NextResponse.json({ profile: hit.value, cached: true })
 
   let profile: Profile | null = null
   let reason: string | undefined
   // Une lecture déjà faite par Render dans les dernières heures ne renvoie pas de notification Slack.
   let upstreamCached = false
+  let firstConfirm = false
   const key = process.env.SCRAPECREATORS_API_KEY || ''
   if (key) {
     try {
@@ -209,7 +215,7 @@ export async function GET(req: NextRequest) {
   } else {
     // Render lit le profil pour nous. Il rend des URLs d'images brutes : on les fait passer par notre proxy.
     try {
-      const r = await fetch(`${EMPIRE_API}/api/public/profile-preview?net=${net}&handle=${enc(handle)}`, {
+      const r = await fetch(`${EMPIRE_API}/api/public/profile-preview?net=${net}&handle=${enc(handle)}${warm ? '&warm=1' : ''}`, {
         headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(25_000), cache: 'no-store',
       })
       if (r.status === 429) return NextResponse.json({ profile: null, reason: 'rate_limited' }, { status: 429 })
@@ -217,14 +223,17 @@ export async function GET(req: NextRequest) {
       profile = j?.profile ? proxify(j.profile as Profile) : null
       reason = j?.reason
       upstreamCached = j?.cached === true
+      firstConfirm = j?.firstConfirm === true
     } catch {
       profile = null
       reason = 'upstream'
     }
   }
-  cache.set(k, { at: Date.now(), ttl: profile ? TTL_OK : TTL_NULL, value: profile })
-  // Chaque compte saisi sur l'accueil part dans Slack, lu ou pas (Kevin, 11 décembre 2026). Jamais un compte déjà vu ces dernières heures.
-  if (!upstreamCached && reason !== 'rate_limited' && reason !== 'bad_request') await notifySiteSlack(accountEvent(net, handle, profile, reason || 'not_found'))
+  cache.set(k, { at: Date.now(), ttl: profile ? TTL_OK : TTL_NULL, value: profile, warmOnly: warm })
+  // Chaque compte saisi sur l'accueil part dans Slack, lu ou pas (Kevin, 11 décembre 2026). Jamais un compte déjà vu ces dernières heures,
+  // jamais pendant la frappe : seulement quand le visiteur valide.
+  const fresh = !upstreamCached || firstConfirm || (confirmingWarm && !profile)
+  if (!warm && fresh && reason !== 'rate_limited' && reason !== 'bad_request') await notifySiteSlack(accountEvent(net, handle, profile, reason || 'not_found'))
   return NextResponse.json({ profile, reason: profile ? undefined : reason || 'not_found' })
 }
 
