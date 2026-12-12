@@ -407,7 +407,7 @@ export type SceneProps = { play: boolean; onDone: () => void }
 /* Abonnés en clients                                                  */
 /* ------------------------------------------------------------------ */
 
-const HELLO = 'Salut Marie, merci pour le follow ! Tu es là pour quoi : du contenu gratuit, créer du contenu pour ta boîte, ou autre chose ? Tiens-moi au courant ❤️'
+const HELLO = 'Salut Marie, merci pour le follow ! Tu es là pour quoi : du contenu gratuit, créer du contenu pour ta boîte, ou autre chose ? Tiens-moi au courant.'
 export const D_WELCOME = [1900, 4400, 2500, 3000]
 export function WelcomeScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_WELCOME, play, onDone)

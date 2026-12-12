@@ -1554,7 +1554,7 @@ function FormatsTool({ profile, pay, requestAccount }: ToolCtx) {
               <motion.button key={`${r.key}-${src.id}`} type="button" onClick={() => { setFmt(i); setDetail(true) }} aria-pressed={on}
                 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: i * 0.09 }}
                 className={`${card} relative flex flex-col p-2 pt-4 text-left transition ${on ? 'border-empire/70 bg-empire/[0.06]' : 'hover:border-white/25'}`}>
-                {i === best && <span className="absolute -top-2.5 left-2 z-10 rounded-full bg-empire px-2 py-0.5 text-[10px] font-bold text-black">★ Le plus viral</span>}
+                {i === best && <span className="absolute -top-2.5 left-2 z-10 rounded-full bg-empire px-2 py-0.5 text-[10px] font-bold text-black">Le plus viral</span>}
                 <div className={writing ? 'animate-pulse' : ''}><RemakePhone k={r.key} src={src} others={others} title={writing ? '…' : titleOf(r)} items={ai(r.key)?.items} face={face} /></div>
                 <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500">{r.name}</p>
                 <p className="mt-0.5 line-clamp-2 text-[12.5px] font-semibold leading-snug">{writing ? <span className="text-neutral-500">Empire écrit le titre…</span> : titleOf(r)}</p>
@@ -1854,7 +1854,7 @@ function WatchTool({ pay }: ToolCtx) {
             <button type="button" onClick={() => setGone((g) => [...g, c.handle])} aria-label={`Ne plus suivre @${c.handle}`} className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-neutral-500 hover:bg-white/10 hover:text-white"><X className="h-3 w-3" /></button>
           </motion.span>
         ) : <span key={i} className="h-7 w-24 animate-pulse rounded-full bg-white/[0.06]" />)}
-        {extra.map((c) => <span key={c.key} className="flex items-center gap-1.5 rounded-full border border-empire/40 bg-empire/10 py-1 pl-2 pr-2.5 text-xs font-semibold">{c.status === 'busy' ? <Loader2 className="h-3 w-3 animate-spin" /> : c.status === 'bad' ? '⚠' : <Check className="h-3 w-3 text-empire" />}@{c.handle}</span>)}
+        {extra.map((c) => <span key={c.key} className="flex items-center gap-1.5 rounded-full border border-empire/40 bg-empire/10 py-1 pl-2 pr-2.5 text-xs font-semibold">{c.status === 'busy' ? <Loader2 className="h-3 w-3 animate-spin" /> : c.status === 'bad' ? <X className="h-3 w-3 text-red-400" /> : <Check className="h-3 w-3 text-empire" />}@{c.handle}</span>)}
         {adding ? (
           <form onSubmit={(e) => { e.preventDefault(); add(); pay() }} className="flex items-center gap-1">
             <input value={h} onChange={(e) => setH(e.target.value)} placeholder="@soncompte" autoCapitalize="none" autoFocus className="w-36 rounded-full border border-white/15 bg-black/40 px-3 py-1 text-xs text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
@@ -2217,7 +2217,7 @@ function RecycleCalendar({ reposts, trials, focus }: { reposts: CalItem[]; trial
                 <motion.div initial={{ opacity: 0, y: -24, scale: 0.7, rotate: -6 }} animate={{ opacity: dim ? 0.45 : 1, y: 0, scale: 1, rotate: 0 }} transition={{ delay: 0.2 + order * 0.14, type: 'spring', bounce: 0.45 }}
                   style={{ x: '-50%' }} className={`absolute bottom-1 left-1/2 top-5 aspect-[9/16] overflow-hidden rounded-md ring-2 ${trial ? 'ring-[#7cc4ff]' : 'ring-empire'}`}>
                   <Thumb src={it.thumb} className="h-full w-full" />
-                  <span className={`absolute left-0.5 top-0.5 rounded px-1 text-[8px] font-bold text-black ${trial ? 'bg-[#7cc4ff]' : 'bg-empire'}`}>{trial ? 'Essai' : '♻'}</span>
+                  <span className={`absolute left-0.5 top-0.5 rounded px-1 text-[8px] font-bold text-black ${trial ? 'bg-[#7cc4ff]' : 'bg-empire'}`}>{trial ? 'Essai' : 'Relance'}</span>
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent text-center text-[9px] font-bold tabular-nums">{it.stat}</span>
                 </motion.div>
               )}
@@ -2578,7 +2578,7 @@ function LinkLive({ short, real }: { short: string; real?: { clicks: number } })
       <div className="relative overflow-hidden rounded-2xl bg-white p-4 text-neutral-900">
         <div className="flex items-center gap-2"><span className="[&_svg]:h-4 [&_svg]:w-4"><NetIcon n="linkedin" /></span><span className="text-xs font-semibold text-neutral-500">Ton post, tel qu’il sort</span></div>
         <p className="mt-2 text-[13px] leading-snug text-neutral-700">…et c’est exactement ce qui a tout changé pour mes clients.</p>
-        <motion.p key={short} initial={{ backgroundColor: 'rgba(218,252,104,0.9)' }} animate={{ backgroundColor: 'rgba(218,252,104,0)' }} transition={{ duration: 1.4 }} className="mt-2 w-fit rounded px-1 text-[13px] font-semibold text-sky-700">👉 Réserve ton appel : {short}</motion.p>
+        <motion.p key={short} initial={{ backgroundColor: 'rgba(218,252,104,0.9)' }} animate={{ backgroundColor: 'rgba(218,252,104,0)' }} transition={{ duration: 1.4 }} className="mt-2 w-fit rounded px-1 text-[13px] font-semibold text-sky-700">Réserve ton appel : {short}</motion.p>
         <div className="mt-4 flex items-center">
           {fans.map((f, i) => (
             <motion.img key={f.name} src={f.photo} alt="" initial={false} animate={{ opacity: demo ? (t > i ? 1 : 0.15) : 0.15, y: demo && t === i + 1 ? [-10, 0] : 0, scale: demo && t > i ? 1 : 0.85 }} transition={{ duration: 0.35 }}
@@ -2724,7 +2724,7 @@ function LinkTool({ pay, profile }: ToolCtx) {
               <p className="truncate font-mono text-lg font-semibold">{short}</p>
               <p className="truncate text-xs text-neutral-400" role="status">
                 {waiting ? <span className="inline-flex items-center gap-1.5"><Loader2 className="h-3 w-3 animate-spin text-empire" /> On attend ton clic…</span>
-                  : lastAt ? <span className="text-empire">{clicks} clic{clicks > 1 ? 's' : ''} compté{clicks > 1 ? 's' : ''} ✓</span>
+                  : lastAt ? <span className="text-empire">{clicks} clic{clicks > 1 ? 's' : ''} compté{clicks > 1 ? 's' : ''}</span>
                     : <>vers {url.trim().replace(/^https?:\/\//i, '')}</>}
               </p>
             </div>
@@ -2797,7 +2797,7 @@ function KeywordTool({ profile, pay, requestAccount }: ToolCtx) {
                     <img src={fan.photo} alt="" className="h-6 w-6 rounded-full object-cover" /><p className="drop-shadow"><b>{fan.name.toLowerCase()}.pro</b> <span className="rounded bg-[#dafc68] px-1 font-bold text-black">{shown}</span></p>
                   </motion.div>}
                   {t >= 2 && <motion.div key="r" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="ml-7 flex items-center gap-2">
-                    <Avatar src={profile.photo} name={me} size="h-5 w-5" /><p className="drop-shadow"><b>{profile.handle}</b> Je t’envoie ça en privé 📩</p>
+                    <Avatar src={profile.photo} name={me} size="h-5 w-5" /><p className="drop-shadow"><b>{profile.handle}</b> Je t’envoie ça en privé.</p>
                   </motion.div>}
                 </AnimatePresence>
               </div>
@@ -2807,7 +2807,7 @@ function KeywordTool({ profile, pay, requestAccount }: ToolCtx) {
                   <motion.div key="dm" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ duration: 0.4, ease }} className="absolute inset-0 flex flex-col bg-white pt-7 text-[#17191c]">
                     <p className="flex items-center gap-2 border-b border-neutral-100 px-3 pb-2.5 font-semibold"><Avatar src={profile.photo} name={me} size="h-7 w-7" /><span className="leading-tight">{me}<span className="block text-[10px] font-normal text-neutral-400">Message privé</span></span></p>
                     <div className="flex flex-1 flex-col justify-end gap-1.5 px-3 pb-3">
-                      <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-neutral-100 px-3 py-2">Voici ta ressource 👉<br /><span className="break-all font-semibold text-sky-600 underline">{link || 'ton-lien'}</span></p>
+                      <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-neutral-100 px-3 py-2">Voici ta ressource :<br /><span className="break-all font-semibold text-sky-600 underline">{link || 'ton-lien'}</span></p>
                       {t >= 4 && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="max-w-[85%] rounded-2xl rounded-bl-md bg-neutral-100 px-3 py-2">Tu me laisses ton email pour la suite ?</motion.p>}
                       {t >= 5 && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ml-auto w-fit rounded-2xl rounded-br-md bg-[#3797f0] px-3 py-2 text-white">{fan.name.toLowerCase()}@gmail.com</motion.p>}
                     </div>
@@ -2847,7 +2847,7 @@ function WelcomeTool({ profile, pay, requestAccount }: ToolCtx) {
     </ToolFrame>
   )
   // Signé de son prénom, et de son métier s'il en a un vrai (jamais une catégorie Instagram comme « Community »).
-  const def = `Salut {prénom}, merci pour le follow !\nTu es là pour quoi ?\n1. Consommer du contenu gratuit\n2. Créer du contenu pour ta boîte\n3. Autre chose\nTiens-moi au courant, à bientôt ❤️\n${profile.firstName}`
+  const def = `Salut {prénom}, merci pour le follow !\nTu es là pour quoi ?\n1. Consommer du contenu gratuit\n2. Créer du contenu pour ta boîte\n3. Autre chose\nTiens-moi au courant, à bientôt.\n${profile.firstName}`
   const text = msg ?? def
   const on = WELCOME_NETS.filter((x) => nets[x.n])
   const fan = PEOPLE[3]
@@ -2897,7 +2897,7 @@ function WelcomeTool({ profile, pay, requestAccount }: ToolCtx) {
               <p className="flex items-center gap-2 border-b border-neutral-200 pb-2 font-semibold"><img src={fan.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> {li ? `${fan.name} Martin` : fan.name}</p>
               <AnimatePresence>
                 {t >= 1 && <motion.p key="m" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`ml-auto w-fit max-w-[90%] whitespace-pre-line rounded-2xl rounded-br-md px-3 py-2 text-white ${li ? 'bg-[#0a66c2]' : 'bg-[#3797f0]'}`}>{text.replace(/\{pr[ée]nom\}/gi, fan.name)}</motion.p>}
-                {t >= 2 && <motion.p key="r" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3 py-2">2, je veux créer du contenu pour ma boîte 🙏</motion.p>}
+                {t >= 2 && <motion.p key="r" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3 py-2">2, je veux créer du contenu pour ma boîte</motion.p>}
               </AnimatePresence>
             </div>
             <AnimatePresence>

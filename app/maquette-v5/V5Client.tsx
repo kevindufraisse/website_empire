@@ -154,25 +154,28 @@ function StartHint() {
   )
 }
 
-function AccountField({ onGo, cta = 'Voir sur mon compte', hint = false }: { onGo: (a: Account | null) => void; cta?: string; hint?: boolean }) {
+function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onGo: (a: Account | null) => void; cta?: string; hint?: boolean }) {
   const [h, setH] = useState('')
-  const [net, setNet] = useState<AccNet>('instagram')
-  const type = (v: string) => { setH(v); const n = netOf(v); if (n) setNet(n) }
+  // Le réseau se devine tout seul : un lien dit d'où il vient, un @ seul est un Instagram. Les icônes ne servent qu'à corriger.
+  const [picked, setPicked] = useState<AccNet | null>(null)
+  const net: AccNet = netOf(h) || picked || 'instagram'
+  const typed = !!handleOf(h)
   const submit = () => { const handle = handleOf(h); onGo(handle ? { handle, net } : null) }
   return (
-    <div data-account-field className="relative w-full max-w-xl">
+    <div data-account-field className="relative w-full max-w-2xl">
       {hint && <StartHint />}
-      <p className="mb-2.5 text-sm font-medium text-neutral-300">Donne ton compte Instagram, LinkedIn, TikTok ou YouTube : tu vois Empire tourner dessus.</p>
-      <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex w-full flex-col gap-2 rounded-2xl border border-white/15 bg-[#101012] p-2 text-left focus-within:border-empire/60 sm:flex-row sm:items-center">
-        <div role="radiogroup" aria-label="Ton réseau" className="flex items-center gap-1 pl-1">
-          {ACC_NETS.map(({ n }) => (
-            <button key={n} type="button" role="radio" aria-checked={n === net} onClick={() => setNet(n)} className={`rounded-lg p-0.5 transition ${n === net ? 'ring-2 ring-empire' : 'opacity-45 hover:opacity-80'}`}><NetIcon n={n as Net} /></button>
-          ))}
+      <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex w-full flex-col gap-2 rounded-2xl border border-empire/50 bg-[#101012] p-2 text-left shadow-[0_0_0_5px_rgba(218,252,104,0.07),0_24px_60px_rgba(0,0,0,0.55)] focus-within:border-empire sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
+          <input value={h} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" onChange={(e) => { setH(e.target.value); if (netOf(e.target.value)) setPicked(null) }} placeholder="@toncompte ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url" enterKeyHint="go" className="min-w-0 flex-1 bg-transparent py-3 text-base text-white placeholder:text-neutral-500 focus:outline-none sm:text-lg" />
+          <span role="radiogroup" aria-label="Réseau" className="flex shrink-0 items-center gap-0.5 [&_svg]:h-5 [&_svg]:w-5">
+            {ACC_NETS.map(({ n }) => (
+              <button key={n} type="button" role="radio" aria-checked={typed && n === net} aria-label={n} onClick={() => setPicked(n)} className={`rounded-md p-0.5 transition ${typed && n === net ? 'opacity-100 ring-2 ring-empire' : typed ? 'opacity-25 hover:opacity-70' : 'opacity-60'}`}><NetIcon n={n as Net} /></button>
+            ))}
+          </span>
         </div>
-        <input value={h} onChange={(e) => type(e.target.value)} aria-label="Ton compte" placeholder={ACC_NETS.find((x) => x.n === net)!.hint} autoCapitalize="none" autoCorrect="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent px-2 py-3 text-base text-white placeholder:text-neutral-500 focus:outline-none sm:text-lg" />
-        <button type="submit" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-empire px-5 py-3 font-semibold text-black transition hover:brightness-110">{cta} <ArrowRight className="h-4 w-4" /></button>
+        <button type="submit" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-empire px-6 py-3.5 text-base font-bold text-black transition hover:brightness-110">{cta} <ArrowRight className="h-4 w-4" /></button>
       </form>
-      <p className="mt-3 text-center text-sm text-neutral-500">Gratuit, sans carte. <button type="button" onClick={() => onGo(null)} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">Je n’ai pas encore de compte</button></p>
+      <p className="mt-3 text-center text-sm text-neutral-500">Gratuit, sans carte · résultat en 20 secondes · <button type="button" onClick={() => onGo(null)} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">je n’ai pas encore de compte</button></p>
     </div>
   )
 }
@@ -388,13 +391,13 @@ function StickyAccountBar({ onGo }: { onGo: (a: Account) => void }) {
           <div className="mx-auto w-full max-w-2xl rounded-2xl border border-empire/50 bg-[#101012]/90 p-2.5 shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl">
             <p className="flex items-center gap-2 px-2 pb-2 pt-0.5 text-[13px] font-semibold text-white">
               <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-empire opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-empire" /></span>
-              Mets ton compte : tout ce que tu vois ici se refait avec tes vrais posts
+              Analyse ton compte : tout ce que tu vois ici se refait avec tes vrais posts
               <span className="ml-auto flex items-center gap-1 opacity-80 [&_svg]:h-4 [&_svg]:w-4">{(['instagram', 'tiktok', 'linkedin', 'youtube'] as Net[]).map((n) => <NetIcon key={n} n={n} />)}</span>
             </p>
             <div className="flex items-center gap-2">
             <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-black/50 pl-1">
-              <input value={h} onChange={(e) => setH(e.target.value)} aria-label="Ton compte" placeholder="@toncompte ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
-              <button type="submit" disabled={!handleOf(h)} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-empire px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-60">Voir <ArrowRight className="h-4 w-4" /></button>
+              <input value={h} onChange={(e) => setH(e.target.value)} aria-label="Ton compte" placeholder="@toncompte ou le lien de ton profil" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
+              <button type="submit" disabled={!handleOf(h)} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-empire px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-60">Analyser <ArrowRight className="h-4 w-4" /></button>
             </form>
             <button type="button" onClick={() => setClosed(true)} aria-label="Masquer la barre" className="shrink-0 rounded-lg px-2 py-2 text-neutral-500 hover:text-white">×</button>
             </div>
@@ -644,16 +647,67 @@ function AgentChip({ done, doneLabel = 'Fait, sans toi' }: { done: boolean; done
 
 /** Le bouton d'une scène : voir est gratuit, lancer passe par la porte (compte puis formule). L'onglet Community passe par la bêta. */
 type Launch = (ask: Ask) => void
+/**
+ * Les quatre transformations, l'une sous l'autre : on les découvre en scrollant (idées en vues, vues en abonnés,
+ * abonnés en clients). La barre collée en haut dit où on en est ; un clic amène à la transformation.
+ */
 function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
-  const [tabId, setTabId] = useState<TabId>("temps")
+  const [active, setActive] = useState<TabId>('temps')
+  useEffect(() => {
+    const els = TABS.map((t) => document.getElementById(`scene-${t.id}`)).filter(Boolean) as HTMLElement[]
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) if (e.isIntersecting) setActive(e.target.id.replace('scene-', '') as TabId)
+    }, { rootMargin: '-40% 0px -55% 0px' })
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [])
+  // Sur téléphone, la barre défile : la transformation en cours reste visible.
+  const bar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = bar.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+    const box = bar.current
+    if (el && box) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.clientWidth) / 2, behavior: 'smooth' })
+  }, [active])
+  const goTo = (id: TabId) => {
+    const el = document.getElementById(`scene-${id}`)
+    if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 120, behavior: 'smooth' })
+  }
+  return (
+    <section id="scene" className="scroll-mt-16 px-4 pb-24 sm:px-6 md:pb-32">
+      <div className="mx-auto max-w-6xl">
+        <div className="sticky top-[56px] z-30 -mx-4 bg-[#090909]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
+          <div ref={bar} role="tablist" className="relative mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl bg-white/[0.06] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {TABS.map((t) => {
+              const on = t.id === active
+              return (
+                <button key={t.id} role="tab" aria-selected={on} type="button" onClick={() => goTo(t.id)} className={`relative shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition sm:px-5 sm:py-2.5 sm:text-base ${on ? 'text-black' : 'text-neutral-400 hover:text-white'}`}>
+                  {on && <motion.span layoutId="scene-tab-pill" className="absolute inset-0 rounded-xl bg-empire" transition={{ duration: 0.35, ease }} />}
+                  <span className="relative">
+                    <span className="sm:hidden">{t.short ?? t.title}</span><span className="hidden sm:inline">{t.title}</span>
+                    {t.soon && <span className={`ml-1.5 rounded-full px-1.5 py-0.5 align-middle text-[9px] font-semibold sm:text-[11px] ${on ? 'bg-black/15 text-black' : 'bg-white/10 text-neutral-400'}`}>Bêta</span>}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        {TABS.map((t, k) => <TabScene key={t.id} tab={t} n={k + 1} onTry={onTry} jump={jump?.tab === t.id ? jump : null} />)}
+        <p className="mt-12 text-center text-xs text-neutral-600">Les vidéos sont celles du compte de Kevin, fondateur d’Empire, avec leurs vues sur Instagram, TikTok, Threads, X et YouTube. Les autres chiffres sont des exemples.</p>
+      </div>
+    </section>
+  )
+}
+
+/** Une transformation : son titre, ses fonctionnalités qui défilent, et le téléphone. Le téléphone ne se monte qu'à l'approche. */
+function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
   const [i, setI] = useState(0)
   const [auto, setAuto] = useState(true)
   const [run, setRun] = useState(0)
   const [shown, setShown] = useState(false)
-  const [note, setNote] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const play = useInView(ref, { amount: 0.35 })
-  const tab = TABS.find((t) => t.id === tabId)!
+  const near = useInView(ref, { once: true, margin: '600px 0px' })
+  const tabId = tab.id
   const line = tab.lines[i]
   const key = `${tabId}-${line.id}-${run}`
   const last = line.durations[line.durations.length - 1]
@@ -669,19 +723,17 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
   }, [key, play])
 
   const bring = () => {
-    const el = document.getElementById('scene')
+    const el = ref.current
     if (!el) return
     const top = el.getBoundingClientRect().top
-    if (Math.abs(top - 56) > 24) window.scrollTo({ top: window.scrollY + top - 56, behavior: 'smooth' })
+    if (Math.abs(top - 120) > 24) window.scrollTo({ top: window.scrollY + top - 120, behavior: 'smooth' })
   }
-  const pick = (k: number) => { setI(k); setAuto(false); setRun((r) => r + 1); setNote(false) }
-  const pickTab = (id: TabId) => { setTabId(id); setI(0); setAuto(false); setRun((r) => r + 1); setNote(false); bring() }
+  const pick = (k: number) => { setI(k); setAuto(false); setRun((r) => r + 1) }
   // Une fonctionnalité choisie dans le menu du header : on ouvre sa scène et on l'amène à l'écran.
   useEffect(() => {
     if (!jump) return
-    const t = TABS.find((x) => x.id === jump.tab) ?? TABS[0]
-    const k = Math.max(0, t.lines.findIndex((l) => l.id === jump.line))
-    setTabId(t.id); setI(k); setAuto(false); setRun((r) => r + 1); setNote(false)
+    const k = Math.max(0, tab.lines.findIndex((l) => l.id === jump.line))
+    setI(k); setAuto(false); setRun((r) => r + 1)
     requestAnimationFrame(bring)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump])
@@ -694,27 +746,9 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
   const tryIt = () => onTry(line.id, !!tab.soon)
 
   return (
-    <section id="scene" className="scroll-mt-16 px-4 pb-24 sm:px-6 md:pb-32">
-      <div ref={ref} className="mx-auto max-w-6xl">
-        {/* Les quatre transformations, en pilules : une seule chose bouge ici, la pilule. La progression, c'est la petite barre de chaque fonctionnalité. */}
-        <div className="sticky top-[56px] z-30 -mx-4 bg-[#090909]/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
-          <div role="tablist" className="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl bg-white/[0.06] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {TABS.map((t) => {
-              const on = t.id === tabId
-              return (
-                <button key={t.id} role="tab" aria-selected={on} type="button" onClick={() => pickTab(t.id)} className={`relative shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition sm:px-5 sm:py-2.5 sm:text-base ${on ? 'text-black' : 'text-neutral-400 hover:text-white'}`}>
-                  {on && <motion.span layoutId="scene-tab-pill" className="absolute inset-0 rounded-xl bg-empire" transition={{ duration: 0.35, ease }} />}
-                  <span className="relative">
-                    <span className="sm:hidden">{t.short ?? t.title}</span><span className="hidden sm:inline">{t.title}</span>
-                    {t.soon && <span className={`ml-1.5 rounded-full px-1.5 py-0.5 align-middle text-[9px] font-semibold sm:text-[11px] ${on ? 'bg-black/15 text-black' : 'bg-white/10 text-neutral-400'}`}>Bêta</span>}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="mt-8 grid items-center gap-y-6 lg:mt-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
+    <div id={`scene-${tabId}`} ref={ref} className="pt-16 lg:pt-24">
+        <p className="mb-5 text-center text-sm font-semibold uppercase tracking-[0.16em] text-empire lg:text-left">{n} · {tab.title}</p>
+<div className="grid items-center gap-y-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
           {/* Sur téléphone : titre, repères, téléphone, puis le bouton. Sur ordinateur : une colonne de texte à gauche. */}
           <div className="contents lg:block">
             <AnimatePresence mode="wait">
@@ -753,7 +787,7 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
           <div className="relative isolate order-3 mx-auto mb-16 mt-8 w-fit lg:mb-0 lg:mt-0">
             <Aura />
             <AgentChip done={shown} doneLabel={tab.soon ? 'En bêta' : undefined} />
-            <Tilt><Phone><line.Scene key={key} play={play} onDone={onDone} /></Phone></Tilt>
+            <Tilt><Phone>{near ? <line.Scene key={key} play={play} onDone={onDone} /> : <div className="h-full w-full bg-[#0b0b0c]" />}</Phone></Tilt>
             {(line.id === 'copy' || line.id === 'clone') && <div className="absolute right-[calc(100%-22px)] top-16 z-10 hidden lg:block"><CompetitorReelCard lineId={line.id} onOpen={tryIt} /></div>}
             <div className="pointer-events-none absolute inset-x-0 top-full mt-4 flex justify-center lg:inset-x-auto lg:bottom-16 lg:right-[calc(100%-22px)] lg:top-auto lg:mt-0">
               <AnimatePresence>
@@ -771,9 +805,7 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
             </div>
           </div>
         </div>
-        <p className="mt-12 text-center text-xs text-neutral-600">Les vidéos sont celles du compte de Kevin, fondateur d’Empire, avec leurs vues sur Instagram, TikTok, Threads, X et YouTube. Les autres chiffres sont des exemples.</p>
-      </div>
-    </section>
+    </div>
   )
 }
 
@@ -1085,8 +1117,8 @@ function Shell() {
             {paid
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>
               : <>
-                <a href="https://app.empire-internet.com/login" className="text-sm font-medium text-neutral-300 hover:text-white">Se connecter</a>
-                <button type="button" onClick={() => launch({ label: 'Empire' })} className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">S’inscrire</button>
+                <a href="https://app.empire-internet.com/login" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white min-[420px]:inline">Se connecter</a>
+                <button type="button" onClick={() => launch({ label: 'Empire' })} className="whitespace-nowrap rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">S’inscrire</button>
               </>}
           </div>
         </nav>
