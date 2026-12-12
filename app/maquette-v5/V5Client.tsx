@@ -775,24 +775,45 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
   }, [])
+  /** Amène une fonctionnalité au milieu de l'écran. */
+  const goToFeat = (id: string) => {
+    const el = document.getElementById(`feat-${id}`)
+    if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - (window.innerHeight - el.offsetHeight) / 2, behavior: 'smooth' })
+  }
   // Une fonctionnalité choisie dans le menu du header : on scrolle jusqu'à elle.
   useEffect(() => {
     if (!jump) return
-    const el = document.getElementById(`feat-${jump.line}`)
-    if (el) requestAnimationFrame(() => window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - (window.innerHeight - el.offsetHeight) / 2, behavior: 'smooth' }))
+    requestAnimationFrame(() => goToFeat(jump.line))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump])
   const line = tab.lines[i]
   return (
     <div id={`scene-${tab.id}`} ref={ref} className="pt-16 lg:pt-20">
       <p className="text-center text-sm font-semibold uppercase tracking-[0.16em] text-empire lg:text-left">{n} · {tab.title}</p>
-      <div className="lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:gap-8">
+      <div className="lg:grid lg:grid-cols-[180px_1fr_0.85fr] lg:gap-8">
+        {desktop && (
+          <nav aria-label={`Fonctionnalités · ${tab.title}`} className="relative">
+            <div style={{ top: PIN_TOP }} className="sticky flex h-[calc(100svh-124px)] flex-col justify-center">
+              <ol className="space-y-1 border-l border-white/10">
+                {tab.lines.map((l, k) => {
+                  const on = k === i
+                  return (
+                    <li key={l.id}>
+                      <button type="button" onClick={() => goToFeat(l.id)} aria-current={on ? 'step' : undefined} className={`relative -ml-px block w-full border-l-2 py-1.5 pl-4 text-left text-[14px] leading-tight transition ${on ? 'border-empire font-semibold text-white' : 'border-transparent text-neutral-500 hover:text-neutral-300'}`}>{l.label}</button>
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
+          </nav>
+        )}
         <div>
           {tab.lines.map((l, k) => {
             const on = !desktop || k === i
             return (
               <div key={l.id} id={`feat-${l.id}`} data-feature={k} className={`flex flex-col justify-center py-12 transition-opacity duration-500 lg:min-h-[70svh] lg:py-0 ${on ? 'opacity-100' : 'opacity-25'}`}>
-                <h2 className={`${display} text-balance text-center text-4xl sm:text-5xl lg:text-left lg:text-6xl`}>{l.label}</h2>
-                <p className="mx-auto mt-4 max-w-md text-balance text-center text-lg leading-snug text-neutral-300 sm:text-xl lg:mx-0 lg:mt-5 lg:text-left lg:text-2xl">
+                <h2 className={`${display} text-balance text-center text-4xl sm:text-5xl lg:text-left lg:text-[3.25rem] lg:leading-[1.05]`}>{l.label}</h2>
+                <p className="mx-auto mt-4 max-w-md text-balance text-center text-lg leading-snug text-neutral-300 sm:text-xl lg:mx-0 lg:mt-5 lg:text-left lg:text-xl">
                   {l.a} <span className="text-neutral-400">{l.b}</span>
                 </p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-4 lg:mt-8 lg:justify-start">
