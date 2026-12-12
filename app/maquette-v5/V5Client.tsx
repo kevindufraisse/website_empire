@@ -10,7 +10,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ComponentT
 import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
 import {
   ArrowDown, ArrowRight, Bot, Camera, Check, ChevronDown, Clapperboard, Eye, Film, FlaskConical, Hand, LayoutGrid, Link as LinkIcon,
-  Mail, MessageSquare, Pencil, Plus, RefreshCw, Rocket, Share2, ShoppingBag, Sparkles, Trophy, Users,
+  Mail, MessageSquare, Pencil, Plus, RefreshCw, Rocket, Share2, ShoppingBag, Sparkles, Trophy, Users, X,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
@@ -369,38 +369,39 @@ function ReelImg({ src }: { src: string }) {
  */
 function StickyAccountBar({ onGo }: { onGo: (a: Account) => void }) {
   const [show, setShow] = useState(false)
-  const [closed, setClosed] = useState(false)
+  // Fermée, elle ne revient plus pendant la visite.
+  const [closed, setClosed] = useState(() => { try { return sessionStorage.getItem('empire_v5_bar_closed') === '1' } catch { return false } })
   const [h, setH] = useState('')
   useEffect(() => {
     const vis = new Set<Element>()
     let past = window.scrollY > 260
-    const upd = () => setShow(past && vis.size === 0)
+    // Sur téléphone, elle se range pendant les fonctionnalités : elle cachait le téléphone des cartes.
+    const mobile = window.matchMedia('(max-width: 1023px)')
+    let inScene = false
+    const upd = () => setShow(past && vis.size === 0 && !(mobile.matches && inScene))
     const io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) vis.add(e.target); else vis.delete(e.target) } upd() })
     document.querySelectorAll('[data-account-field]').forEach((el) => io.observe(el))
+    const scene = document.getElementById('scene')
+    const io2 = new IntersectionObserver((es) => { inScene = es.some((e) => e.isIntersecting); upd() }, { rootMargin: '-20% 0px -20% 0px' })
+    if (scene) io2.observe(scene)
     const onScroll = () => { const p = window.scrollY > 260; if (p !== past) { past = p; upd() } }
     window.addEventListener('scroll', onScroll, { passive: true })
     upd()
-    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll) }
+    return () => { io.disconnect(); io2.disconnect(); window.removeEventListener('scroll', onScroll) }
   }, [])
+  const close = () => { setClosed(true); try { sessionStorage.setItem('empire_v5_bar_closed', '1') } catch { /* navigation privée */ } }
   const submit = () => { const handle = handleOf(h); if (handle) onGo({ handle, net: netOf(h) || 'instagram' }) }
   return (
     <AnimatePresence>
       {show && !closed && (
         <motion.div key="sticky-account" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25, ease }}
           className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:pb-5">
-          <div className="mx-auto w-full max-w-2xl rounded-2xl border border-empire/50 bg-[#101012]/90 p-2.5 shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl">
-            <p className="flex items-center gap-2 px-2 pb-2 pt-0.5 text-[13px] font-semibold text-white">
-              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-empire opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-empire" /></span>
-              Analyse ton compte : tout ce que tu vois ici se refait avec tes vrais posts
-              <span className="ml-auto flex items-center gap-1 opacity-80 [&_svg]:h-4 [&_svg]:w-4">{(['instagram', 'tiktok', 'linkedin', 'youtube'] as Net[]).map((n) => <NetIcon key={n} n={n} />)}</span>
-            </p>
-            <div className="flex items-center gap-2">
-            <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-black/50 pl-1">
-              <input value={h} onChange={(e) => setH(e.target.value)} aria-label="Ton compte" placeholder="@toncompte ou le lien de ton profil" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
-              <button type="submit" disabled={!handleOf(h)} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-empire px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-60">Analyser <ArrowRight className="h-4 w-4" /></button>
+          <div className="mx-auto flex w-full max-w-xl items-center gap-1.5 rounded-2xl border border-empire/50 bg-[#101012]/95 p-1.5 shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+            <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex min-w-0 flex-1 items-center gap-1.5">
+              <input value={h} onChange={(e) => setH(e.target.value)} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" placeholder="Ton @ ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
+              <button type="submit" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-empire px-3.5 py-2 text-sm font-bold text-black transition hover:brightness-110">Analyser mon compte</button>
             </form>
-            <button type="button" onClick={() => setClosed(true)} aria-label="Masquer la barre" className="shrink-0 rounded-lg px-2 py-2 text-neutral-500 hover:text-white">×</button>
-            </div>
+            <button type="button" onClick={close} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-neutral-400 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
           </div>
         </motion.div>
       )}
@@ -756,6 +757,38 @@ function FeaturePhone({ line, scale, chips = false, beta = false }: { line: Line
   )
 }
 
+/** La taille du téléphone dans une carte, sur un écran de téléphone : il tient sous le texte. */
+function useCardPhoneScale() {
+  const [s, setS] = useState(0.6)
+  useEffect(() => {
+    const f = () => setS(Math.max(0.42, Math.min(0.8, (window.innerHeight - PIN_TOP - 290) / 620)))
+    f()
+    window.addEventListener('resize', f)
+    return () => window.removeEventListener('resize', f)
+  }, [])
+  return s
+}
+
+/**
+ * Sur téléphone : chaque fonctionnalité est une carte qui monte et se pose sur la précédente.
+ * Les cartes déjà vues restent empilées en haut, un peu décalées : on voit qu'on avance.
+ */
+function StackCard({ line, k, count, beta, onTry }: { line: Line; k: number; count: number; beta: boolean; onTry: (id: string, beta: boolean) => void }) {
+  const scale = useCardPhoneScale()
+  return (
+    <div id={`feat-${line.id}`} data-feature={k} style={{ top: PIN_TOP + 4 + k * 10, height: `calc(100svh - ${PIN_TOP + 16 + k * 10}px)` }}
+      className="sticky mb-6 flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#111113] px-5 pb-4 pt-5 shadow-[0_-18px_40px_rgba(0,0,0,0.65)]">
+      <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">{k + 1} / {count}</p>
+      <h2 className={`${display} mt-1 text-balance text-center text-3xl`}>{line.label}</h2>
+      <p className="mx-auto mt-2 line-clamp-3 max-w-sm text-balance text-center text-[15px] leading-snug text-neutral-300">{line.a} <span className="text-neutral-400">{line.b}</span></p>
+      <div className="mt-3 flex justify-center">
+        <button type="button" onClick={() => onTry(line.id, beta)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-4 py-2.5 text-[15px] font-semibold text-black">{line.cta} <ArrowRight className="h-4 w-4" /></button>
+      </div>
+      <div className="mt-4 flex flex-1 items-start justify-center"><FeaturePhone line={line} scale={scale} /></div>
+    </div>
+  )
+}
+
 /**
  * Une transformation : ses fonctionnalités l'une sous l'autre, qu'on découvre en scrollant.
  * Sur ordinateur, le téléphone reste fixé à droite et montre la fonctionnalité au milieu de l'écran ; les autres s'estompent.
@@ -811,6 +844,7 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
           {tab.lines.map((l, k) => {
             const on = !desktop || k === i
             return (
+              !desktop ? <StackCard key={l.id} line={l} k={k} count={tab.lines.length} beta={!!tab.soon} onTry={onTry} /> :
               <div key={l.id} id={`feat-${l.id}`} data-feature={k} className={`flex flex-col justify-center py-12 transition-opacity duration-500 lg:min-h-[70svh] lg:py-0 ${on ? 'opacity-100' : 'opacity-25'}`}>
                 <h2 className={`${display} text-balance text-center text-4xl sm:text-5xl lg:text-left lg:text-[3.25rem] lg:leading-[1.05]`}>{l.label}</h2>
                 <p className="mx-auto mt-4 max-w-md text-balance text-center text-lg leading-snug text-neutral-300 sm:text-xl lg:mx-0 lg:mt-5 lg:text-left lg:text-xl">
@@ -819,7 +853,6 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-4 lg:mt-8 lg:justify-start">
                   <button type="button" onClick={() => onTry(l.id, !!tab.soon)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-3 font-semibold text-black transition hover:brightness-110">{l.cta} <ArrowRight className="h-4 w-4" /></button>
                 </div>
-                {!desktop && <div className="mt-8"><FeaturePhone line={l} /></div>}
               </div>
             )
           })}
