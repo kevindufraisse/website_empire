@@ -644,7 +644,7 @@ function CompetitorReelCard({ lineId, onOpen, className = '' }: { lineId: string
   const tool = lineId === 'clone' ? 'Clone vidéo IA' : 'Refaire un reel viral'
   return (
     <motion.div key={lineId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.3 }}
-      className={`w-[280px] rounded-2xl border border-white/10 bg-[#121214]/95 p-3 text-left shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur ${className}`}>
+      className={`rounded-2xl border border-white/10 bg-[#121214]/95 p-3 text-left shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur ${className}`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">{tool}</p>
       <p className="mt-0.5 text-[13px] font-semibold">{comp.example ? 'Ce qui perce en ce moment' : 'Trouvé chez tes concurrents'}</p>
       <p className="text-[11.5px] text-neutral-400">{lineId === 'clone' ? 'Choisis celui à cloner avec ton visage.' : 'Choisis celui à refaire avec tes mots.'}</p>
@@ -798,6 +798,9 @@ function useIsDesktop() {
 }
 
 /** La taille du téléphone fixé à droite, sur ordinateur : il tient sous l'en-tête. */
+/** Place gardée sous le téléphone pour la carte « Ce qui perce » (copy / clone). */
+const CARD_ROOM = 280
+
 function useStickyPhoneScale() {
   const [s, setS] = useState<number | undefined>(undefined)
   useEffect(() => {
@@ -836,7 +839,7 @@ function FeaturePhone({ line, scale, chips = false, beta = false, active }: { li
       {chips && <AgentChip done={shown} doneLabel={beta ? 'En bêta' : undefined} />}
       <Tilt><Phone scale={scale}>{near ? <line.Scene key={key} play={play} onDone={onDone} /> : <div className="h-full w-full bg-[#0b0b0c]" />}</Phone></Tilt>
       {chips && (
-        <div className="pointer-events-none absolute bottom-16 right-[calc(100%-22px)] flex">
+        <div className="pointer-events-none absolute bottom-16 -left-8 z-10 flex">
           <AnimatePresence>
             {shown && (
               <motion.div key={key} initial={{ opacity: 0, y: 14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5, ease }} className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-black shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
@@ -894,6 +897,7 @@ function StackCard({ line, k, count, beta, onTry, active }: { line: Line; k: num
 function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
   const desktop = useIsDesktop()
   const scale = useStickyPhoneScale()
+  const hasComp = useCompetitors().list.some((c) => c.best?.thumb && /^https?:/.test(c.best.url))
   const [i, setI] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
   // Sur téléphone : la carte devant toi, celle dont le haut a passé le milieu de l'écran. Elle seule joue son animation.
@@ -940,6 +944,7 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump])
   const line = tab.lines[i]
+  const withCard = desktop && hasComp && (line.id === 'copy' || line.id === 'clone')
   return (
     <div id={`scene-${tab.id}`} ref={ref} className="pt-16 lg:pt-20">
       <p className="text-center text-sm font-semibold uppercase tracking-[0.16em] text-empire lg:text-left">{n} · {tab.title}</p>
@@ -985,9 +990,9 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
         </div>
         {desktop && (
           <div className="relative">
-            <div style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP}px)` }} className="sticky flex items-center justify-center">
-              <FeaturePhone key={line.id} line={line} scale={scale} chips beta={!!tab.soon} />
-              {(line.id === 'copy' || line.id === 'clone') && <div className="absolute right-[calc(50%+110px)] top-24 z-10"><CompetitorReelCard lineId={line.id} onOpen={() => onTry(line.id, !!tab.soon)} /></div>}
+            <div style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP}px)` }} className="sticky flex flex-col items-center justify-center gap-4">
+              <FeaturePhone key={line.id} line={line} scale={withCard && scale ? Math.max(0.5, scale - CARD_ROOM / 620) : scale} chips beta={!!tab.soon} />
+              {withCard && <CompetitorReelCard lineId={line.id} onOpen={() => onTry(line.id, !!tab.soon)} className="w-[340px] max-w-full" />}
             </div>
           </div>
         )}
