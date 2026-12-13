@@ -708,9 +708,22 @@ function CompetitorReelPicker({ onPick, maxDurationS }: { onPick: (r: Reel) => v
     .filter(({ r }) => r.thumb && /^https?:/.test(r.url) && (!maxDurationS || !r.durationS || r.durationS <= maxDurationS) && !seen.has(r.url) && !!seen.add(r.url))
     .sort((a, b) => b.r.views - a.r.views)
     .slice(0, 8)
+  // Aucun concurrent trouvé : les reels qui percent en ce moment dans sa niche (ou en business), jamais un écran vide.
+  const ins = useInsight()
+  const fallbackQ = !comp.loading && !items.length ? (comp.niche || ins.value?.niche || 'entrepreneur business').split(/\s+/).slice(0, 4).join(' ') : null
+  const viral = useViral(fallbackQ)
+  if (!items.length && viral?.length) {
+    for (const r of viral) {
+      if (!r.thumb || !/^https?:/.test(r.url) || (maxDurationS && r.durationS && r.durationS > maxDurationS) || seen.has(r.url)) continue
+      seen.add(r.url)
+      items.push({ c: { handle: (r.author || 'createur').replace(/^@/, ''), net: r.net, photo: r.authorPhoto ?? null, best: r, reels: [r] }, r })
+      if (items.length >= 8) break
+    }
+  }
+  const waiting = comp.loading || (!!fallbackQ && viral === null)
   const top = items.slice(0, 4).map((x) => x.r.url).join('|')
   useEffect(() => { if (top) top.split('|').forEach((u) => { fetchTranscript(u) }) }, [top])
-  if (paste || (!comp.loading && !items.length)) return (
+  if (paste || (!waiting && !items.length)) return (
     <div className="space-y-2">
       <ReelFinder allowTopic={false} onReel={onPick} placeholder="Colle le lien du reel" maxDurationS={maxDurationS} tooLong="Prends un reel de moins de 3 minutes." />
       {items.length > 0 && <button type="button" onClick={() => setPaste(false)} className="text-xs font-semibold text-neutral-400 hover:text-white">Revenir aux reels de mes concurrents</button>}
@@ -718,17 +731,17 @@ function CompetitorReelPicker({ onPick, maxDurationS }: { onPick: (r: Reel) => v
   )
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-        {(comp.loading && !items.length ? Array.from({ length: 8 }, () => null) : items).map((x, i) => x ? (
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-8">
+        {(waiting && !items.length ? Array.from({ length: 8 }, () => null) : items).map((x, i) => x ? (
           <motion.button key={x.r.url} type="button" onClick={() => onPick(x.r)} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: i * 0.04 }} whileHover={{ scale: 1.07, zIndex: 10 }}
             className="group relative overflow-hidden rounded-2xl bg-[#141416] text-left ring-1 ring-white/10 transition-shadow hover:shadow-[0_20px_60px_rgba(0,0,0,0.7)] hover:ring-2 hover:ring-empire">
             <div className="relative">
               <HoverThumb reel={x.r} sound className="aspect-[9/16] w-full" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
               <span className="absolute right-2 top-2 origin-top-right scale-75"><NetIcon n={x.r.net} /></span>
-              <p className={`${display} absolute bottom-2 left-2 text-xl tabular-nums text-white lg:text-[15px]`}>{fmtViews(x.r.views)}<span className="ml-1 text-[11px] font-normal tracking-normal text-neutral-300 lg:text-[9px]">vues</span></p>
+              <p className={`${display} absolute bottom-1.5 left-2 text-[15px] tabular-nums text-white sm:text-xl lg:text-[15px]`}>{fmtViews(x.r.views)}<span className="ml-1 hidden text-[11px] font-normal tracking-normal text-neutral-300 sm:inline lg:text-[9px]">vues</span></p>
             </div>
-            <p className="flex min-w-0 items-center gap-1.5 px-2.5 py-2 text-[12px] text-neutral-300 lg:px-2 lg:text-[10.5px]"><Avatar src={x.c.photo} name={x.c.handle} size="h-5 w-5" /><span className="truncate">@{x.c.handle}</span></p>
+            <p className="flex min-w-0 items-center gap-1.5 px-2 py-1.5 text-[10.5px] text-neutral-300 sm:px-2.5 sm:py-2 sm:text-[12px] lg:px-2 lg:text-[10.5px]"><Avatar src={x.c.photo} name={x.c.handle} size="h-5 w-5" /><span className="truncate">@{x.c.handle}</span></p>
           </motion.button>
         ) : <div key={i} className="aspect-[9/16] animate-pulse rounded-2xl bg-white/[0.05]" style={{ animationDelay: `${i * 90}ms` }} />)}
       </div>
