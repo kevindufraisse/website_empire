@@ -5,8 +5,8 @@ import V5Client from './maquette-v5/V5Client'
  * L'ancien accueil (HeroSection, TopCreators, démo, FAQ…) reste dans components/sections et dans l'historique git.
  */
 export const metadata = {
-  title: 'Empire Internet · Turn content into customers',
-  description: 'Empire helps you discover what works, create content, grow your audience and convert attention into customers.',
+  title: 'Empire Internet · Transforme ton contenu en clients',
+  description: 'Empire te montre ce qui marche, crée tes contenus, fait grandir ton audience et transforme l’attention en clients.',
 }
 
 export default function Page() {
