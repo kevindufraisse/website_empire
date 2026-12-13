@@ -18,9 +18,10 @@ export async function POST(req: NextRequest) {
   list.push(now)
   hits.set(ip, list)
   if (list.length > 8) return NextResponse.json({ ok: false, reason: 'rate_limited' }, { status: 429 })
-  const body = (await req.json().catch(() => ({}))) as { email?: unknown; feature?: unknown }
+  const body = (await req.json().catch(() => ({}))) as { email?: unknown; feature?: unknown; handle?: unknown }
   const email = String(body.email || '').trim().toLowerCase()
   const feature = String(body.feature || '').replace(/[^\p{L}\p{N} '’-]/gu, '').slice(0, 60)
+  const handle = String(body.handle || '').replace(/[^\w.-]/g, '').slice(0, 40)
   if (!EMAIL_RX.test(email)) return NextResponse.json({ ok: false, reason: 'bad_email' }, { status: 400 })
   await Promise.allSettled([
     notifyLead({
@@ -28,10 +29,10 @@ export async function POST(req: NextRequest) {
       firstName: '',
       email,
       source: 'website-home-test',
-      fields: { feature, message: `Email laissé sur l'accueil pour tester ${feature || 'un outil'} (sans compte réseau)` },
-      noteLines: [feature ? `- **Outil testé:** ${feature}` : ''],
+      fields: { feature, ...(handle ? { handle } : {}), message: handle ? `${feature || 'Analyse'} téléchargée sur l'accueil pour @${handle}` : `Email laissé sur l'accueil pour tester ${feature || 'un outil'} (sans compte réseau)` },
+      noteLines: [feature ? `- **Outil testé:** ${feature}` : '', handle ? `- **Compte:** @${handle}` : ''],
     }),
-    notifySiteSlack({ kind: 'beta', title: `Email laissé sur l'accueil pour tester ${feature || 'un outil'}`, lines: [email, 'Sans compte réseau'], fields: { email, feature, source: 'accueil-test' } }),
+    notifySiteSlack({ kind: 'beta', title: `Email laissé sur l'accueil pour tester ${feature || 'un outil'}`, lines: [email, handle ? `@${handle}` : 'Sans compte réseau'], fields: { email, feature, source: 'accueil-test' } }),
   ])
   return NextResponse.json({ ok: true })
 }
