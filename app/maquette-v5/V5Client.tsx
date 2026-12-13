@@ -16,7 +16,7 @@ import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { type Ask, BetaGate, LaunchedSheet, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+import { type Ask, BetaGate, LaunchedSheet, Modal, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
 import { D_WELCOME, Phone, WelcomeScene, total } from './phone'
@@ -154,7 +154,7 @@ function StartHint() {
   )
 }
 
-function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onGo: (a: Account | null) => void; cta?: string; hint?: boolean }) {
+function AccountField({ onGo, cta = 'Analyser mon compte', hint = false, stacked = false }: { onGo: (a: Account | null) => void; cta?: string; hint?: boolean; stacked?: boolean }) {
   const [h, setH] = useState('')
   // Le réseau se devine tout seul : un lien dit d'où il vient, un @ seul est un Instagram. Les icônes ne servent qu'à corriger.
   const [picked, setPicked] = useState<AccNet | null>(null)
@@ -173,7 +173,7 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onG
   return (
     <div data-account-field className="relative w-full max-w-2xl">
       {hint && <StartHint />}
-      <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex w-full flex-col gap-2 rounded-2xl border border-empire/50 bg-[#101012] p-2 text-left shadow-[0_0_0_5px_rgba(218,252,104,0.07),0_24px_60px_rgba(0,0,0,0.55)] focus-within:border-empire sm:flex-row sm:items-center">
+      <form onSubmit={(e) => { e.preventDefault(); submit() }} className={`flex w-full flex-col gap-2 rounded-2xl border border-empire/50 bg-[#101012] p-2 text-left shadow-[0_0_0_5px_rgba(218,252,104,0.07),0_24px_60px_rgba(0,0,0,0.55)] focus-within:border-empire ${stacked ? '' : 'sm:flex-row sm:items-center'}`}>
         <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
           <input value={h} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" onPaste={() => { pasted.current = true }} onChange={(e) => { setH(e.target.value); if (netOf(e.target.value)) setPicked(null) }} placeholder="@toncompte ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url" enterKeyHint="go" className="min-w-0 flex-1 bg-transparent py-3 text-base text-white placeholder:text-neutral-500 focus:outline-none sm:text-lg" />
           <span role="radiogroup" aria-label="Réseau" className="flex shrink-0 items-center gap-0.5 [&_svg]:h-5 [&_svg]:w-5">
@@ -186,6 +186,82 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false }: { onG
       </form>
       <p className="mt-3 text-center text-sm text-neutral-500"><button type="button" onClick={() => onGo(null)} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">je n’ai pas encore de compte</button></p>
     </div>
+  )
+}
+
+/**
+ * Quand on clique un outil sans avoir mis son compte : une popup qui le demande, pour tester l'outil sur ses vrais posts.
+ * Sans compte réseau, on laisse son email et on voit l'outil sur un exemple. Pendant la lecture du compte, sa photo dans un anneau.
+ */
+type GateState = { id: string; label: string; Icon: ComponentType<{ className?: string }>; waiting?: boolean; account?: Account }
+function TryGate({ gate, profile, steps, onAccount, onEmail, onClose }: { gate: GateState; profile: Profile | null; steps: { label: string; done: boolean }[]; onAccount: (a: Account) => void; onEmail: (email: string) => void; onClose: () => void }) {
+  const still = useReducedMotion()
+  const [mode, setMode] = useState<'account' | 'email'>('account')
+  const [email, setEmail] = useState('')
+  const [sending, setSending] = useState(false)
+  const { Icon } = gate
+  const nets: Net[] = ['instagram', 'tiktok', 'linkedin', 'youtube']
+  const sendEmail = async () => {
+    const e = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(e)) return
+    setSending(true)
+    try { await fetch('/api/maquette/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, feature: gate.label }) }) } catch { /* le test s'ouvre quand même */ }
+    onEmail(e)
+  }
+  return (
+    <Modal onClose={onClose}>
+      {/* L'outil au centre, ses réseaux qui tournent autour. */}
+      <div className="relative mx-auto mb-5 mt-1 h-28 w-28">
+        <motion.div className="absolute inset-0" animate={still ? undefined : { rotate: 360 }} transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}>
+          {nets.map((n, i) => {
+            const a = (i / nets.length) * Math.PI * 2
+            return <span key={n} className="absolute left-1/2 top-1/2 -ml-3.5 -mt-3.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[#16161a] ring-1 ring-white/10 [&_svg]:h-4 [&_svg]:w-4" style={{ transform: `translate(${Math.cos(a) * 50}px, ${Math.sin(a) * 50}px)` }}><motion.span animate={still ? undefined : { rotate: -360 }} transition={{ duration: 14, repeat: Infinity, ease: 'linear' }} className="flex"><NetIcon n={n} /></motion.span></span>
+          })}
+        </motion.div>
+        {gate.waiting && <motion.span aria-hidden className="absolute inset-[18px] rounded-[1.4rem] border-2 border-transparent border-t-empire border-r-empire/40" animate={{ rotate: 360 }} transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }} />}
+        <span className="absolute inset-[26px] flex items-center justify-center overflow-hidden rounded-2xl bg-empire text-black shadow-[0_0_40px_rgba(218,252,104,0.45)]">
+          {gate.waiting
+            ? (profile?.photo ? <img src={profile.photo} alt="" className="h-full w-full object-cover" /> : <span className="text-2xl font-bold uppercase">{(gate.account?.handle || '?')[0]}</span>)
+            : <Icon className="h-7 w-7" />}
+        </span>
+      </div>
+      <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">{gate.label}</p>
+      {gate.waiting ? (
+        <div className="text-center">
+          <h2 className={`${display} mt-2 text-balance text-2xl sm:text-3xl`}>On prépare l'outil sur @{gate.account?.handle}</h2>
+          <p className="mt-2 text-sm text-neutral-400">Il s'ouvre avec tes vrais posts dans quelques secondes.</p>
+          <ul className="mx-auto mt-5 w-fit space-y-2 text-left">
+            {steps.map((st, k) => {
+              const cur = !st.done && steps.slice(0, k).every((x) => x.done)
+              return (
+                <li key={st.label} className={`flex items-center gap-2.5 text-sm transition ${st.done ? 'text-white' : cur ? 'text-neutral-200' : 'text-neutral-600'}`}>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full ${st.done ? 'bg-empire text-black' : 'bg-white/10'}`}>
+                    {st.done ? <Check className="h-3 w-3" strokeWidth={3.5} /> : cur ? <motion.span className="h-2.5 w-2.5 rounded-full border-2 border-white/30 border-t-white" animate={{ rotate: 360 }} transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }} /> : null}
+                  </span>
+                  {st.label}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : mode === 'account' ? (
+        <div className="text-center">
+          <h2 className={`${display} mt-2 text-balance text-2xl sm:text-3xl`}>Teste-le sur ton compte.</h2>
+          <p className="mx-auto mt-2 max-w-sm text-balance text-sm text-neutral-400">Colle ton Instagram, TikTok, LinkedIn ou YouTube : Empire prépare l'outil avec tes vrais posts.</p>
+          <div className="mt-5 flex justify-center"><AccountField stacked onGo={(a) => (a ? onAccount(a) : setMode('email'))} /></div>
+        </div>
+      ) : (
+        <div className="text-center">
+          <h2 className={`${display} mt-2 text-balance text-2xl sm:text-3xl`}>Pas encore de compte ?</h2>
+          <p className="mx-auto mt-2 max-w-sm text-balance text-sm text-neutral-400">Laisse ton email : tu vois l'outil sur un exemple, et on te garde ta place.</p>
+          <form onSubmit={(e) => { e.preventDefault(); sendEmail() }} className="mx-auto mt-5 flex max-w-sm flex-col gap-2">
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" placeholder="ton@email.fr" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
+            <button type="submit" disabled={sending} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-bold text-black hover:brightness-110 disabled:opacity-60">Voir l'outil <ArrowRight className="h-4 w-4" /></button>
+          </form>
+          <button type="button" onClick={() => setMode('account')} className="mt-3 text-sm text-neutral-400 underline decoration-neutral-600 underline-offset-4 hover:text-white">J'ai un compte, je le mets</button>
+        </div>
+      )}
+    </Modal>
   )
 }
 
@@ -790,14 +866,14 @@ function StackCard({ line, k, count, beta, onTry, active }: { line: Line; k: num
   const scale = useCardPhoneScale()
   return (
     <div id={`feat-${line.id}`} data-feature={k} style={{ top: PIN_TOP + 4 + k * 10, height: `calc(100svh - ${PIN_TOP + 16 + k * 10}px)` }}
-      className="sticky mb-6 flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#111113] px-5 pb-4 pt-5 shadow-[0_-18px_40px_rgba(0,0,0,0.65)]">
+      className="sticky mb-6 flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#111113] px-5 pb-4 pt-5 shadow-[0_-18px_40px_rgba(0,0,0,0.65)] md:justify-center">
       <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">{k + 1} / {count}</p>
       <h2 className={`${display} mt-1 text-balance text-center text-3xl`}>{line.label}</h2>
       <p className="mx-auto mt-2 line-clamp-3 max-w-sm text-balance text-center text-[15px] leading-snug text-neutral-300">{line.a} <span className="text-neutral-400">{line.b}</span></p>
       <div className="mt-3 flex justify-center">
         <button type="button" onClick={() => onTry(line.id, beta)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-4 py-2.5 text-[15px] font-semibold text-black">{line.cta} <ArrowRight className="h-4 w-4" /></button>
       </div>
-      <div className="mt-4 flex flex-1 items-start justify-center"><FeaturePhone line={line} scale={scale} active={active} /></div>
+      <div className="mt-4 flex flex-1 items-start justify-center md:flex-none"><FeaturePhone line={line} scale={scale} active={active} /></div>
     </div>
   )
 }
@@ -807,8 +883,13 @@ function StackCard({ line, k, count, beta, onTry, active }: { line: Line; k: num
  * Sur ordinateur, le téléphone reste fixé à droite et montre la fonctionnalité au milieu de l'écran ; les autres s'estompent.
  * Sur téléphone, chaque fonctionnalité a son téléphone, sous son texte.
  */
+/** Sur téléphone, les trois fonctionnalités de chaque étape qui ont droit à une grande carte ; les autres tiennent en une liste. */
+const MOBILE_MAIN: Record<TabId, string[]> = { temps: ['copy', 'formats', 'clone'], statut: ['nets', 'trial', 'repost'], argent: ['welcome', 'keyword', 'link'], pod: ['top', 'pod'] }
+
 function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
   const desktop = useIsDesktop()
+  const main = tab.lines.filter((l) => MOBILE_MAIN[tab.id].includes(l.id))
+  const more = tab.lines.filter((l) => !MOBILE_MAIN[tab.id].includes(l.id))
   const scale = useStickyPhoneScale()
   const [i, setI] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
@@ -877,11 +958,30 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
           </nav>
         )}
         <div>
-          {tab.lines.map((l, k) => {
-            const on = !desktop || k === i
+          {!desktop && (
+            <>
+              {main.map((l, k) => <StackCard key={l.id} line={l} k={k} count={main.length} beta={!!tab.soon} onTry={onTry} active={k === front} />)}
+              {more.length > 0 && (
+                <div className="mt-2 rounded-3xl border border-white/10 bg-[#111113] p-2">
+                  <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">Aussi dans cette étape</p>
+                  {more.map((l) => {
+                    const Icon = l.icon
+                    return (
+                      <button key={l.id} id={`feat-${l.id}`} type="button" onClick={() => onTry(l.id, !!tab.soon)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-white/[0.04]">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-empire/15 text-empire"><Icon className="h-5 w-5" /></span>
+                        <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{l.label}</span><span className="line-clamp-1 block text-[13px] text-neutral-400">{l.a}</span></span>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-neutral-500" />
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </>
+          )}
+          {desktop && tab.lines.map((l, k) => {
+            const on = k === i
             return (
-              !desktop ? <StackCard key={l.id} line={l} k={k} count={tab.lines.length} beta={!!tab.soon} onTry={onTry} active={k === front} /> :
-              <div key={l.id} id={`feat-${l.id}`} data-feature={k} className={`flex flex-col justify-center py-12 transition-opacity duration-500 lg:min-h-[70svh] lg:py-0 ${on ? 'opacity-100' : 'opacity-25'}`}>
+              <div key={l.id} id={`feat-${l.id}`} data-feature={k} className={`flex flex-col justify-center py-12 transition-opacity duration-500 lg:min-h-[58svh] lg:py-0 ${on ? 'opacity-100' : 'opacity-25'}`}>
                 <h2 className={`${display} text-balance text-center text-4xl sm:text-5xl lg:text-left lg:text-[3.25rem] lg:leading-[1.05]`}>{l.label}</h2>
                 <p className="mx-auto mt-4 max-w-md text-balance text-center text-lg leading-snug text-neutral-300 sm:text-xl lg:mx-0 lg:mt-5 lg:text-left lg:text-xl">
                   {l.a} <span className="text-neutral-400">{l.b}</span>
@@ -1043,6 +1143,9 @@ function Shell() {
   const profileReq = useRef(0)
   // La porte : compte, puis formule, puis « c'est lancé ». `ask` dit ce que la personne a demandé, pour le dire dans chaque étape.
   const [step, setStep] = useState<'signup' | 'pay' | 'launched' | 'beta' | null>(null)
+  // Un outil cliqué sans compte : la popup qui le demande (et l'outil à ouvrir une fois le compte lu).
+  const [gate, setGate] = useState<GateState | null>(null)
+
   const [ask, setAsk] = useState<Ask | null>(null)
   const [plan, setPlan] = useState<Plan5Id>('growth')
   // L'offre de bienvenue s'ouvre la première fois qu'un compte est lu sur cet appareil, et ne se rouvre jamais pour ce compte.
@@ -1192,6 +1295,20 @@ function Shell() {
   // Ce qui charge encore, dit dans les illustrations (jamais un écran qui bloque).
   const loadBusy = !!account && (profileLoading || (!!profile && (insight.loading || comp.loading)))
   const loadLabel = profileLoading ? 'Empire lit ton compte' : insight.loading ? 'Empire comprend ce que tu fais' : 'Empire trouve tes concurrents'
+  // La popup « teste-le sur ton compte » attend que tout soit prêt (compte, analyse, concurrents) avant d'ouvrir l'outil :
+  // sinon il s'ouvre vide. 30 s au plus, puis il s'ouvre quand même.
+  const gateSteps = [
+    { label: 'Empire lit ton compte', done: !profileLoading },
+    { label: 'Empire comprend ce que tu fais', done: !profileLoading && !insight.loading },
+    { label: 'Empire trouve tes concurrents', done: !profileLoading && !insight.loading && !comp.loading },
+  ]
+  useEffect(() => {
+    if (!gate?.waiting) return
+    const open = () => { const id = gate.id; setGate(null); setTool(id) }
+    if (!loadBusy) { const t = setTimeout(open, profile ? 600 : 0); return () => clearTimeout(t) }
+    const cap = setTimeout(open, 30000)
+    return () => clearTimeout(cap)
+  }, [gate, loadBusy, profile]) // eslint-disable-line react-hooks/exhaustive-deps
   const busySince = useRef(0)
   if (loadBusy && !busySince.current) busySince.current = loadStart || Date.now()
   if (!loadBusy) busySince.current = 0
@@ -1208,7 +1325,7 @@ function Shell() {
   const close = () => setStep(null)
 
   return (
-    <main className="min-h-screen bg-[#090909] text-white selection:bg-empire selection:text-black">
+    <main className="min-h-screen overflow-x-clip bg-[#090909] text-white selection:bg-empire selection:text-black">
       <ProfileProvider profile={profile}>
       <CompetitorsProvider value={compValue}>
       <InsightProvider value={insightValue}>
@@ -1223,12 +1340,12 @@ function Shell() {
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             {account && (
-              <a href="#top" className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-2 text-sm font-medium sm:gap-2 sm:pr-3">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span>{profile ? <span className="flex items-center gap-0.5 text-[11px] font-semibold text-empire"><Check className="h-3 w-3" strokeWidth={3} /><span className="hidden sm:inline">Connecté</span></span> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-500" />}</a>
+              <a href="#top" className="hidden shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-3 text-sm font-medium sm:flex">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span>{profile ? <span className="flex items-center gap-0.5 text-[11px] font-semibold text-empire"><Check className="h-3 w-3" strokeWidth={3} /><span className="hidden sm:inline">Connecté</span></span> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-500" />}</a>
             )}
             {paid
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>
               : <>
-                <a href="https://app.empire-internet.com/login" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white min-[420px]:inline">Se connecter</a>
+                <a href="https://app.empire-internet.com/login" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white sm:inline">Se connecter</a>
                 <button type="button" onClick={() => launch({ label: 'Empire' })} className="whitespace-nowrap rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">S’inscrire</button>
               </>}
           </div>
@@ -1238,7 +1355,22 @@ function Shell() {
       <div id="top" />
       <Hero {...acc} />
       <div className="px-4 pb-6 sm:px-6 md:pb-10"><div className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></div></div>
-      <Scene jump={jump} onTry={(id, beta) => { toolBeta.current = beta; if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Empire Top Posts' }) } else if (id === 'mcp' && !beta) launch({ label: 'Empire MCP' }); else setTool(id) }} />
+      <Scene jump={jump} onTry={(id, beta) => {
+        toolBeta.current = beta
+        if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Empire Top Posts' }); return }
+        if (id === 'mcp' && !beta) { launch({ label: 'Empire MCP' }); return }
+        // Pas encore de compte : on le demande d'abord, pour que l'outil s'ouvre sur ses vrais posts.
+        if (!account) { const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id); setGate({ id, label: l?.label || 'Empire', Icon: l?.icon || Sparkles }); return }
+        setTool(id)
+      }} />
+      <AnimatePresence>
+        {gate && (
+          <TryGate key="gate" gate={gate} profile={profile} steps={gateSteps}
+            onAccount={(a) => { setGate({ ...gate, waiting: true, account: a }); go(a, false) }}
+            onEmail={() => { const id = gate.id; setGate(null); setTool(id) }}
+            onClose={() => setGate(null)} />
+        )}
+      </AnimatePresence>
 
       {tool && (
         <ToolSheet
@@ -1255,7 +1387,7 @@ function Shell() {
         {step === 'launched' && <LaunchedSheet key="launched" ask={ask} plan={plan} onClose={close} />}
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>
-      {!account && !tool && !step && <StickyAccountBar onGo={(a) => go(a)} />}
+      {!account && !tool && !step && !gate && <StickyAccountBar onGo={(a) => go(a)} />}
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>
