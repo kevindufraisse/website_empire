@@ -148,7 +148,7 @@ export function LaunchedSheet({ ask, plan, onClose }: { ask: Ask | null; plan: P
   )
 }
 
-/** Empire Community : la bêta. L'email part dans la communauté (Systeme.io), comme sur /communaute. */
+/** Communauté Empire : la bêta. L'email part dans la communauté (Systeme.io), comme sur /communaute. */
 export function BetaGate({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
@@ -164,7 +164,7 @@ export function BetaGate({ onClose }: { onClose: () => void }) {
   }
   return (
     <Modal onClose={onClose}>
-      <Eyebrow>Empire Community · bêta</Eyebrow>
+      <Eyebrow>Communauté Empire · bêta</Eyebrow>
       <AnimatePresence mode="wait">
         {state === 'done' ? (
           <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

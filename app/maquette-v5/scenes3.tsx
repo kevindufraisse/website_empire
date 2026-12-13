@@ -266,11 +266,17 @@ export function MailScene({ play, onDone }: SceneProps) {
   // Avec son compte : la newsletter est écrite depuis son post le plus vu, signée de son nom.
   const me = useMe()
   const mineTitle = me.caption(48)
+  const ins = useInsight()
   const week = me.top
-    ? WEEK.map((w, i) => (i === 0 ? { ...w, title: me.caption(60), img: me.top!.thumb } : i === 1 ? { ...w, title: mineTitle } : w))
+    ? WEEK.map((w, i) => {
+      if (i === 0) return { ...w, title: me.caption(60), img: me.top!.thumb }
+      if (i === 1) return { ...w, title: (ins.value?.newsletter?.subject) || mineTitle }
+      // Le post LinkedIn : son 2e post le plus vu, pas l'exemple de Kevin.
+      const second = me.profile ? captionedPosts(me.profile.posts).sort((a, b) => b.views - a.views)[1] : null
+      return second ? { ...w, title: shortCaption(second.caption, 60) } : w
+    })
     : WEEK
   // L'objet écrit par Empire pour son post, quand il est là ; sinon le début de son post.
-  const ins = useInsight()
   const nlTitle = (me.profile && ins.value?.newsletter?.subject) || mineTitle || 'LEGO ne vend pas des briques'
   return (
     <AnimatePresence initial={false}>
