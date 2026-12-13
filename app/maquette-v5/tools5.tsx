@@ -536,7 +536,7 @@ function useLoopStep(n: number, ms: number, key?: unknown) {
 }
 /** De fausses personnes pour les exemples (abonnés, membres, repartageurs) : jamais présentées comme réelles. */
 const PEOPLE = ['marie', 'hugo', 'ines', 'lea', 'marc', 'paul', 'sarah', 'theo'].map((n) => ({ name: n[0].toUpperCase() + n.slice(1), photo: `/maquette-v5/people/${n}.jpg` }))
-/** Le lien d'essai créé dans « Tracked Links », gardé pour le reste de la visite. */
+/** Le lien d'essai créé dans « Liens suivis », gardé pour le reste de la visite. */
 const GUEST_LINK_KEY = 'empire_v5_guest_link'
 function guestLinkShort(): string {
   try { const u = (sessionStorage.getItem(GUEST_LINK_KEY) || '').replace(/^https?:\/\//, ''); return u ? `https://${u}` : '' } catch { return '' }
@@ -775,7 +775,7 @@ function TranscriptPanel({ reel, title, note, maxH = 'max-h-72' }: { reel: Reel;
 }
 
 /* ------------------------------------------------------------------ */
-/* 1. Viral Reel Remake                                                 */
+/* 1. Refaire un reel viral                                                 */
 /* ------------------------------------------------------------------ */
 
 type CopyMode = 'remake' | 'clone' | 'react' | 'illustrate'
@@ -849,11 +849,11 @@ function CopyTool({ profile, pay, requestAccount }: ToolCtx) {
   const cta = !reel ? null : mode === 'react' ? { text: 'Filmer ma réaction', onClick: pay } : mode === 'clone' ? clone.cta : mode === 'illustrate' ? { text: 'Créer mon reel illustré', onClick: pay } : { text: 'Voir mon script et filmer', onClick: pay }
   const tabs = [['remake', 'Copier'], ['clone', 'Cloner'], ['react', 'Réagir'], ['illustrate', 'Illustrer']] as const
   // Le titre dit toujours dans quel outil on est.
-  const head = !reel ? { label: 'Viral Reel Remake', title: 'Choisis un reel qui perce.', promise: 'Les reels les plus vus chez tes concurrents. Passe la souris dessus pour le voir et l’écouter.' }
-    : mode === 'clone' ? { label: 'AI Video Clone', title: 'Ton visage sur son reel.', promise: 'Empire met ton visage et ta voix sur son reel. Rien à filmer.' }
+  const head = !reel ? { label: 'Refaire un reel viral', title: 'Choisis un reel qui perce.', promise: 'Les reels les plus vus chez tes concurrents. Passe la souris dessus pour le voir et l’écouter.' }
+    : mode === 'clone' ? { label: 'Clone vidéo IA', title: 'Ton visage sur son reel.', promise: 'Empire met ton visage et ta voix sur son reel. Rien à filmer.' }
       : mode === 'react' ? { label: 'Réaction', title: 'Réagis à son reel.', promise: 'Son reel en haut, toi en bas, ton accroche au milieu.' }
         : mode === 'illustrate' ? { label: 'Reel illustré', title: 'Son reel, ton hook.', promise: 'On garde sa vidéo, tu poses ton hook en haut. Rien à filmer.' }
-          : { label: 'Viral Reel Remake', title: 'Copie son reel avec tes mots.', promise: 'Son texte, son montage, plan par plan. Tu lis ton texte, Empire monte.' }
+          : { label: 'Refaire un reel viral', title: 'Copie son reel avec tes mots.', promise: 'Son texte, son montage, plan par plan. Tu lis ton texte, Empire monte.' }
   return (
     <ToolFrame label={head.label} title={head.title} promise={head.promise} cta={cta}>
       {clone.input}
@@ -973,7 +973,7 @@ function RemakeSteps({ reel }: { reel: Reel }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 2. AI Video Clone                                                    */
+/* 2. Clone vidéo IA                                                    */
 /* ------------------------------------------------------------------ */
 
 /** Le clone, à partir d'un reel choisi : son reel (avec le son), ta photo (celle du profil d'office), et le bouton qui mène au paiement. */
@@ -1016,7 +1016,7 @@ function CloneTool({ profile, pay, requestAccount }: ToolCtx) {
   const compAny = useCompetitors()
   const noReels = !profile && !compAny.loading && !compAny.list.length
   return (
-    <ToolFrame label="AI Video Clone" title={reel ? 'Ton visage sur son reel.' : 'Choisis le reel à cloner.'} promise="Empire met ton visage et ta voix sur le reel qui perce chez ton concurrent. Rien à filmer." cta={c.cta}>
+    <ToolFrame label="Clone vidéo IA" title={reel ? 'Ton visage sur son reel.' : 'Choisis le reel à cloner.'} promise="Empire met ton visage et ta voix sur le reel qui perce chez ton concurrent. Rien à filmer." cta={c.cta}>
       {c.input}
       {noReels ? <NeedAccount requestAccount={requestAccount} why="Empire te propose les reels qui percent chez tes concurrents, à partir de ton compte." /> : !reel ? (
         <div className="space-y-3">
@@ -1034,7 +1034,7 @@ function CloneTool({ profile, pay, requestAccount }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 3. Format Engine                                                     */
+/* 3. Formats qui percent                                                     */
 /* ------------------------------------------------------------------ */
 
 type GlobeItem = { id: string; thumb: string; views: number; caption?: string; author?: string; mine?: boolean }
@@ -1494,7 +1494,7 @@ function FormatsTool({ profile, pay, requestAccount }: ToolCtx) {
   const you = example ? 'sa' : 'ta'
 
   return (
-    <ToolFrame label="Format Engine" title={useComp ? 'Son reel qui perce, refait 4 fois avec toi.' : example ? 'Sa meilleure vidéo, refaite 4 fois.' : 'Ta meilleure vidéo, refaite 4 fois.'} promise={useComp ? 'Classement, devine, pour ou contre, questions : toi face caméra, 20 secondes chacun. Empire monte.' : 'Empire prend le post le plus vu et le refait dans les formats qui percent : classement, devine, pour ou contre, questions. Tu choisis, tu parles 20 secondes, Empire monte.'} cta={{ text: `Filmer « ${remake.name} »`, onClick: pay }}>
+    <ToolFrame label="Formats qui percent" title={useComp ? 'Son reel qui perce, refait 4 fois avec toi.' : example ? 'Sa meilleure vidéo, refaite 4 fois.' : 'Ta meilleure vidéo, refaite 4 fois.'} promise={useComp ? 'Classement, devine, pour ou contre, questions : toi face caméra, 20 secondes chacun. Empire monte.' : 'Empire prend le post le plus vu et le refait dans les formats qui percent : classement, devine, pour ou contre, questions. Tu choisis, tu parles 20 secondes, Empire monte.'} cta={{ text: `Filmer « ${remake.name} »`, onClick: pay }}>
       {example && (
         <div className={`${card} space-y-3 p-4`}>
           <p className="text-sm text-neutral-300">
@@ -1579,7 +1579,7 @@ function FormatsTool({ profile, pay, requestAccount }: ToolCtx) {
         <p className="text-center text-[13px]"><span className="font-semibold text-empire">Empire choisit : {REMAKES[best].name}.</span> <span className="text-neutral-400">Le format qui fait le plus de vues chez {example ? 'lui' : 'toi'}. Touche un format pour voir son script.</span></p>
       </div>
 
-      {/* Réagir ou illustrer son reel : le même studio que dans Viral Reel Remake, en fenêtre. */}
+      {/* Réagir ou illustrer son reel : le même studio que dans Refaire un reel viral, en fenêtre. */}
       <AnimatePresence>
       {extra && topComp && (
         <motion.div key="fmt-extra" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setExtra(null)}
@@ -1626,7 +1626,7 @@ function FormatsTool({ profile, pay, requestAccount }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 4. Long-Form Studio                                                  */
+/* 4. Studio vidéo longue                                                  */
 /* ------------------------------------------------------------------ */
 
 
@@ -1776,14 +1776,14 @@ function LongTool({ pay, profile }: ToolCtx) {
   const dur = video?.durationS ?? 0
   const reels = dur > 0 ? Math.max(3, Math.floor(dur / 120)) : 5
   return (
-    <ToolFrame label="Long-Form Studio" title="Une vidéo longue, des reels ET des posts écrits." promise="Envoie une interview, un podcast, un live ou un cours. L’équipe Empire la découpe en reels et en tire des posts LinkedIn et une newsletter, relus à la main." cta={{ text: video ? 'Envoyer ma vidéo en montage' : 'Envoyer une vidéo en montage', onClick: pay }}>
+    <ToolFrame label="Studio vidéo longue" title="Une vidéo longue, des reels ET des posts écrits." promise="Envoie une interview, un podcast, un live ou un cours. L’équipe Empire la découpe en reels et en tire des posts LinkedIn et une newsletter, relus à la main." cta={{ text: video ? 'Envoyer ma vidéo en montage' : 'Envoyer une vidéo en montage', onClick: pay }}>
       <LongPipeline video={video} reels={reels} profile={profile} />
     </ToolFrame>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* 5. Competitor Intelligence                                           */
+/* 5. Veille concurrents                                           */
 /* ------------------------------------------------------------------ */
 
 type Competitor = { key: string; net: ProfileNet; handle: string; status: 'busy' | 'ok' | 'bad'; profile?: Profile }
@@ -1857,7 +1857,7 @@ function WatchTool({ pay }: ToolCtx) {
   const hook = (r: Reel) => firstSentence(r.caption, 90) || 'Son reel le plus vu ce mois-ci'
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
-    <ToolFrame label="Competitor Intelligence" title="On copie ce qui marche chez tes concurrents." promise="Empire suit les comptes de ta niche et repère leurs reels qui percent. Tu choisis : tu le copies avec tes mots, ou tu le clones avec ton visage." cta={{ text: 'Suivre mes concurrents avec Empire', onClick: pay }}>
+    <ToolFrame label="Veille concurrents" title="On copie ce qui marche chez tes concurrents." promise="Empire suit les comptes de ta niche et repère leurs reels qui percent. Tu choisis : tu le copies avec tes mots, ou tu le clones avec ton visage." cta={{ text: 'Suivre mes concurrents avec Empire', onClick: pay }}>
       {/* Les comptes suivis : trouvés tout seuls à partir de son compte. */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-neutral-400">Tu suis</span>
@@ -1911,7 +1911,7 @@ function WatchTool({ pay }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 6. Content Cascade                                                   */
+/* 6. Multidiffusion                                                   */
 /* ------------------------------------------------------------------ */
 
 /** LinkedIn se lit aéré : une phrase par ligne, un blanc entre les paragraphes. */
@@ -2064,7 +2064,7 @@ function NetsTool({ profile, pay, requestAccount }: ToolCtx) {
   const subject = profile?.net === 'linkedin' ? (ins.value?.subject || '').trim() : ''
   const subjectReels = useViral(subject || null)
   if (!profile) return (
-    <ToolFrame label="Content Cascade" title="Un post, sept publications." promise="Ta vidéo devient un texte, ton texte devient une vidéo, et tout part sur tes 7 réseaux.">
+    <ToolFrame label="Multidiffusion" title="Un post, sept publications." promise="Ta vidéo devient un texte, ton texte devient une vidéo, et tout part sur tes 7 réseaux.">
       <NeedAccount requestAccount={requestAccount} why="Pour partir d’un de tes vrais posts." />
     </ToolFrame>
   )
@@ -2075,7 +2075,7 @@ function NetsTool({ profile, pay, requestAccount }: ToolCtx) {
   const totalLo = post ? others.reduce((a, x) => a + cascadeEstimate(x.n, post.views)[0], 0) : 0
   const totalHi = post ? others.reduce((a, x) => a + cascadeEstimate(x.n, post.views)[1], 0) : 0
   return (
-    <ToolFrame label="Content Cascade" title="Un post, sept publications."
+    <ToolFrame label="Multidiffusion" title="Un post, sept publications."
       promise={sourceIsVideo ? 'Ta vidéo part au bon format sur Instagram, TikTok, YouTube et Facebook, et devient un texte pour LinkedIn, X et Threads. En un clic.' : 'Ton texte part sur LinkedIn, X et Threads, et devient une vidéo pour Instagram, TikTok, YouTube et Facebook. En un clic.'}
       cta={post ? { text: `Publier sur les 7 réseaux · +${fmtViews(totalLo)} à ${fmtViews(totalHi)} vues`, onClick: pay } : null}>
       {!post ? <NoPosts /> : (
@@ -2096,7 +2096,7 @@ function NetsTool({ profile, pay, requestAccount }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 7. Best Content Recycling                                            */
+/* 7. Republication automatique                                            */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -2255,7 +2255,7 @@ function useRecycleItems(profile: Profile, threshold: number) {
 function RepostTool({ profile, pay, requestAccount }: ToolCtx) {
   const [t, setT] = useState<number | null>(null)
   if (!profile) return (
-    <ToolFrame label="Best Content Recycling" title="Tes meilleurs posts reviennent tout seuls." promise="Fixe une règle, par exemple plus de 10 000 vues. Empire les republie automatiquement sur tous tes réseaux.">
+    <ToolFrame label="Republication automatique" title="Tes meilleurs posts reviennent tout seuls." promise="Fixe une règle, par exemple plus de 10 000 vues. Empire les republie automatiquement sur tous tes réseaux.">
       <NeedAccount requestAccount={requestAccount} why="Pour trouver tes posts qui ont le mieux marché." />
     </ToolFrame>
   )
@@ -2269,7 +2269,7 @@ function RecycleTool({ profile, pay, t, setT, focus }: { profile: Profile; pay: 
   const { reposts, trials } = useRecycleItems(profile, threshold)
   const repost = focus === 'repost'
   return (
-    <ToolFrame label={repost ? 'Best Content Recycling' : 'Trial Reels Recycling'}
+    <ToolFrame label={repost ? 'Republication automatique' : 'Reels d’essai'}
       title={repost ? 'Tes meilleurs posts reviennent tout seuls.' : 'Tes meilleurs reels montrés à des inconnus.'}
       promise={repost ? 'Un post qui a dépassé ta règle repart automatiquement sur tous tes réseaux, à un nouveau jour. Rien à réécrire, rien à reprogrammer.'
         : 'Un reel d’essai, c’est une fonction d’Instagram : ton reel est montré seulement à des gens qui ne te suivent pas. Ton profil ne bouge pas, tu gagnes des abonnés.'}
@@ -2292,7 +2292,7 @@ function RecycleTool({ profile, pay, t, setT, focus }: { profile: Profile; pay: 
 }
 
 /* ------------------------------------------------------------------ */
-/* 8. Trial Reels Recycling                                             */
+/* 8. Reels d’essai                                             */
 /* ------------------------------------------------------------------ */
 
 const CONTENT_WARNING_RX = /^[\s"'«“(\[]*(?:⚠|tw(?![\p{L}])|cw(?![\p{L}])|trigger warning|content warning|avertissement)/iu
@@ -2300,7 +2300,7 @@ const CONTENT_WARNING_RX = /^[\s"'«“(\[]*(?:⚠|tw(?![\p{L}])|cw(?![\p{L}])|t
 function TrialTool({ profile, pay, requestAccount }: ToolCtx) {
   const [t, setT] = useState<number | null>(null)
   if (!profile) return (
-    <ToolFrame label="Trial Reels Recycling" title="Tes meilleurs reels montrés à des inconnus." promise="Montrés à des gens qui ne te suivent pas, invisibles sur ton profil.">
+    <ToolFrame label="Reels d’essai" title="Tes meilleurs reels montrés à des inconnus." promise="Montrés à des gens qui ne te suivent pas, invisibles sur ton profil.">
       <NeedAccount requestAccount={requestAccount} why="Pour choisir tes reels qui ont le mieux marché." />
     </ToolFrame>
   )
@@ -2308,7 +2308,7 @@ function TrialTool({ profile, pay, requestAccount }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 9. Team Amplification                                                */
+/* 9. Repartage d’équipe                                                */
 /* ------------------------------------------------------------------ */
 
 /** Les bêtas (repartage d'équipe, pod) : la formule nommée comme dans la grille des prix. */
@@ -2333,7 +2333,7 @@ function ClipTool({ profile, pay, requestAccount }: ToolCtx) {
   // Plus il y a de comptes, plus le post part vite de l'un à l'autre : la boucle garde la même durée.
   const t = useLoopStep(n + 4, Math.max(160, 820 - n * 32), `${post?.id}-${n}`)
   if (!profile) return (
-    <ToolFrame label="Team Amplification" beta title="Ton post repart chez ceux qui veulent t’aider." promise="Tes clients, tes collègues, tes fans branchent leur compte une fois. Ensuite, chaque post que tu publies repart chez eux tout seul.">
+    <ToolFrame label="Repartage d’équipe" beta title="Ton post repart chez ceux qui veulent t’aider." promise="Tes clients, tes collègues, tes fans branchent leur compte une fois. Ensuite, chaque post que tu publies repart chez eux tout seul.">
       <NeedAccount requestAccount={requestAccount} why="Pour voir ton vrai post repartagé par ton équipe." />
     </ToolFrame>
   )
@@ -2344,7 +2344,7 @@ function ClipTool({ profile, pay, requestAccount }: ToolCtx) {
   const accounts = clipAccounts(profile.firstName || profile.name, n)
   const caption = postCaption(post?.caption)
   return (
-    <ToolFrame label="Team Amplification" beta title={base ? `+${fmtViews(roundNice(per * n))} vues par post, avec ${n} compte${n > 1 ? 's' : ''}.` : 'Ton post repart chez ceux qui veulent t’aider.'} promise="Tes clients, tes collègues, tes fans branchent leur compte une fois. Chaque post que tu publies repart chez eux tout seul, sur leur réseau, avec ton lien." cta={{ text: 'Créer mon lien de repartage', onClick: pay }}>
+    <ToolFrame label="Repartage d’équipe" beta title={base ? `+${fmtViews(roundNice(per * n))} vues par post, avec ${n} compte${n > 1 ? 's' : ''}.` : 'Ton post repart chez ceux qui veulent t’aider.'} promise="Tes clients, tes collègues, tes fans branchent leur compte une fois. Chaque post que tu publies repart chez eux tout seul, sur leur réseau, avec ton lien." cta={{ text: 'Créer mon lien de repartage', onClick: pay }}>
       {/* Pas de curseur : on ajoute un compte d'un clic, et le résultat monte (Kevin, 11 décembre). */}
       <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3 pl-4">
         <span className="text-sm text-neutral-300">Comptes qui repartagent</span>
@@ -2398,7 +2398,7 @@ function ClipTool({ profile, pay, requestAccount }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 10. AI Photo Shooting                                                */
+/* 10. Shooting photo IA                                                */
 /* ------------------------------------------------------------------ */
 
 function ShootFrames({ photo, name, job, title, studio = false }: { photo: string; name: string; job?: string; title: string; studio?: boolean }) {
@@ -2523,7 +2523,7 @@ function ShootTool({ profile, pay, requestAccount }: ToolCtx) {
   const cur = SHOOT_STYLES.find((x) => x.id === style) || SHOOT_STYLES[auto]
   const flashKey = `${cur.id}-${style ? 'p' : auto}`
   return (
-    <ToolFrame label="AI Photo Shooting" title="Une photo de toi. Toute une séance." promise="Tu donnes une photo prise au téléphone, tu choisis le style. Empire fait tes photos de séance, et l’image de chaque post." cta={{ text: `Créer mes photos « ${cur.name} »`, onClick: pay }}>
+    <ToolFrame label="Shooting photo IA" title="Une photo de toi. Toute une séance." promise="Tu donnes une photo prise au téléphone, tu choisis le style. Empire fait tes photos de séance, et l’image de chaque post." cta={{ text: `Créer mes photos « ${cur.name} »`, onClick: pay }}>
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <div className="relative grid grid-cols-[auto_auto_1fr] items-center gap-4 overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(80%_70%_at_80%_50%,rgba(218,252,104,0.08),transparent_60%)] p-5">
         <button type="button" onClick={() => inputRef.current?.click()} className="group text-center">
@@ -2563,7 +2563,7 @@ function ShootTool({ profile, pay, requestAccount }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 11. Tracked Links                                                    */
+/* 11. Liens suivis                                                    */
 /* ------------------------------------------------------------------ */
 
 type GuestLink = { url: string; slug: string; claim: string }
@@ -2706,7 +2706,7 @@ function LinkTool({ pay, profile }: ToolCtx) {
   const short = link?.url ? `https://${link.url.replace(/^https?:\/\//, '')}` : ''
 
   return (
-    <ToolFrame label="Tracked Links" title="Chaque post finit par ton lien." promise="Donne l’adresse où tu veux envoyer les gens. Empire crée ton vrai lien graab.me : chaque clic est compté, jusqu’au rendez-vous et à la vente." cta={link ? { text: 'Créer mon compte et garder ce lien', onClick: pay } : null}>
+    <ToolFrame label="Liens suivis" title="Chaque post finit par ton lien." promise="Donne l’adresse où tu veux envoyer les gens. Empire crée ton vrai lien graab.me : chaque clic est compté, jusqu’au rendez-vous et à la vente." cta={link ? { text: 'Créer mon compte et garder ce lien', onClick: pay } : null}>
       {/* Une fois le lien créé, le formulaire s'efface : un seul bouton à l'écran, celui qui teste le lien. */}
       {!link ? (
         <form noValidate onSubmit={(e) => { e.preventDefault(); create() }} className="space-y-3">
@@ -2752,7 +2752,7 @@ function LinkTool({ pay, profile }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 12. Keyword Auto-DM                                                  */
+/* 12. DM par mot-clé                                                  */
 /* ------------------------------------------------------------------ */
 
 const KW_SUGGEST = ['GUIDE', 'LIEN', 'OUI', 'PDF', 'GO']
@@ -2766,7 +2766,7 @@ function KeywordTool({ profile, pay, requestAccount }: ToolCtx) {
   // Ce qui se passe chez la personne, en boucle : elle commente, tu réponds, elle reçoit, elle donne son email.
   const t = useLoopStep(5, 1500, shown)
   if (!profile) return (
-    <ToolFrame label="Keyword Auto-DM" title="Il commente un mot. Il reçoit ta ressource." promise="Choisis un mot-clé. Empire répond sous le commentaire et envoie ta ressource en privé.">
+    <ToolFrame label="DM par mot-clé" title="Il commente un mot. Il reçoit ta ressource." promise="Choisis un mot-clé. Empire répond sous le commentaire et envoie ta ressource en privé.">
       <NeedAccount requestAccount={requestAccount} why="Pour l’essayer sous un de tes vrais posts." />
     </ToolFrame>
   )
@@ -2775,7 +2775,7 @@ function KeywordTool({ profile, pay, requestAccount }: ToolCtx) {
   const me = profile.firstName || profile.name || profile.handle
   const fan = PEOPLE[0]
   return (
-    <ToolFrame label="Keyword Auto-DM" title={`Il commente « ${shown} ». Il reçoit ta ressource en privé.`} promise="Tu choisis un mot. Quand quelqu’un le commente, Empire lui répond, lui envoie ta ressource en message privé et récupère son email." cta={word ? { text: `Envoyer ma ressource à chaque « ${word} »`, onClick: pay } : null}>
+    <ToolFrame label="DM par mot-clé" title={`Il commente « ${shown} ». Il reçoit ta ressource en privé.`} promise="Tu choisis un mot. Quand quelqu’un le commente, Empire lui répond, lui envoie ta ressource en message privé et récupère son email." cta={word ? { text: `Envoyer ma ressource à chaque « ${word} »`, onClick: pay } : null}>
       {!post ? <NoPosts /> : (
         <div className="grid items-start gap-8 sm:grid-cols-[1fr_auto]">
           <div className="space-y-5">
@@ -2836,7 +2836,7 @@ function KeywordTool({ profile, pay, requestAccount }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 13. Followers Welcome                                                */
+/* 13. Bienvenue aux abonnés                                                */
 /* ------------------------------------------------------------------ */
 
 const WELCOME_NETS = [
@@ -2855,7 +2855,7 @@ function WelcomeTool({ profile, pay, requestAccount }: ToolCtx) {
   const t = tt % 4
   const li = tt >= 4
   if (!profile) return (
-    <ToolFrame label="Followers Welcome" title="Chaque nouvel abonné reçoit un message de toi." promise="Tu écris ton message une fois. Chaque nouvel abonné le reçoit en privé.">
+    <ToolFrame label="Bienvenue aux abonnés" title="Chaque nouvel abonné reçoit un message de toi." promise="Tu écris ton message une fois. Chaque nouvel abonné le reçoit en privé.">
       <NeedAccount requestAccount={requestAccount} why="Pour envoyer ton message depuis ton compte." />
     </ToolFrame>
   )
@@ -2865,7 +2865,7 @@ function WelcomeTool({ profile, pay, requestAccount }: ToolCtx) {
   const on = WELCOME_NETS.filter((x) => nets[x.n])
   const fan = PEOPLE[3]
   return (
-    <ToolFrame label="Followers Welcome" title="Chaque nouvel abonné reçoit un message de toi." promise="Tu écris ton message une fois. L’app Empire sur ton Mac l’envoie à chaque nouvel abonné, depuis ton compte. S’il répond, il arrive dans tes contacts." cta={on.length ? { text: 'Installer l’app Empire sur mon Mac', onClick: pay } : null}>
+    <ToolFrame label="Bienvenue aux abonnés" title="Chaque nouvel abonné reçoit un message de toi." promise="Tu écris ton message une fois. L’app Empire sur ton Mac l’envoie à chaque nouvel abonné, depuis ton compte. S’il répond, il arrive dans tes contacts." cta={on.length ? { text: 'Installer l’app Empire sur mon Mac', onClick: pay } : null}>
       <div className="grid items-start gap-8 sm:grid-cols-[1fr_auto]">
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
@@ -2930,7 +2930,7 @@ function WelcomeTool({ profile, pay, requestAccount }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 14. Sales Newsletter                                                 */
+/* 14. Newsletter de vente                                                 */
 /* ------------------------------------------------------------------ */
 
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.'
@@ -2939,7 +2939,7 @@ function MailTool({ profile, pay, requestAccount }: ToolCtx) {
   const [sel, setSel] = useState<string | undefined>(undefined)
   const ins = useInsight()
   if (!profile) return (
-    <ToolFrame label="Sales Newsletter" title="Ton post devient une newsletter." promise="Choisis un de tes posts. Tu vois la newsletter qu’il devient.">
+    <ToolFrame label="Newsletter de vente" title="Ton post devient une newsletter." promise="Choisis un de tes posts. Tu vois la newsletter qu’il devient.">
       <NeedAccount requestAccount={requestAccount} why="Pour partir d’un de tes vrais posts." />
     </ToolFrame>
   )
@@ -2958,7 +2958,7 @@ function MailTool({ profile, pay, requestAccount }: ToolCtx) {
   // Le corps ne répète pas le sous-titre qu'on vient d'afficher.
   const bodyShown = subtitle && body.trim().startsWith(subtitle.replace(/[.…]+$/, '').slice(0, 40)) ? body.trim().slice(body.trim().indexOf('\n') > 0 ? body.trim().indexOf('\n') : subtitle.length).trim() || body : body
   return (
-    <ToolFrame label="Sales Newsletter" title="Ta newsletter de vente, qui t’amène des rendez-vous." promise="Choisis un de tes posts. Empire en écrit une newsletter qui vend, avec ton lien de rendez-vous." cta={post && !writing ? { text: 'Lire ma newsletter en entier', onClick: pay } : null}>
+    <ToolFrame label="Newsletter de vente" title="Ta newsletter de vente, qui t’amène des rendez-vous." promise="Choisis un de tes posts. Empire en écrit une newsletter qui vend, avec ton lien de rendez-vous." cta={post && !writing ? { text: 'Lire ma newsletter en entier', onClick: pay } : null}>
       {!post ? <p className={`${card} p-4 text-sm text-neutral-400`}>Aucun de tes derniers posts n’a de légende assez longue pour une newsletter.</p> : (
         <div className="grid gap-4 sm:grid-cols-[96px_1fr]">
           {/* Ses posts en colonne, à côté de la newsletter : tout tient sans défiler. */}
@@ -3018,7 +3018,7 @@ function InlineCta({ text, onClick }: { text: string; onClick: () => void }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 15. Sales Content Recycling                                          */
+/* 15. Posts de vente automatiques                                          */
 /* ------------------------------------------------------------------ */
 
 /** De vrais contenus de vente faits avec Empire, un par type. Des exemples, pas les posts bruts du visiteur. */
@@ -3120,7 +3120,7 @@ function SalesTool({ profile, pay, requestAccount }: ToolCtx) {
     return () => clearInterval(id)
   }, [picked, still])
   if (!profile) return (
-    <ToolFrame label="Sales Content Recycling" title="Tes posts de vente republiés chaque semaine." promise="Carrousel, reel, post, story de vente : republiés chaque semaine avec ton mot à commenter.">
+    <ToolFrame label="Posts de vente automatiques" title="Tes posts de vente republiés chaque semaine." promise="Carrousel, reel, post, story de vente : republiés chaque semaine avec ton mot à commenter.">
       <div className="space-y-2">
         <SectionTitle sub="De vrais contenus de vente faits avec Empire.">Ton mois de vente</SectionTitle>
         <SaleExamples />
@@ -3133,7 +3133,7 @@ function SalesTool({ profile, pay, requestAccount }: ToolCtx) {
   const cur = items[sel]
   const p = plan[sel]
   return (
-    <ToolFrame label="Sales Content Recycling" title="Tes posts de vente republiés chaque semaine." promise="Empire fait ton carrousel, ton reel, ton post et ta story de vente, avec ta photo et ton lien. Ils repartent chaque semaine, au jour que tu choisis, sans que tu les reprogrammes."
+    <ToolFrame label="Posts de vente automatiques" title="Tes posts de vente republiés chaque semaine." promise="Empire fait ton carrousel, ton reel, ton post et ta story de vente, avec ta photo et ton lien. Ils repartent chaque semaine, au jour que tu choisis, sans que tu les reprogrammes."
       cta={nOn ? { text: `Republier ${nOn} contenu${nOn > 1 ? 's' : ''} de vente chaque semaine`, onClick: pay } : null}>
       <div className="grid gap-5 sm:grid-cols-[1fr_250px]">
         {/* La semaine : chaque contenu de vente activé est posé sur son jour (Kevin, 11 décembre : « mets-le dans un calendrier »).
@@ -3231,7 +3231,7 @@ function PodTool({ profile, requestAccount, pay }: ToolCtx) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 17. Empire Top Posts                                                 */
+/* 17. Top des posts Empire                                                 */
 /* ------------------------------------------------------------------ */
 
 function TopTool({ profile, pay }: ToolCtx) {
@@ -3258,7 +3258,7 @@ function TopTool({ profile, pay }: ToolCtx) {
   }, [signal])
   useEffect(() => { if (initial) run(initial, true) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <ToolFrame label="Empire Top Posts" beta title="Ce qui perce dans ta niche cette semaine." promise="Les reels qui prennent en ce moment sur ton sujet, avec leurs vraies vues. Chaque semaine, dans ton compte." cta={state === 'done' && reels.length ? { text: `Voir les ${reels.length} reels qui percent`, onClick: pay } : null}>
+    <ToolFrame label="Top des posts Empire" beta title="Ce qui perce dans ta niche cette semaine." promise="Les reels qui prennent en ce moment sur ton sujet, avec leurs vraies vues. Chaque semaine, dans ton compte." cta={state === 'done' && reels.length ? { text: `Voir les ${reels.length} reels qui percent`, onClick: pay } : null}>
       <form onSubmit={(e) => { e.preventDefault(); run(q) }} className="flex flex-col gap-2 sm:flex-row">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ton sujet : coaching, immobilier, IA…" className={field} />
         <button type="submit" disabled={!q.trim()} className={`${btnGreen} shrink-0`}>{state === 'busy' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Chercher</button>
@@ -3378,23 +3378,23 @@ function McpTool({ profile, pay }: ToolCtx) {
 }
 
 const TOOLS: Record<string, ToolDef> = {
-  copy: { label: 'Viral Reel Remake', Comp: CopyTool },
-  clone: { label: 'AI Video Clone', Comp: CloneTool },
-  formats: { label: 'Format Engine', Comp: FormatsTool },
-  long: { label: 'Long-Form Studio', Comp: LongTool },
-  watch: { label: 'Competitor Intelligence', Comp: WatchTool },
-  nets: { label: 'Content Cascade', Comp: NetsTool },
-  repost: { label: 'Best Content Recycling', Comp: RepostTool },
-  trial: { label: 'Trial Reels Recycling', Comp: TrialTool },
-  clip: { label: 'Team Amplification', Comp: ClipTool },
-  shoot: { label: 'AI Photo Shooting', Comp: ShootTool },
-  link: { label: 'Tracked Links', Comp: LinkTool },
-  keyword: { label: 'Keyword Auto-DM', Comp: KeywordTool },
-  welcome: { label: 'Followers Welcome', Comp: WelcomeTool },
-  mail: { label: 'Sales Newsletter', Comp: MailTool },
-  sales: { label: 'Sales Content Recycling', Comp: SalesTool },
+  copy: { label: 'Refaire un reel viral', Comp: CopyTool },
+  clone: { label: 'Clone vidéo IA', Comp: CloneTool },
+  formats: { label: 'Formats qui percent', Comp: FormatsTool },
+  long: { label: 'Studio vidéo longue', Comp: LongTool },
+  watch: { label: 'Veille concurrents', Comp: WatchTool },
+  nets: { label: 'Multidiffusion', Comp: NetsTool },
+  repost: { label: 'Republication automatique', Comp: RepostTool },
+  trial: { label: 'Reels d’essai', Comp: TrialTool },
+  clip: { label: 'Repartage d’équipe', Comp: ClipTool },
+  shoot: { label: 'Shooting photo IA', Comp: ShootTool },
+  link: { label: 'Liens suivis', Comp: LinkTool },
+  keyword: { label: 'DM par mot-clé', Comp: KeywordTool },
+  welcome: { label: 'Bienvenue aux abonnés', Comp: WelcomeTool },
+  mail: { label: 'Newsletter de vente', Comp: MailTool },
+  sales: { label: 'Posts de vente automatiques', Comp: SalesTool },
   pod: { label: 'Empire Pod', Comp: PodTool },
-  top: { label: 'Empire Top Posts', Comp: TopTool },
+  top: { label: 'Top des posts Empire', Comp: TopTool },
   mcp: { label: 'Empire MCP', Comp: McpTool },
 }
 

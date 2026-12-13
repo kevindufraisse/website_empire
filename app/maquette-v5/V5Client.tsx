@@ -19,6 +19,7 @@ import { NetIcon, type Net } from '../maquette-v2/ui'
 import { type Ask, BetaGate, LaunchedSheet, Modal, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
+import { LiveReveal, MonthReveal, ReelWall } from './reveal'
 import { D_WELCOME, Phone, WelcomeScene, total } from './phone'
 import { D_KEYWORD, D_LINK, D_MAIL, D_SALES, KeywordScene, LinkScene, MailScene, SalesScene } from './scenes3'
 import { D_LONG, D_MCP, D_POD, D_TOP, LongScene, McpScene, PodScene, TopScene } from './scenes4'
@@ -30,7 +31,7 @@ import {
 import {
   type AutoCompetitor, type CompetitorsState, type Profile, CompetitorsProvider, EXAMPLE_COMPETITORS, EXAMPLE_PROFILE, NicheAsk, ProfileProvider,
   fetchInsight, fetchProfile, fetchQuickNiche, warmProfile, findCompetitors, fmtViews, InsightProvider, loadProfile, needsNiche, saveProfile,
-  type Insight, type InsightState, type QuickNiche, type Reel, useInsight, useCompetitors,
+  type Insight, type InsightState, type QuickNiche, type Reel, useInsight, useCompetitors, useProfile,
 } from './profile'
 
 
@@ -71,38 +72,38 @@ const TABS: Tab[] = [
   {
     id: 'temps', title: 'Idées en vues',
     lines: [
-      { id: 'copy', cta: 'Copier un reel qui a percé', label: 'Viral Reel Remake', icon: Clapperboard, a: 'Colle un reel qui a fait un million de vues.', b: 'Empire te donne son script, plan par plan, pour le tourner avec tes mots.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
-      { id: 'clone', cta: 'Cloner un reel', label: 'AI Video Clone', icon: Sparkles, a: 'Envoie un reel et une photo de toi.', b: 'Il ressort avec ton visage et ta voix, sans que tu allumes la caméra.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
-      { id: 'watch', cta: 'Suivre mes concurrents', label: 'Competitor Intelligence', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un format : réaction, classement, fausse FAQ… Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
-      { id: 'formats', cta: 'Refaire ma meilleure vidéo', label: 'Format Engine', icon: LayoutGrid, a: 'Ton post le plus vu, refait dans les formats qui percent.', b: 'Classement, devine, pour ou contre, questions : tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton post qui a le plus marché et le refait dans ses formats : un classement, un « devine », un pour ou contre, une FAQ. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
-      { id: 'long', cta: 'Envoyer une vidéo en montage', label: 'Long-Form Studio', icon: Film, a: 'Tu filmes 30 minutes.', b: 'Une monteuse et un rédacteur en tirent une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra, classement long ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
+      { id: 'copy', cta: 'Copier un reel qui a percé', label: 'Refaire un reel viral', icon: Clapperboard, a: 'Colle un reel qui a fait un million de vues.', b: 'Empire te donne son script, plan par plan, pour le tourner avec tes mots.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
+      { id: 'clone', cta: 'Cloner un reel', label: 'Clone vidéo IA', icon: Sparkles, a: 'Envoie un reel et une photo de toi.', b: 'Il ressort avec ton visage et ta voix, sans que tu allumes la caméra.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
+      { id: 'watch', cta: 'Suivre mes concurrents', label: 'Veille concurrents', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un format : réaction, classement, fausse FAQ… Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
+      { id: 'formats', cta: 'Refaire ma meilleure vidéo', label: 'Formats qui percent', icon: LayoutGrid, a: 'Ton post le plus vu, refait dans les formats qui percent.', b: 'Classement, devine, pour ou contre, questions : tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton post qui a le plus marché et le refait dans ses formats : un classement, un « devine », un pour ou contre, une FAQ. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
+      { id: 'long', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu filmes 30 minutes.', b: 'Une monteuse et un rédacteur en tirent une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra, classement long ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
       { id: 'mcp', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain 8 h », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
     ],
   },
   {
     id: 'statut', title: 'Vues en abonnés',
     lines: [
-      { id: 'nets', cta: 'Publier sur mes 7 réseaux', label: 'Content Cascade', icon: Share2, a: 'Tu valides un contenu une fois.', b: 'Il part adapté sur Instagram, TikTok, YouTube, LinkedIn, X, Threads et Facebook.', usage: 'Tu pars d’une vidéo : Empire en tire le post LinkedIn, la version courte et la newsletter. Tu pars d’un texte : Empire trouve tout seul le reel viral qui l’illustre et monte ta vidéo. Tu valides une fois, tout part sur 7 réseaux.', result: '175 127 vues, 1 validation', tool: 'cascade', durations: D_NETS, Scene: NetworksScene },
-      { id: 'repost', cta: 'Republier mes meilleurs posts', label: 'Best Content Recycling', icon: RefreshCw, a: 'Tes posts qui ont le mieux marché repartent une fois par semaine.', b: 'Ceux qui ne t’ont jamais vu les découvrent.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les posts qui l’ont dépassé partent en file, et Empire en republie un par semaine.', result: '206 647 vues à la republication', tool: 'repost', durations: D_REPOST, Scene: RepostScene },
-      { id: 'trial', cta: 'Lancer un reel d’essai', label: 'Trial Reels Recycling', icon: FlaskConical, a: 'Tes meilleurs reels sont montrés à des gens qui ne te suivent pas.', b: 'Sans apparaître sur ton profil.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les reels qui l’ont dépassé partent en file, un essai par semaine : Instagram les montre à des gens qui ne te suivent pas.', result: '3 400 inconnus touchés', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
-      { id: 'clip', cta: 'Créer mon lien de repartage', label: 'Team Amplification', icon: Users, a: 'Tes clients, tes collègues, tes fans repartagent chaque post sur leurs comptes.', b: 'Sans que tu aies à le demander.', usage: 'Tu ouvres le repartage à ton équipe, à tes clients, à qui tu veux. Dès que tu publies, Empire republie ton post sur leur compte LinkedIn, Instagram ou TikTok, avec ton lien.', result: '15 000 vues de plus', durations: D_CLIP, Scene: ClipScene },
-      { id: 'shoot', cta: 'Créer mes photos', label: 'AI Photo Shooting', icon: Camera, a: 'Une photo de toi au téléphone suffit.', b: 'Empire crée l’image de chaque post, la miniature YouTube et la couverture du reel.', usage: 'Tu ajoutes une photo de toi, prise au téléphone. Sur chaque post, Empire crée la photo qui va avec : l’image du post LinkedIn, la miniature YouTube, la couverture du reel Instagram.', result: '4 images créées, sans photographe', durations: D_SHOOT, Scene: ShootScene },
+      { id: 'nets', cta: 'Publier sur mes 7 réseaux', label: 'Multidiffusion', icon: Share2, a: 'Tu valides un contenu une fois.', b: 'Il part adapté sur Instagram, TikTok, YouTube, LinkedIn, X, Threads et Facebook.', usage: 'Tu pars d’une vidéo : Empire en tire le post LinkedIn, la version courte et la newsletter. Tu pars d’un texte : Empire trouve tout seul le reel viral qui l’illustre et monte ta vidéo. Tu valides une fois, tout part sur 7 réseaux.', result: '175 127 vues, 1 validation', tool: 'cascade', durations: D_NETS, Scene: NetworksScene },
+      { id: 'repost', cta: 'Republier mes meilleurs posts', label: 'Republication automatique', icon: RefreshCw, a: 'Tes posts qui ont le mieux marché repartent une fois par semaine.', b: 'Ceux qui ne t’ont jamais vu les découvrent.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les posts qui l’ont dépassé partent en file, et Empire en republie un par semaine.', result: '206 647 vues à la republication', tool: 'repost', durations: D_REPOST, Scene: RepostScene },
+      { id: 'trial', cta: 'Lancer un reel d’essai', label: 'Reels d’essai', icon: FlaskConical, a: 'Tes meilleurs reels sont montrés à des gens qui ne te suivent pas.', b: 'Sans apparaître sur ton profil.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Tous les reels qui l’ont dépassé partent en file, un essai par semaine : Instagram les montre à des gens qui ne te suivent pas.', result: '3 400 inconnus touchés', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
+      { id: 'clip', cta: 'Créer mon lien de repartage', label: 'Repartage d’équipe', icon: Users, a: 'Tes clients, tes collègues, tes fans repartagent chaque post sur leurs comptes.', b: 'Sans que tu aies à le demander.', usage: 'Tu ouvres le repartage à ton équipe, à tes clients, à qui tu veux. Dès que tu publies, Empire republie ton post sur leur compte LinkedIn, Instagram ou TikTok, avec ton lien.', result: '15 000 vues de plus', durations: D_CLIP, Scene: ClipScene },
+      { id: 'shoot', cta: 'Créer mes photos', label: 'Shooting photo IA', icon: Camera, a: 'Une photo de toi au téléphone suffit.', b: 'Empire crée l’image de chaque post, la miniature YouTube et la couverture du reel.', usage: 'Tu ajoutes une photo de toi, prise au téléphone. Sur chaque post, Empire crée la photo qui va avec : l’image du post LinkedIn, la miniature YouTube, la couverture du reel Instagram.', result: '4 images créées, sans photographe', durations: D_SHOOT, Scene: ShootScene },
     ],
   },
   {
     id: 'argent', title: 'Abonnés en clients',
     lines: [
-      { id: 'welcome', cta: 'Accueillir mes nouveaux abonnés', label: 'Followers Welcome', icon: Hand, a: 'Chaque nouvel abonné reçoit un message de toi.', b: 'Sa réponse arrive rangée dans tes leads.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
-      { id: 'sales', cta: 'Lancer mes posts de vente', label: 'Sales Content Recycling', icon: ShoppingBag, a: 'Tes carrousels, reels et stories de vente reviennent chaque semaine sur tous tes réseaux.', b: 'Sans que tu les reprogrammes.', usage: 'Tu choisis ce qu’Empire publie pour vendre : carrousel, reel, post ou story de vente, avec ton mot à commenter. Empire les range dans ton calendrier et les republie chaque semaine, sur tous tes réseaux.', result: '3 démos réservées', tool: 'salesrepost', durations: D_SALES, Scene: SalesScene },
-      { id: 'keyword', cta: 'Choisir mon mot-clé', label: 'Keyword Auto-DM', icon: MessageSquare, a: 'Quelqu’un commente un mot sous ton post.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
-      { id: 'mail', cta: 'Écrire ma newsletter', label: 'Sales Newsletter', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
-      { id: 'link', cta: 'Activer la promotion automatique', label: 'Tracked Links', icon: LinkIcon, a: 'Ton lien finit chaque post.', b: 'Tu sais quel contenu a amené le clic, le rendez-vous et la vente.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
+      { id: 'welcome', cta: 'Accueillir mes nouveaux abonnés', label: 'Bienvenue aux abonnés', icon: Hand, a: 'Chaque nouvel abonné reçoit un message de toi.', b: 'Sa réponse arrive rangée dans tes leads.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
+      { id: 'sales', cta: 'Lancer mes posts de vente', label: 'Posts de vente automatiques', icon: ShoppingBag, a: 'Tes carrousels, reels et stories de vente reviennent chaque semaine sur tous tes réseaux.', b: 'Sans que tu les reprogrammes.', usage: 'Tu choisis ce qu’Empire publie pour vendre : carrousel, reel, post ou story de vente, avec ton mot à commenter. Empire les range dans ton calendrier et les republie chaque semaine, sur tous tes réseaux.', result: '3 démos réservées', tool: 'salesrepost', durations: D_SALES, Scene: SalesScene },
+      { id: 'keyword', cta: 'Choisir mon mot-clé', label: 'DM par mot-clé', icon: MessageSquare, a: 'Quelqu’un commente un mot sous ton post.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
+      { id: 'mail', cta: 'Écrire ma newsletter', label: 'Newsletter de vente', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
+      { id: 'link', cta: 'Activer la promotion automatique', label: 'Liens suivis', icon: LinkIcon, a: 'Ton lien finit chaque post.', b: 'Tu sais quel contenu a amené le clic, le rendez-vous et la vente.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
     ],
   },
   {
-    id: 'pod', title: 'Empire Community', short: 'Community', soon: true,
+    id: 'pod', title: 'Communauté Empire', short: 'Communauté', soon: true,
     lines: [
-      { id: 'top', cta: 'Voir le top des membres', label: 'Empire Top Posts', icon: Trophy, a: 'Chaque semaine, les posts qui ont le plus percé chez les membres.', b: 'Avec le format à reprendre en un clic.', usage: 'Bientôt. Chaque semaine, Empire te montre les posts qui ont le plus percé chez les membres, avec le format qui a marché. Un clic, il est dans ta liste.', result: 'Bientôt dans Empire', durations: D_TOP, Scene: TopScene },
+      { id: 'top', cta: 'Voir le top des membres', label: 'Top des posts Empire', icon: Trophy, a: 'Chaque semaine, les posts qui ont le plus percé chez les membres.', b: 'Avec le format à reprendre en un clic.', usage: 'Bientôt. Chaque semaine, Empire te montre les posts qui ont le plus percé chez les membres, avec le format qui a marché. Un clic, il est dans ta liste.', result: 'Bientôt dans Empire', durations: D_TOP, Scene: TopScene },
       { id: 'pod', cta: 'Faire pousser mes posts', label: 'Empire Pod', icon: Rocket, a: 'Dès que tu publies, d’autres clients d’Empire likent et commentent dans la première heure.', b: 'Celle qui décide de ta portée.', usage: 'Bientôt. Chaque membre d’Empire est prévenu quand tu publies : il like et commente ton post dans la première heure, celle qui décide de sa portée. Tu fais pareil pour eux.', result: 'Bientôt dans Empire', durations: D_POD, Scene: PodScene },
     ],
   },
@@ -579,8 +580,8 @@ function HeroH1() {
   }
   return (
     <h1 className={`${display} mt-6 text-[2.75rem] sm:text-7xl xl:text-[5rem]`}>
-      <span className="block">{'Turn content'.split(' ').map((w) => word(w))}</span>
-      <span className="block text-empire">{'into customers.'.split(' ').map((w) => word(w))}</span>
+      <span className="block">{'Transforme ton contenu'.split(' ').map((w) => word(w))}</span>
+      <span className="block text-empire">{'en clients.'.split(' ').map((w) => word(w))}</span>
     </h1>
   )
 }
@@ -589,7 +590,7 @@ function HeroH1() {
  * Le H2 : la phrase que Kevin a retenue (« Empire helps you discover what works… »), d'un seul ton.
  * Le vert est déjà dans le H1 : ici rien n'est surligné.
  */
-const SUB = 'Empire helps you discover what works, create content, grow your audience and convert attention into customers.'.split(' ')
+const SUB = 'Empire te montre ce qui marche, crée tes contenus, fait grandir ton audience et transforme l’attention en clients.'.split(' ')
 function HeroSub() {
   const still = useReducedMotion()
   return (
@@ -605,9 +606,10 @@ type AccountApi = {
   account: Account | null; profile: Profile | null; profileLoading: boolean; offer?: WelcomeOffer | null; onTakeOffer?: () => void
   onGo: (a: Account | null) => void; onChange: () => void; onMore: () => void; onSee: () => void
   scan?: Scan | null; comp?: CompetitorsState; onFormats?: () => void; onWatch?: (r?: Reel) => void
+  tagline?: string; onMonth?: () => void
 }
 
-function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onFormats, onWatch }: AccountApi) {
+function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onFormats, onWatch, tagline, onMonth }: AccountApi) {
   return (
     <section className="px-4 pb-14 pt-12 text-center sm:px-6 md:pb-20 md:pt-20">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
@@ -615,7 +617,9 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
         <HeroH1 />
         <HeroSub />
         <div id="scan-anchor" className="mt-9 flex w-full scroll-mt-24 flex-col items-center">
-          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <AccountField onGo={onGo} />}
+          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AccountField onGo={onGo} /><ReelWall /></>}
+          {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
+          {account && (profile || profileLoading) && onMonth && <LiveReveal profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
           {scan && comp && onFormats && onWatch && <ScanReveal key={`${scan.profile.handle}-${scan.example ? 'ex' : 'me'}`} scan={scan} comp={comp} onFormats={onFormats} onWatch={onWatch} failedNet={account?.net} />}
         </div>
       </div>
@@ -628,14 +632,14 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
 /* ------------------------------------------------------------------ */
 
 /**
- * À côté de « Viral Reel Remake » et « AI Video Clone » : un vrai reel d'un de ses concurrents, celui qu'il pourrait refaire.
+ * À côté de « Refaire un reel viral » et « Clone vidéo IA » : un vrai reel d'un de ses concurrents, celui qu'il pourrait refaire.
  * Un clic ouvre l'outil directement sur ce reel.
  */
 function CompetitorReelCard({ lineId, onOpen, className = '' }: { lineId: string; onOpen: () => void; className?: string }) {
   const comp = useCompetitors()
   const list = comp.list.filter((c) => c.best?.thumb && /^https?:/.test(c.best.url)).slice(0, 8)
   if (!list.length) return null
-  const tool = lineId === 'clone' ? 'AI Video Clone' : 'Viral Reel Remake'
+  const tool = lineId === 'clone' ? 'Clone vidéo IA' : 'Refaire un reel viral'
   return (
     <motion.div key={lineId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.3 }}
       className={`w-[280px] rounded-2xl border border-white/10 bg-[#121214]/95 p-3 text-left shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur ${className}`}>
@@ -700,6 +704,7 @@ function Aura() {
 /** Au-dessus du téléphone : Empire travaille, puis c'est fait. */
 function AgentChip({ done, doneLabel = 'Fait, sans toi' }: { done: boolean; doneLabel?: string }) {
   const load = useContext(LoadCtx)
+  const me = useProfile()
   if (load.busy) return (
     <div className="pointer-events-none absolute inset-x-0 -top-10 z-10 flex justify-center">
       <motion.div layout className="relative flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-empire/40 bg-[#101012]/90 px-3 py-1.5 text-[11.5px] font-medium text-white backdrop-blur">
@@ -713,7 +718,8 @@ function AgentChip({ done, doneLabel = 'Fait, sans toi' }: { done: boolean; done
     <div className="pointer-events-none absolute inset-x-0 -top-10 z-10 flex justify-center">
       <motion.div layout transition={{ duration: 0.3, ease }} className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11.5px] font-medium backdrop-blur transition-colors duration-300 ${done ? 'border-empire/40 bg-empire/15 text-empire' : 'border-white/10 bg-white/[0.06] text-neutral-300'}`}>
         {done ? <Check className="h-3.5 w-3.5" /> : <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-empire opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-empire" /></span>}
-        <motion.span layout="position">{done ? doneLabel : 'Empire travaille pour toi'}</motion.span>
+        {!done && me?.photo && <img src={me.photo} alt="" className="-my-0.5 h-4 w-4 rounded-full object-cover" />}
+        <motion.span layout="position">{done ? doneLabel : me ? `Empire travaille pour @${me.handle}` : 'Empire travaille pour toi'}</motion.span>
         {!done && <span className="flex gap-[3px]">{[0, 1, 2].map((k) => <motion.i key={k} animate={{ opacity: [0.25, 1, 0.25] }} transition={{ duration: 1.1, repeat: Infinity, delay: k * 0.18 }} className="block h-1 w-1 rounded-full bg-neutral-300" />)}</span>}
       </motion.div>
     </div>
@@ -1145,6 +1151,8 @@ function Shell() {
   const [step, setStep] = useState<'signup' | 'pay' | 'launched' | 'beta' | null>(null)
   // Un outil cliqué sans compte : la popup qui le demande (et l'outil à ouvrir une fois le compte lu).
   const [gate, setGate] = useState<GateState | null>(null)
+  // Son mois de contenus, ouvert depuis le récap en direct.
+  const [month, setMonth] = useState(false)
 
   const [ask, setAsk] = useState<Ask | null>(null)
   const [plan, setPlan] = useState<Plan5Id>('growth')
@@ -1260,7 +1268,7 @@ function Shell() {
     const kept = a ? loadProfile() : null
     if (a && kept && kept.handle.toLowerCase() === a.handle.toLowerCase() && kept.net === a.net && Date.now() - (kept.fetchedAt || 0) < 6 * 3600 * 1000) {
       setProfile(kept); setProfileLoading(false); openOffer(a.handle)
-      if (scroll) setTimeout(see, 350)
+      if (scroll) bringScan()
       return
     }
     setProfile(null); saveProfile(null)
@@ -1279,8 +1287,8 @@ function Shell() {
         if (p) openOffer(a.handle)
       })
     } else setProfileLoading(false)
-    // On descend tout de suite sur les illustrations : elles disent ce qu'Empire lit, et combien de temps il reste.
-    if (scroll) setTimeout(see, 350)
+    // On reste sur sa carte : ce qu'Empire trouve s'y affiche en direct (la barre du bas y ramène).
+    if (scroll) bringScan()
   }
   const change = () => { setLoadStart(0); setExampleMode(false); setAccount(null); setProfile(null); setOffer(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
   /** Lancer quelque chose : voir était gratuit, obtenir demande un compte, garder demande une formule. Déjà payé : c'est lancé tout de suite. */
@@ -1319,8 +1327,8 @@ function Shell() {
     window.addEventListener(OPEN_TOOL_EVENT, on)
     return () => window.removeEventListener(OPEN_TOOL_EVENT, on)
   }, [])
-  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: takeOffer, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') } }
-  useEffect(() => { document.body.style.overflow = step || tool ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool])
+  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: takeOffer, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') }, tagline: quick.value?.tagline || quick.value?.niche, onMonth: () => setMonth(true) }
+  useEffect(() => { document.body.style.overflow = step || tool || month ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool, month])
   const [jump, setJump] = useState<Jump | null>(null)
   const close = () => setStep(null)
 
@@ -1357,7 +1365,7 @@ function Shell() {
       <div className="px-4 pb-6 sm:px-6 md:pb-10"><div className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></div></div>
       <Scene jump={jump} onTry={(id, beta) => {
         toolBeta.current = beta
-        if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Empire Top Posts' }); return }
+        if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Top des posts Empire' }); return }
         if (id === 'mcp' && !beta) { launch({ label: 'Empire MCP' }); return }
         // Pas encore de compte : on le demande d'abord, pour que l'outil s'ouvre sur ses vrais posts.
         if (!account) { const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id); setGate({ id, label: l?.label || 'Empire', Icon: l?.icon || Sparkles }); return }
@@ -1382,12 +1390,14 @@ function Shell() {
         />
       )}
       <AnimatePresence>
+        {month && profile && !step && <MonthReveal key="month" profile={profile} onClose={() => setMonth(false)} onTake={() => { setMonth(false); launch({ label: 'Ton mois de contenus' }) }} />}
+      </AnimatePresence>
+      <AnimatePresence>
         {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={() => setStep('pay')} />}
         {step === 'pay' && <PayGate key="pay" ask={ask} initial={plan} offer={offer} onClose={close} onPaid={(id) => { setPlan(id); setTool(null); setStep('launched') }} />}
         {step === 'launched' && <LaunchedSheet key="launched" ask={ask} plan={plan} onClose={close} />}
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>
-      {!account && !tool && !step && !gate && <StickyAccountBar onGo={(a) => go(a)} />}
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>
