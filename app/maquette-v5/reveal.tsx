@@ -33,10 +33,11 @@ function CountUp({ to, ms = 1100 }: { to: number; ms?: number }) {
   return <span className="tabular-nums">{fmtViews(v)}</span>
 }
 
-function Img({ src, className = '' }: { src?: string | null; className?: string }) {
-  const [bad, setBad] = useState(false)
-  if (!src || bad) return <span className={`block bg-gradient-to-b from-white/10 to-white/[0.03] ${className}`} />
-  return <img src={src} alt="" onError={() => setBad(true)} className={`object-cover ${className}`} />
+function Img({ src, fallback, className = '' }: { src?: string | null; fallback?: string | null; className?: string }) {
+  const [bad, setBad] = useState(0)
+  const url = [src, fallback].filter(Boolean)[bad]
+  if (!url) return <span className={`block bg-gradient-to-b from-white/10 to-white/[0.03] ${className}`} />
+  return <img key={url} src={url} alt="" referrerPolicy="no-referrer" onError={() => setBad((b) => b + 1)} className={`object-cover ${className}`} />
 }
 
 type RowState = 'wait' | 'busy' | 'done'
@@ -117,11 +118,14 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
         <Row i={0} state={st(readDone && !loading, true)} title={best ? 'Ton post le plus vu' : 'Ton compte'}>
           {!readDone || !profile ? <span className="block text-neutral-400">Empire lit tes derniers posts…{profile && <PostScan posts={profile.posts} />}</span>
             : best ? (
-              <span className="flex min-w-0 items-center gap-2.5">
-                <Img src={best.thumb} className="h-10 w-8 shrink-0 rounded-md" />
+              <span className="mt-1 flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-gradient-to-br from-white/[0.06] to-transparent p-2">
+                <span className="relative shrink-0 overflow-hidden rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.5)] ring-1 ring-white/15">
+                  <Img src={best.thumb} fallback={profile.photo} className="h-[150px] w-[120px]" />
+                </span>
                 <span className="min-w-0">
-                  <span className="block truncate">{shortCaption(best.caption, 60) || 'Ton meilleur post'}</span>
-                  <span className="block text-[12.5px] text-neutral-400"><span className="font-semibold text-empire"><CountUp to={best.views} /></span> vues{times >= 2 ? <> · <b className="font-semibold text-white">×{times}</b> ta moyenne</> : null}</span>
+                  <span className="block text-[22px] font-extrabold leading-none tracking-tight text-empire"><CountUp to={best.views} /> <span className="text-[13px] font-semibold text-neutral-300">vues</span></span>
+                  {times >= 2 && <span className="mt-1 inline-flex rounded-full bg-empire/15 px-2 py-0.5 text-[11.5px] font-bold text-empire">×{times} ta moyenne</span>}
+                  <span className="mt-1 block truncate text-[12.5px] text-neutral-400">{shortCaption(best.caption, 60) || 'Ton meilleur post'}</span>
                 </span>
               </span>
             ) : <span>{profile.followers ? <><CountUp to={profile.followers} /> abonnés</> : `@${profile.handle}`}</span>}
@@ -141,7 +145,7 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
             <div className="px-1 pb-1 pt-2">
               <motion.button type="button" onClick={onMonth} whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.98 }}
                 className="relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-empire px-4 py-3 font-bold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)]">
-                <motion.span aria-hidden className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/50 to-transparent" animate={{ x: ['-6rem', '36rem'] }} transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 1.2, ease: 'linear' }} />
+                <motion.span aria-hidden className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/50 to-transparent" animate={{ x: ['-6rem', '36rem'] }} transition={{ duration: 2.2, repeat: 2, repeatDelay: 1.2, ease: 'linear' }} />
                 <span className="relative">Voir mon analyse gratuite</span><ArrowRight className="relative h-4 w-4" />
               </motion.button>
               <button type="button" onClick={onSee} className="mx-auto mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-neutral-400 hover:text-white">Voir ce qu’Empire fait pour toi <ArrowDown className="h-3.5 w-3.5" /></button>
@@ -158,9 +162,9 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
 /* ------------------------------------------------------------------ */
 
 // Le mur montre de vrais reels viraux d'autres créateurs (recherche Empire, vraies vues), jamais ceux de Kevin.
-// En attendant la réponse, ou si elle ne vient pas : les visages de créateurs connus, sans chiffres.
+// En attendant la réponse : des cartes vides qui scintillent, jamais des visages pris au hasard.
 type WallItem = { img: string; views?: number }
-const WALL_FALLBACK: WallItem[] = ['hormozi', 'gray', 'welsh', 'billions', 'silicon', 'ninon'].map((n) => ({ img: `/maquette-v5/veille/${n}.jpg` }))
+const WALL_FALLBACK: WallItem[] = Array.from({ length: 12 }, () => ({ img: '' }))
 const WALL_QUERIES = ['entrepreneur', 'business']
 
 function useWall(): WallItem[] {
@@ -180,10 +184,10 @@ function useWall(): WallItem[] {
 function WallCard({ it, hot }: { it: WallItem; hot: boolean }) {
   return (
     <div className="relative h-[150px] w-[86px] shrink-0 overflow-hidden rounded-xl bg-white/[0.04] ring-1 ring-white/10 sm:h-[176px] sm:w-[100px]">
-      <Img src={it.img} className="h-full w-full" />
+      {it.img ? <Img src={it.img} className="h-full w-full" /> : <span className="absolute inset-0 animate-pulse bg-white/[0.06]" />}
       <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
       {it.views ? <span className="absolute bottom-1.5 left-1.5 text-[11px] font-semibold tabular-nums text-white">{fmtViews(it.views)}</span> : null}
-      {hot && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-empire shadow-[0_0_8px_#dafc68]" />}
+      {hot && it.img && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-empire shadow-[0_0_8px_#dafc68]" />}
     </div>
   )
 }
@@ -217,10 +221,6 @@ export function ReelWall() {
         <WallRow items={wall} seconds={80} />
         <div className="hidden sm:block"><WallRow items={[...wall].reverse()} reverse seconds={95} /></div>
       </div>
-      {!still && (
-        <motion.span className="pointer-events-none absolute inset-y-0 w-40 bg-gradient-to-r from-transparent via-empire/[0.13] to-transparent"
-          animate={{ x: ['-10rem', '110vw'] }} transition={{ duration: 7, repeat: Infinity, repeatDelay: 1.5, ease: [0.45, 0, 0.55, 1] }} />
-      )}
     </div>
       <p className="mt-4 flex items-center justify-center gap-2 px-4 text-center text-[13px] text-neutral-400">
         <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-empire opacity-50" /><span className="relative inline-flex h-2 w-2 rounded-full bg-empire" /></span>
@@ -405,20 +405,20 @@ export function AnalysisSheet({ profile, tagline, onClose }: { profile: Profile;
         <AnimatePresence mode="wait">
           {state !== 'done' ? (
             <motion.div key="get" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 rounded-2xl border border-empire/30 bg-empire/[0.05] p-3.5">
-              <p className="text-[15px] font-semibold">Récupère ton analyse complète, gratuite</p>
+              <p className="text-[15px] font-semibold">Inscris-toi, ton analyse complète est offerte</p>
               <p className="mt-0.5 text-[13px] text-neutral-400">Le PDF avec tes concurrents, les formats à tourner et ton plan d’action.</p>
               <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
                   className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
                 <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">
-                  {state === 'busy' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" /> : <ArrowDown className="h-4 w-4" />}Télécharger
+                  {state === 'busy' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" /> : <ArrowRight className="h-4 w-4" />}M’inscrire
                 </button>
               </form>
               {err && <p className="mt-1.5 text-[13px] text-red-400">{err}</p>}
             </motion.div>
           ) : (
             <motion.div key="offer" ref={(el) => { if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 250) }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-2xl border border-empire/40 bg-[#121410] p-4">
-              <p className="flex items-center gap-2 text-[13px] text-empire"><Check className="h-4 w-4" />Ton analyse est téléchargée.</p>
+              <p className="flex items-center gap-2 text-[13px] text-empire"><Check className="h-4 w-4" />Tu es inscrit, ton analyse est téléchargée.</p>
               <p className="mt-2 text-lg font-semibold leading-snug">Empire applique ce plan pour toi, chaque semaine.</p>
               <p className="mt-1 inline-flex rounded-full bg-empire px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-black">-50 % les 2 premiers mois</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-3">

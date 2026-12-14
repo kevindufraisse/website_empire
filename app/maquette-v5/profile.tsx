@@ -343,7 +343,7 @@ export const EXAMPLE_PROFILE: Profile = {
   handle: 'kevin.dufraisse',
   name: 'Kevin Dufraisse',
   firstName: 'Kevin',
-  photo: '/demo/kevin-portrait-v13.webp',
+  photo: '/founders/kevin-ig.jpg',
   bio: 'Fondateur d’Empire',
   job: 'personal branding',
   followers: 21498,

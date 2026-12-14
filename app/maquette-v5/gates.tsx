@@ -9,7 +9,8 @@
 import { useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Loader2, X } from 'lucide-react'
-import { useEmpire } from '../maquette-v2/state'
+import { TRIAL_URL } from '@/lib/startTrial'
+import { withAmplitudeDeviceId } from '@/lib/amplitude'
 
 const ease = [0.22, 1, 0.36, 1] as const
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
@@ -64,21 +65,33 @@ function Eyebrow({ children }: { children: ReactNode }) {
 /** Ce que la personne vient de demander : le bouton de la scène, sur son compte. Sert aux trois portes. */
 export type Ask = { label: string; handle?: string | null }
 
-/** Étape 1 : le compte. Pas de « gratuit » : le compte sert à garder ce qu'on lance, la formule vient juste après. */
-export function SignupGate({ ask, onClose, onDone }: { ask: Ask | null; onClose: () => void; onDone: () => void }) {
-  const { signUp } = useEmpire()
+/**
+ * Le seul passage avant Empire : l'email. Il part comme lead (Slack, Folk), puis on file sur l'onboarding de l'app,
+ * où la personne crée son compte et paie. Kevin : « inscription avec l'email et ensuite on les met dans Empire, ils doivent payer pour utiliser ».
+ */
+export function SignupGate({ ask, onClose }: { ask: Ask | null; onClose: () => void; onDone?: () => void }) {
   const [email, setEmail] = useState('')
-  const go = (e: string) => { signUp(e); onDone() }
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const go = async () => {
+    const e = email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(e)) { setErr('Vérifie ton email'); return }
+    setErr(''); setBusy(true)
+    // Le lead ne doit jamais bloquer le passage vers l'app : 2,5 s au plus.
+    await Promise.race([
+      fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: e, feature: ask?.label || '', handle: ask?.handle || undefined }) }).catch(() => null),
+      new Promise((r) => setTimeout(r, 2500)),
+    ])
+    window.location.href = withAmplitudeDeviceId(`${TRIAL_URL}&email=${encodeURIComponent(e)}`)
+  }
   return (
     <Modal onClose={onClose}>
-      <Eyebrow>Ton compte Empire</Eyebrow>
-      <h2 className={`${display} mt-2 text-2xl sm:text-3xl`}>{ask ? <>Pour lancer <span className="text-empire">{ask.label}</span>{ask.handle ? <> sur @{ask.handle}</> : null}, crée ton compte.</> : 'Crée ton compte.'}</h2>
-      <p className="mt-3 text-sm text-neutral-400">Une minute. Ensuite tu choisis ta formule et tout ce que tu as vu ici tourne sur ton compte.</p>
-      <form onSubmit={(e) => { e.preventDefault(); go(email.trim() || 'toi@exemple.fr') }} className="mt-6 space-y-2">
-        <button type="button" onClick={() => go('toi@gmail.com')} className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 font-semibold hover:bg-white/5"><span className="text-lg">G</span> Continuer avec Google</button>
-        <div className="flex items-center gap-3 text-xs text-neutral-600"><span className="h-px flex-1 bg-white/10" />ou<span className="h-px flex-1 bg-white/10" /></div>
-        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" placeholder="ton@email.fr" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
-        <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110">Créer mon compte <ArrowRight className="h-4 w-4" /></button>
+      <Eyebrow>Ton accès Empire</Eyebrow>
+      <h2 className={`${display} mt-2 text-2xl sm:text-3xl`}>{ask ? <>Pour lancer <span className="text-empire">{ask.label}</span>{ask.handle ? <> sur @{ask.handle}</> : null}, laisse ton email.</> : 'Laisse ton email.'}</h2>
+      <form onSubmit={(e) => { e.preventDefault(); void go() }} className="mt-6 space-y-2">
+        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" autoFocus placeholder="ton@email.fr" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
+        {err && <p className="text-xs text-red-400">{err}</p>}
+        <button type="submit" disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110 disabled:opacity-70">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Continuer <ArrowRight className="h-4 w-4" /></>}</button>
       </form>
     </Modal>
   )
@@ -144,7 +157,6 @@ export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { as
           {paying ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" /> Ouverture du paiement…</> : <>Payer {euroCents(today)} et lancer <ArrowRight className="h-4 w-4" /></>}
         </motion.button>
         {err && <p className="mt-2 text-center text-sm text-red-400">{err}</p>}
-        <p className="mt-3 text-center text-sm text-neutral-400">Pas prêt pour un abonnement ? <a href={PAYG_URL} className="font-semibold text-white underline-offset-4 hover:underline">À la consommation, dès 25 €</a></p>
         <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-neutral-500">
           <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Sans engagement</span>
           <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Satisfait ou remboursé</span>

@@ -43,7 +43,7 @@ const longs = (photo: string | null): { name: string; what: string; art: ReactNo
     art: <div className={frame}><LongFace photo={photo} /><span className="absolute inset-y-1.5 left-1.5 flex w-[38%] flex-col justify-center gap-[3px] rounded-md bg-black/70 px-1.5"><i className="block h-[3px] rounded-full bg-white" /><i className="block h-[3px] w-4/5 rounded-full bg-white/40" /><i className="block h-[3px] w-3/5 rounded-full bg-white/40" /></span></div>,
   },
   {
-    name: 'Classement long', what: 'Tu classes et tu commentes',
+    name: 'Top commenté', what: 'Tu classes et tu commentes',
     art: (
       <div className={`${frame} flex`}>
         <span className="flex w-[58%] flex-col justify-center gap-[2px] px-1.5">
@@ -264,7 +264,7 @@ export function PodScene({ play, onDone }: SceneProps) {
 type TopPost = { who: string; job: string; hook: string; views: number; format: string; photo?: string | null; thumb?: string; mine?: boolean }
 const TOP: TopPost[] = [
   { who: 'Marie', job: 'coach', hook: 'J’ai refusé 12 clients ce mois-ci.', views: 184000, format: 'Chiffre + aveu' },
-  { who: 'Paul', job: 'avocat', hook: '3 clauses que personne ne lit.', views: 96000, format: 'Classement' },
+  { who: 'Paul', job: 'avocat', hook: '3 clauses que personne ne lit.', views: 96000, format: 'Top' },
   { who: 'Inès', job: 'recruteuse', hook: 'Le CV qui m’a fait dire oui en 8 secondes.', views: 71000, format: 'Réaction' },
   { who: 'Hugo', job: 'expert-comptable', hook: 'Ce que ton comptable ne te dira pas.', views: 52000, format: 'Fausse FAQ' },
 ]
@@ -320,7 +320,7 @@ export function TopScene({ play, onDone }: SceneProps) {
 /* Empire dans Claude (MCP)                                            */
 /* ------------------------------------------------------------------ */
 
-export const D_MCP = [5200, 4600, 3600]
+export const D_MCP = [3000, 2600, 2400]
 /**
  * Il parle à Claude, Claude pilote Empire : écrire le post à partir de son reel le plus vu, puis le programmer.
  * Les appels d'outils sont ceux du vrai serveur MCP d'Empire (empire_write_post, empire_schedule).
@@ -340,13 +340,13 @@ export function McpScene({ play, onDone }: SceneProps) {
       <div className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#d97757] text-[12px] font-black text-white">✳</span><p className="text-[16px] font-bold tracking-tight">Claude</p><span className="ml-auto rounded-full bg-black/[0.06] px-2 py-0.5 text-[9.5px] font-semibold text-neutral-600">Empire connecté</span></div>
       <div className="mt-4 space-y-2.5">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[88%] rounded-2xl rounded-br-md bg-[#e9e6df] px-3 py-2 text-[12px] leading-snug">
-          {play ? <Typed text={ask} speed={26} delay={300} /> : ask}
+          {play ? <Typed text={ask} speed={9} delay={150} /> : ask}
         </motion.div>
         {s >= 1 && tools.map((x, i) => (
-          <motion.div key={x.t} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease, delay: i * 1.2 }} className={`${card} flex items-center gap-2 px-2.5 py-2`}>
+          <motion.div key={x.t} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease, delay: i * 0.6 }} className={`${card} flex items-center gap-2 px-2.5 py-2`}>
             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#111] text-[9px] font-black text-empire">E</span>
             <div className="min-w-0 flex-1"><p className="font-mono text-[10px] text-neutral-500">{x.t}</p><p className="text-[11.5px] font-semibold">{x.d}</p></div>
-            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.6 + i * 1.2, type: 'spring', stiffness: 400, damping: 14 }} className="flex h-4 w-4 items-center justify-center rounded-full bg-empire"><Check size={10} strokeWidth={3} /></motion.span>
+            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.4 + i * 0.6, type: 'spring', stiffness: 400, damping: 14 }} className="flex h-4 w-4 items-center justify-center rounded-full bg-empire"><Check size={10} strokeWidth={3} /></motion.span>
           </motion.div>
         ))}
         {s >= 2 && (
