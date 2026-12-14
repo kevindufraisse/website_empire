@@ -5,28 +5,45 @@
  * fonctionnalité. Chaque scène montre le résultat, jamais un réglage. Images réelles de /formats et /demo.
  */
 
-import { useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUp, BatteryFull, Bookmark, Check, ChevronLeft, Clapperboard, Compass, Heart, Home, Link2, Lock, MessageCircle, MousePointer2, Search, Send, Signal, Sparkles, SquarePlus } from 'lucide-react'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { useProfile } from './profile'
 
 export const ease = [0.22, 1, 0.36, 1] as const
-export const KEVIN = '/founders/kevin.jpg'
+export const KEVIN = '/founders/kevin-ig.jpg'
 const INK = '#17191c'
 
 /* ------------------------------------------------------------------ */
 /* Le déroulé d'une scène                                              */
 /* ------------------------------------------------------------------ */
 
-/** Avance d'étape en étape, puis prévient quand la scène est finie. */
-export function useSteps(durations: number[], play: boolean, onDone: () => void) {
-  const [step, setStep] = useState(0)
+/** La vitesse des scènes : plus de 1 les accélère (sur ordinateur, chaque scène doit tenir dans son cran de scroll). */
+export const SpeedCtx = createContext(1)
+
+/** Vrai quand la scène d'avant vient de finir à l'écran : la scène peut partir de son image de fin. Sinon elle part sur son propre contenu. */
+export const ChainCtx = createContext(true)
+
+/** Devient vrai après `ms`, ou tout de suite si la scène d'avant n'a pas été vue jusqu'au bout. */
+export function useChainGo(play: boolean, ms: number) {
+  const chained = useContext(ChainCtx)
+  return useAfter(play, ms) || !chained
+}
+
+/**
+ * Avance d'étape en étape, puis prévient quand la scène est finie.
+ * `intro` : l'étape 0 n'est que l'image de fin de la scène d'avant ; on la saute si celle-ci n'a pas été vue jusqu'au bout.
+ */
+export function useSteps(durations: number[], play: boolean, onDone: () => void, intro = false) {
+  const speed = useContext(SpeedCtx)
+  const start = intro && !useContext(ChainCtx) ? 1 : 0
+  const [step, setStep] = useState(start)
   const done = useRef(onDone)
   done.current = onDone
   useEffect(() => {
     if (!play) return
-    let i = 0
+    let i = start
     let t: ReturnType<typeof setTimeout>
     const next = () => {
       t = setTimeout(() => {
@@ -34,7 +51,7 @@ export function useSteps(durations: number[], play: boolean, onDone: () => void)
         if (i >= durations.length) { done.current(); return }
         setStep(i)
         next()
-      }, durations[i])
+      }, durations[i] / speed)
     }
     next()
     return () => clearTimeout(t)
@@ -45,22 +62,24 @@ export function useSteps(durations: number[], play: boolean, onDone: () => void)
 
 /** Devient vrai un certain temps après le début d'une étape : c'est le moment où le curseur clique. */
 export function useAfter(active: boolean, ms: number) {
+  const speed = useContext(SpeedCtx)
   const [on, setOn] = useState(false)
   useEffect(() => {
     if (!active) { setOn(false); return }
-    const t = setTimeout(() => setOn(true), ms)
+    const t = setTimeout(() => setOn(true), ms / speed)
     return () => clearTimeout(t)
-  }, [active, ms])
+  }, [active, ms, speed])
   return on
 }
 
 /** Une suite d'apparitions à l'intérieur d'une étape : rend le nombre d'éléments déjà montrés. */
 export function useSeq(active: boolean, times: number[]) {
+  const speed = useContext(SpeedCtx)
   const [n, setN] = useState(0)
   useEffect(() => {
     if (!active) return
     setN(0)
-    const ts = times.map((ms, i) => setTimeout(() => setN(i + 1), ms))
+    const ts = times.map((ms, i) => setTimeout(() => setN(i + 1), ms / speed))
     return () => ts.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
@@ -461,3 +480,24 @@ export function WelcomeScene({ play, onDone }: SceneProps) {
   )
 }
 
+
+/* ------------------------------------------------------------------ */
+/* La fin de chaque scène : un gros chiffre qui reste                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Le dernier écran de chaque scène : le résultat en très gros, qui reste affiché.
+ * `to` fait monter le chiffre (« 2,4 M » s'écrit en `value`). `children` : une image ou une vignette au-dessus, optionnelle.
+ */
+export function Finale({ to, value, unit, sub, children, dark = true }: { to?: number; value?: string; unit?: string; sub?: string; children?: ReactNode; dark?: boolean }) {
+  return (
+    <Layer id="finale" className={`flex flex-col items-center justify-center px-6 text-center ${dark ? 'bg-[#0b0b0c] text-white' : 'bg-white'}`}>
+      {children && <div className="mb-6">{children}</div>}
+      <motion.p initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6, ease, delay: 0.1 }} className="text-[64px] font-semibold leading-[0.95] tracking-[-0.05em] text-[#dafc68]">
+        {to !== undefined ? <Count to={to} ms={1200} delay={150} /> : value}
+      </motion.p>
+      {unit && <Rise delay={0.35} className="mt-2 text-[22px] font-semibold tracking-tight">{unit}</Rise>}
+      {sub && <Rise delay={0.6} className={`mt-3 text-[12.5px] leading-snug ${dark ? 'text-white/55' : 'text-neutral-500'}`}>{sub}</Rise>}
+    </Layer>
+  )
+}

@@ -915,7 +915,7 @@ function RemakeFilm({ reel, profile }: { reel: Reel; profile: Profile | null }) 
   }, [shown.length])
   const [sec, setSec] = useState(0)
   useEffect(() => { const id = setInterval(() => setSec((x) => (x + 1) % 60), 1000); return () => clearInterval(id) }, [])
-  const photo = profile?.photo || '/founders/kevin.jpg'
+  const photo = profile?.photo || '/founders/kevin-ig.jpg'
   return (
     <div className="flex flex-col items-center gap-3">
       <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-empire">Toi, avec ton texte</p>
@@ -1208,12 +1208,12 @@ type Remake = {
 /** Les formats d'Empire dans lesquels sa meilleure vidéo est refaite. Les titres partent de son sujet, ou de ses vraies vues. */
 const REMAKES: Remake[] = [
   {
-    key: 'classement', lift: 'classement', name: 'Classement', how: 'Tu classes de S à D, une phrase par élément.',
+    key: 'classement', lift: 'classement', name: 'Top du pire au meilleur', how: 'Tu classes de S à D, une phrase par élément.',
     title: (t) => `${t}, mon classement`,
     script: (t) => [`Le titre à l’écran : « ${t}, mon classement »`, 'Les 6 éléments à classer, chacun avec son image, trouvés par Empire', 'Ce que tu dis sur chacun, en une phrase', 'Le S gardé pour la fin : c’est lui qu’on commente'],
   },
   {
-    key: 'devine', lift: 'classement', name: 'Devine', how: 'L’image est floue, on devine, elle devient nette.',
+    key: 'devine', lift: 'classement', name: 'Quiz flouté', how: 'L’image est floue, on devine, elle devient nette.',
     title: (_t, s) => `Devine laquelle a fait ${fmtViews(s.views)} vues`,
     script: (_t, s) => [`Le titre à l’écran : « Devine laquelle a fait ${fmtViews(s.views)} vues »`, '4 de tes vidéos, floutées, côte à côte', 'Tu laisses deviner 2 secondes, puis la bonne devient nette', 'Pourquoi c’est elle, en une phrase, et ton mot à commenter'],
   },
@@ -1670,7 +1670,7 @@ function LongPipeline({ video, reels, profile = null }: { video: Reel | null; re
   // Ses vrais posts écrits, s'il en a : ils remplacent les textes d'exemple, dans l'ordre.
   const mine = profile ? captionedPosts(profile.posts).map((p) => shortCaption(p.caption, 70)).filter(Boolean) : []
   const author = profile ? (profile.name || profile.firstName || profile.handle) : 'Kevin Dufraisse'
-  const authorPhoto = profile?.photo || '/founders/kevin.jpg'
+  const authorPhoto = profile?.photo || '/founders/kevin-ig.jpg'
   const textOf = (i: number) => {
     const x = LONG_DROPS[i]
     if (x.kind !== 'post' || !mine.length) return x.text

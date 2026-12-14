@@ -367,7 +367,7 @@ function MiniReaction() {
 type Fmt3 = { id: string; name: string; what: string; why: string; est: number; thumb: ReactNode }
 const FORMATS: Fmt3[] = [
   { id: 'reaction', name: 'Réaction', what: 'Tu réagis à une vidéo sur LEGO', why: 'Une vidéo que les gens regardent déjà.', est: 40000, thumb: <MiniReaction /> },
-  { id: 'tier', name: 'Classement', what: 'Les paris de LEGO, classés', why: 'On reste pour voir qui finit premier.', est: 18000, thumb: <MiniTier /> },
+  { id: 'tier', name: 'Top du pire au meilleur', what: 'Les paris de LEGO, classés', why: 'On reste pour voir qui finit premier.', est: 18000, thumb: <MiniTier /> },
   { id: 'faq', name: 'Fausse FAQ', what: 'Pourquoi LEGO a failli couler ?', why: 'La question que tout le monde se pose.', est: 9000, thumb: <MiniFaq /> },
 ]
 /** Avec le compte du visiteur, l'idée est son post : les trois formats parlent de son sujet, pas de LEGO. */
@@ -480,7 +480,7 @@ export function FormatsScene({ play, onDone }: SceneProps) {
         </Layer>
       ) : s === 3 ? (
         <Layer id="tier">
-          <Reel src={`${A}/tier-face.jpg`}><TierReel placed={placed} /><FormatTag n={2} name="Classement" /></Reel>
+          <Reel src={`${A}/tier-face.jpg`}><TierReel placed={placed} /><FormatTag n={2} name="Top du pire au meilleur" /></Reel>
         </Layer>
       ) : s === 4 ? (
         <Layer id="faq">
@@ -620,7 +620,7 @@ function ArtQuote() {
 }
 type SheetFormat = { name: string; what: string; art: ReactNode }
 const F_REACTION: SheetFormat = { name: 'Réaction', what: 'Tu réagis à la vidéo', art: <ArtReaction /> }
-const F_TIER: SheetFormat = { name: 'Classement', what: 'Du pire au meilleur', art: <ArtTier /> }
+const F_TIER: SheetFormat = { name: 'Top', what: 'Du pire au meilleur', art: <ArtTier /> }
 const F_FAQ: SheetFormat = { name: 'Fausse FAQ', what: 'Tu réponds à une question', art: <ArtFaq /> }
 const F_CLONE: SheetFormat = { name: 'Clone', what: 'Refait avec ton visage', art: <ArtClone /> }
 const F_SIDES: SheetFormat = { name: 'Pour ou contre', what: 'Tu tranches, case par case', art: <ArtSides /> }
@@ -742,7 +742,7 @@ export function WatchScene({ play, onDone }: SceneProps) {
                     ? <Img src={d.thumb} fallback={`${A}/reac-lego.jpg`} className="h-[34px] w-[27px] shrink-0 rounded-md object-cover" />
                     : <span className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full ${d.vocal ? 'bg-[#111] text-empire' : 'bg-black/[0.07] text-[#111]'}`}>{d.vocal ? <Mic size={13} /> : <PenLine size={13} />}</span>}
                   <div className="min-w-0"><p className="line-clamp-2 text-[12.5px] font-medium leading-snug">{d.text}</p><p className="mt-0.5 text-[10.5px] text-neutral-500">{d.meta}</p></div>
-                  {i === 0 && got2 && <InList label="Classement, dans ta liste" />}
+                  {i === 0 && got2 && <InList label="Top du pire au meilleur, dans ta liste" />}
                 </Rise>
               ))}
             </>
@@ -756,7 +756,7 @@ export function WatchScene({ play, onDone }: SceneProps) {
           <motion.div key="list" layout initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.45, ease, layout: { duration: 0.35 } }} className="absolute inset-x-2.5 bottom-2.5 z-10 overflow-hidden rounded-[20px] bg-[#111] p-2.5 text-white shadow-[0_14px_34px_rgba(0,0,0,0.3)]">
             {sent && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mb-2.5 space-y-2 border-b border-white/10 pb-2.5">
-                {([['Réaction à @billionsofficiel', 'Prête à filmer, le reel t’attend'], [firstThumb ? 'Classement, d’après ton post' : 'Classement, d’après ton vocal', 'La grille est prête, tu classes']] as [string, string][]).map(([title, sub], k) => (
+                {([['Réaction à @billionsofficiel', 'Prête à filmer, le reel t’attend'], [firstThumb ? 'Top, d’après ton post' : 'Top, d’après ton vocal', 'La grille est prête, tu classes']] as [string, string][]).map(([title, sub], k) => (
                   <Rise key={title} delay={0.2 + k * 0.35} className="flex items-center gap-2.5">
                     {k === 0 ? <Avatar name="b" src={watch[1]?.img} size={28} /> : firstThumb ? <Img src={firstThumb} fallback={`${A}/reac-lego.jpg`} className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-empire text-black"><Mic size={13} /></span>}
                     <div className="min-w-0"><p className="truncate text-[12px] font-semibold leading-tight">{title}</p><p className="truncate text-[10.5px] text-white/55">{sub}</p></div>
