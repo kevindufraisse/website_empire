@@ -190,7 +190,6 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false, stacked
         </div>
         <button type="submit" className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-empire font-bold text-black transition hover:brightness-110 ${big ? 'px-7 py-4 text-lg shadow-[0_0_40px_-6px_rgba(218,252,104,0.75)]' : 'px-6 py-3.5 text-base'}`}>{cta} <ArrowRight className="h-4 w-4" /></button>
       </form>
-      <p className="mt-3 text-center text-sm text-neutral-500"><button type="button" onClick={() => onGo(null)} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">je n’ai pas encore de compte</button></p>
     </div>
   )
 }
