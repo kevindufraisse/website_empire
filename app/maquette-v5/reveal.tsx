@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, Check } from 'lucide-react'
 import { Modal } from './gates'
-import { offerById, recommendOffer, saveEmail, savedEmail, type OfferId } from './offers'
+import { SELLS, contextOffer, maxOffer, offerById, saveEmail, savedEmail, type OfferId } from './offers'
 import { median } from './insight'
 import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile } from './profile'
 
@@ -400,8 +400,6 @@ type Reco = {
   text: string
 }
 
-/** Un lien, une promo ou un appel à commenter : ce qui fait d'un post un post qui vend. */
-const SELLS = /https?:\/\/|lien en bio|link in bio|lien dans|commente|en dm|\bdm\b|inscris|réserve|clique/i
 const followersKey = (h: string) => `empire_followers_${h.toLowerCase()}`
 
 function useBilan(profile: Profile, a: Analysis): Reco[] {
@@ -467,7 +465,7 @@ function useBilan(profile: Profile, a: Analysis): Reco[] {
   }, [profile, a, comp.list, ins.value, prev])
 }
 
-function RecoCard({ r, i, onGo, locked }: { r: Reco; i: number; onGo: () => void; locked: boolean }) {
+function RecoCard({ r, i, onGo, locked, offer }: { r: Reco; i: number; onGo: () => void; locked: boolean; offer: OfferId }) {
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.15 + i * 0.08 }}
       className={`group relative flex gap-4 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#16171a] to-[#0e0f11] p-3.5 transition hover:border-empire/50 ${locked ? 'pointer-events-none select-none blur-[5px]' : ''}`}>
@@ -485,7 +483,7 @@ function RecoCard({ r, i, onGo, locked }: { r: Reco; i: number; onGo: () => void
         <p className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-neutral-400">{r.text}</p>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
           <button type="button" onClick={onGo} className="inline-flex items-center gap-1.5 rounded-xl bg-empire px-3.5 py-2 text-[13px] font-bold text-black transition hover:brightness-110">{r.cta} <ArrowRight className="h-3.5 w-3.5" /></button>
-          <span className="text-[11px] text-neutral-500">{offerById(r.offer).name}</span>
+          <span className="text-[11px] text-neutral-500">{offerById(offer).name}</span>
         </div>
       </div>
     </motion.div>
@@ -514,7 +512,8 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
   }
   const open = state === 'done'
   const free = 2
-  const reco = recommendOffer(profile.followers)
+  const ctx = useMemo(() => contextOffer(profile), [profile])
+  const go = (r: Reco) => onOffer(r.ask, maxOffer(r.offer, ctx.offer))
   return (
     <Modal onClose={onClose} wide="xl">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_30%_0%,rgba(218,252,104,0.18),transparent_70%),radial-gradient(40%_80%_at_90%_0%,rgba(64,200,160,0.14),transparent_70%)]" />
@@ -540,14 +539,14 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
             <PostsChart views={profile.posts.map((p) => p.views)} mid={a.median} />
           </div>
           <div className="flex flex-col gap-3">
-            {recos.slice(0, free).map((r, i) => <RecoCard key={r.key} r={r} i={i} locked={false} onGo={() => onOffer(r.ask, r.offer)} />)}
+            {recos.slice(0, free).map((r, i) => <RecoCard key={r.key} r={r} i={i} locked={false} offer={maxOffer(r.offer, ctx.offer)} onGo={() => go(r)} />)}
           </div>
         </div>
 
         {recos.length > free && (
           <div className="relative mt-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              {recos.slice(free).map((r, i) => <RecoCard key={r.key} r={r} i={i + free} locked={!open} onGo={() => onOffer(r.ask, r.offer)} />)}
+              {recos.slice(free).map((r, i) => <RecoCard key={r.key} r={r} i={i + free} locked={!open} offer={maxOffer(r.offer, ctx.offer)} onGo={() => go(r)} />)}
             </div>
             <AnimatePresence>
               {!open && (
@@ -569,9 +568,13 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
         )}
 
         {open && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
-            <button type="button" onClick={() => { downloadAnalysisPdf(a).catch(() => {}) }} className="text-[12.5px] text-neutral-500 underline-offset-4 hover:text-white hover:underline">Télécharger mon bilan en PDF</button>
-            <button type="button" onClick={() => onOffer(offerById(reco).name, reco)} className="offer-shine inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black hover:brightness-110 sm:w-auto">Tout faire avec {offerById(reco).name} <ArrowRight className="h-4 w-4" /></button>
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-2xl border border-empire/25 bg-empire/[0.06] p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-empire">Pour ton compte : {offerById(ctx.offer).name}</p>
+            <p className="mt-1 text-[14px] leading-snug text-neutral-200">{ctx.why}</p>
+            <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
+              <button type="button" onClick={() => { downloadAnalysisPdf(a).catch(() => {}) }} className="text-[12.5px] text-neutral-500 underline-offset-4 hover:text-white hover:underline">Télécharger mon bilan en PDF</button>
+              <button type="button" onClick={() => onOffer(offerById(ctx.offer).name, ctx.offer)} className="offer-shine inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black hover:brightness-110 sm:w-auto">Commencer avec {offerById(ctx.offer).name} <ArrowRight className="h-4 w-4" /></button>
+            </div>
           </motion.div>
         )}
       </div>

@@ -71,10 +71,41 @@ export const ACTION_OFFER: Record<string, OfferId> = {
   welcome: 'clients', sales: 'clients', keyword: 'clients', mail: 'clients', long: 'clients',
 }
 
-/** À partir de là, on recommande Abonnés en clients : il a déjà une audience à transformer. */
+const RANK: Record<OfferId, number> = { idees: 0, vues: 1, clients: 2 }
+/** La plus avancée des deux offres. */
+export const maxOffer = (a: OfferId, b: OfferId): OfferId => (RANK[a] >= RANK[b] ? a : b)
+
+/** Un lien, une promo ou un appel à commenter : ce qui fait d'un post un post qui vend. */
+export const SELLS = /https?:\/\/|lien en bio|link in bio|lien dans|commente|en dm|\bdm\b|inscris|réserve|clique/i
+
+/** Les seuils, en un seul endroit. */
 export const CLIENTS_MIN_FOLLOWERS = 10_000
-export function recommendOffer(followers: number | null | undefined): OfferId {
-  return (followers ?? 0) >= CLIENTS_MIN_FOLLOWERS ? 'clients' : 'vues'
+export const CLIENTS_SELLS_MIN_FOLLOWERS = 5_000
+export const VUES_REPOST_MIN_VIEWS = 10_000
+export const IDEES_MAX = 1_000
+
+const NET_NAME: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn' }
+const n = (v: number) => new Intl.NumberFormat('fr-FR').format(v)
+
+export type OfferContext = { offer: OfferId; why: string }
+type ContextInput = { net?: string; followers?: number | null; bio?: string; posts?: readonly { views: number; caption?: string }[]; example?: boolean }
+
+/**
+ * L'offre qu'on conseille, d'après son compte lu (jamais d'après le compte d'exemple),
+ * et la raison en une phrase, tirée de ses chiffres et d'une ligne de l'offre.
+ */
+export function contextOffer(p?: ContextInput | null): OfferContext {
+  if (!p || p.example) return { offer: 'vues', why: 'Idées en vues publie sur 1 réseau. Vues en abonnés publie sur 7, et ton montage arrive en moins d’1 h.' }
+  const f = p.followers ?? 0
+  const posts = p.posts ?? []
+  const best = posts.reduce((m, x) => Math.max(m, x.views || 0), 0)
+  const sells = posts.some((x) => SELLS.test(x.caption || '')) || /https?:\/\//i.test(p.bio || '')
+  if (f >= CLIENTS_MIN_FOLLOWERS) return { offer: 'clients', why: `Tu as ${n(f)} abonnés. Abonnés en clients écrit à chaque nouvel abonné, et sa réponse devient un lead.` }
+  if (sells && f >= CLIENTS_SELLS_MIN_FOLLOWERS) return { offer: 'clients', why: 'Tu vends déjà dans tes posts. Avec le commentaire vers DM, chaque personne qui commente reçoit ton lien.' }
+  if (best >= VUES_REPOST_MIN_VIEWS) return { offer: 'vues', why: `Ton meilleur post a fait ${n(best)} vues. Vues en abonnés republie tout seul tes posts à +10 000 vues.` }
+  if (posts.length >= 3 && best < IDEES_MAX && f < IDEES_MAX) return { offer: 'idees', why: 'Tes posts font encore moins de 1 000 vues. On commence par les idées qui en font, prises sur des posts à +1 million de vues.' }
+  if (p.net === 'linkedin') return { offer: 'vues', why: 'Tu publies sur LinkedIn. Avec Vues en abonnés, chaque post devient aussi une vidéo, publiée sur 7 réseaux.' }
+  return { offer: 'vues', why: `On a lu ton ${NET_NAME[p.net || ''] || 'compte'}. Avec Vues en abonnés, chaque vidéo devient aussi un post LinkedIn, et part sur 7 réseaux.` }
 }
 
 /**

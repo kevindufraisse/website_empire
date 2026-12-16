@@ -135,7 +135,7 @@ function OfferPrice({ id, tier, big }: { id: OfferId; tier: ClientsTier; big: bo
  * Après l'email : l'offre qui contient ce qu'il vient de demander, en grand, et les deux autres en gris à côté pour comparer.
  * Chaque offre ne liste que ce qu'elle ajoute (« Tout X, plus »). Jamais de crédits : ils vivent dans l'app.
  */
-export function OfferGate({ ask, initial, recommended, handle, email, onClose }: { ask: Ask | null; initial: OfferId; recommended?: OfferId; handle?: string | null; email?: string; onClose: () => void }) {
+export function OfferGate({ ask, initial, why, handle, email, onClose }: { ask: Ask | null; initial: OfferId; why?: string; handle?: string | null; email?: string; onClose: () => void }) {
   const [id, setId] = useState<OfferId>(initial)
   const [tier, setTier] = useState<ClientsTier>(499)
   const [paying, setPaying] = useState(false)
@@ -171,9 +171,10 @@ export function OfferGate({ ask, initial, recommended, handle, email, onClose }:
                       <div role="radiogroup" aria-label={`Niveau d’${o.name}`} className="inline-flex shrink-0 rounded-full border border-white/15 bg-black/60 p-0.5 text-xs font-bold">
                         {o.tiers.map((t) => <button key={t} type="button" role="radio" aria-checked={tier === t} onClick={() => setTier(t)} className={`min-h-[32px] rounded-full px-3 ${tier === t ? 'bg-white/20 text-white' : 'text-white/60'}`}>{t} €</button>)}
                       </div>
-                    ) : id === (recommended ?? initial) ? <span className="shrink-0 rounded-full border border-white/60 px-2.5 py-1 text-[11px] font-bold text-white">Conseillé pour toi</span> : null}
+                    ) : id === initial ? <span className="shrink-0 rounded-full border border-white/60 px-2.5 py-1 text-[11px] font-bold text-white">Conseillé pour toi</span> : null}
                   </div>
                   <div className="mt-5"><OfferPrice id={id} tier={tier} big /></div>
+                  {why && id === initial && <p className="mt-4 rounded-xl bg-black/35 px-3 py-2.5 text-[13px] leading-snug text-white/90"><b className="text-white">Pourquoi pour toi :</b> {why}</p>}
                 </div>
                 <div className="px-5 pb-5">
                   {handle && id === 'idees' && <p className="mt-4 text-[13px] text-neutral-500">Ton cadeau n’est pas inclus</p>}

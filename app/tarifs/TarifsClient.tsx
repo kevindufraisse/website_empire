@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check, Gift, Loader2, Lock, Star, Video } from 'lucide-react'
 import { euro, startSiteCheckout } from '../maquette-v5/gates'
-import { CHANGES, GIFTS, OFFERS, fmtLeft, giftDeadline, recommendOffer, savedEmail, type ClientsTier, type GiftOffer, type Offer, type OfferId } from '../maquette-v5/offers'
+import { CHANGES, GIFTS, OFFERS, fmtLeft, contextOffer, giftDeadline, savedEmail, type ClientsTier, type GiftOffer, type Offer, type OfferId } from '../maquette-v5/offers'
 
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
 
@@ -29,16 +29,16 @@ const CREATOR_QUOTES = [
 
 const PRESS = ['BFM Business', 'Business Insider', 'L’Obs', 'Entrepreneurs.com', 'BiG media', 'Scalezia', 'The Family', 'Waalaxy'] as const
 
-type Visitor = { handle: string; followers: number | null }
+type Visitor = { handle: string; profile: Parameters<typeof contextOffer>[0] }
 
 /** Le compte analysé sur l'accueil, s'il y en a un sur cet appareil. */
 function readVisitor(): Visitor | null {
   try {
     const acc = JSON.parse(localStorage.getItem('empire_v5_account') || 'null') as { handle?: string } | null
     if (!acc?.handle) return null
-    const prof = JSON.parse(localStorage.getItem('empire_v5_profile') || 'null') as { handle?: string; followers?: number | null } | null
+    const prof = JSON.parse(localStorage.getItem('empire_v5_profile') || 'null') as (Parameters<typeof contextOffer>[0] & { handle?: string }) | null
     const same = prof?.handle && prof.handle.toLowerCase() === acc.handle.toLowerCase()
-    return { handle: acc.handle, followers: same ? prof?.followers ?? null : null }
+    return { handle: acc.handle, profile: same ? prof : null }
   } catch {
     return null
   }
@@ -175,7 +175,7 @@ export default function TarifsClient() {
     const t = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(t)
   }, [])
-  const hot: OfferId = visitor ? recommendOffer(visitor.followers) : 'vues'
+  const hot: OfferId = contextOffer(visitor?.profile).offer
   return (
     <main className="min-h-screen bg-[#090909] bg-[radial-gradient(1000px_460px_at_50%_-160px,rgba(218,252,104,0.12),transparent_70%)] text-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-24 pt-12 sm:px-6 md:pt-16">

@@ -17,7 +17,7 @@ import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, SignupGate } from './gates'
-import { ACTION_OFFER, giftStart, recommendOffer, savedEmail, type OfferId } from './offers'
+import { ACTION_OFFER, contextOffer, giftStart, maxOffer, savedEmail, type OfferId } from './offers'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
@@ -1320,7 +1320,8 @@ function Shell() {
   const acc: AccountApi = { account, profile, profileLoading, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') }, tagline: quick.value?.tagline || quick.value?.niche, onMonth: () => setMonth(true) }
   useEffect(() => { document.body.style.overflow = step || tool || month ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool, month])
   const [jump, setJump] = useState<Jump | null>(null)
-  const recommended = recommendOffer(profile?.followers)
+  const ctx = contextOffer(profile)
+  const offered = askOffer ? maxOffer(askOffer, ctx.offer) : ctx.offer
   const close = () => setStep(null)
 
   return (
@@ -1387,8 +1388,8 @@ function Shell() {
       </AnimatePresence>
       <AnimatePresence>
         {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={(e) => { setEmail(e); setStep('pay') }} />}
-        {step === 'pay' && <OfferGate key="pay" ask={ask} initial={askOffer ?? recommended} recommended={recommended} handle={profile?.handle ?? account?.handle} email={email} onClose={close} />}
-        {step === 'launched' && <LaunchedSheet key="launched" ask={ask} offer={askOffer ?? recommended} onClose={close} />}
+        {step === 'pay' && <OfferGate key="pay" ask={ask} initial={offered} why={offered === ctx.offer ? ctx.why : `Pour lancer ça, il te faut ${offered === 'clients' ? 'Abonnés en clients' : 'Vues en abonnés'}.`} handle={profile?.handle ?? account?.handle} email={email} onClose={close} />}
+        {step === 'launched' && <LaunchedSheet key="launched" ask={ask} offer={offered} onClose={close} />}
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>
       </LoadCtx.Provider>
