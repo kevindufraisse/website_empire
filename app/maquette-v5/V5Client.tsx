@@ -821,7 +821,9 @@ function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => v
   const cur = STEPS[g]
   const l = cur.line
   const beta = !!cur.tab.soon
-  const wheel = WHEEL.filter((w) => w.t === cur.t)
+  // Toute la molette, parties à la suite : sous la dernière fonctionnalité d'une partie, on voit déjà la partie suivante
+  // (sinon, sur Empire MCP ou Shooting photo IA, la molette s'arrêtait et la page avait l'air finie).
+  const wheel = WHEEL
   const row = wheel.findIndex((w) => !w.head && w.step === g)
   const ROW = 40
   return (
