@@ -79,10 +79,17 @@ function Who({ handle, photo }: { handle: string; photo?: string | null }) {
 }
 
 /** Le contenu de départ : son post ou le reel du concurrent. */
-function Source({ thumb, views, handle, photo, className = 'w-[124px] sm:w-[140px]' }: { thumb?: string | null; views?: number; handle?: string; photo?: string | null; className?: string }) {
+/** La vraie vidéo quand on a son lien (elle joue en boucle, sans le son), sinon la miniature. */
+function Clip({ thumb, video }: { thumb?: string | null; video?: string | null }) {
+  const [bad, setBad] = useState(false)
+  if (video && !bad) return <video src={video} poster={thumb || undefined} autoPlay muted loop playsInline preload="metadata" onError={() => setBad(true)} className="h-full w-full object-cover" />
+  return <Pic src={thumb} className="h-full w-full" />
+}
+
+function Source({ thumb, video, views, handle, photo, className = 'w-[124px] sm:w-[140px]' }: { thumb?: string | null; video?: string | null; views?: number; handle?: string; photo?: string | null; className?: string }) {
   return (
     <div className={`relative aspect-[9/16] shrink-0 overflow-hidden rounded-2xl bg-neutral-900 shadow-[0_16px_40px_rgba(0,0,0,0.5)] ${className}`}>
-      <Pic src={thumb} className="h-full w-full" />
+      <Clip thumb={thumb} video={video} />
       {handle && <Who handle={handle} photo={photo} />}
       {views ? <ViewsPill n={views} hot /> : null}
     </div>
@@ -122,17 +129,63 @@ function RepostOut({ post, on }: { post: ProfilePost; on: boolean }) {
   )
 }
 
-/** Refaire : son texte défile au prompteur au-dessus de ton visage, tu lis, Empire monte. */
+/** Son texte coupé en lignes courtes, comme sur un prompteur. */
+function prompterLines(text: string, per = 4): string[] {
+  const words = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
+  const out: string[] = []
+  for (let i = 0; i < words.length; i += per) out.push(words.slice(i, i + per).join(' '))
+  return out.slice(0, 12)
+}
+
+/** Refaire : un vrai prompteur. La ligne à dire en blanc, la suivante en gris, ça monte au rythme de sa voix ; son visage filme dessous. */
 function PrompterOut({ text, photo, video }: { text: string; photo?: string | null; video?: string | null }) {
+  const lines = prompterLines(text)
+  const k = useLoop(Math.max(lines.length, 1), 1500, true)
+  const cur = Math.min(k, lines.length - 1)
   return (
     <Phone className="w-[150px] sm:w-[170px]">
-      <div className="absolute inset-x-0 top-0 h-[44%] overflow-hidden bg-black px-3 pt-3 [mask-image:linear-gradient(#000_70%,transparent)]">
-        <motion.p animate={{ y: ['10%', '-55%'] }} transition={{ duration: 9, repeat: Infinity, ease: 'linear' }} className="text-[14px] font-extrabold leading-[1.25] text-white">{text}</motion.p>
+      <div className="absolute inset-x-0 top-0 h-[46%] overflow-hidden bg-black">
+        <span className="absolute inset-x-2 top-[38%] h-[1.6em] rounded-md bg-white/[0.07]" />
+        <span className="absolute left-1 top-[38%] text-[12px] leading-[1.6em] text-empire">▶</span>
+        <motion.div animate={{ y: `calc(38% - ${cur * 1.55}em)` }} transition={{ duration: 0.45, ease }} className="absolute inset-x-0 top-0 px-4 text-center text-[15px] font-extrabold leading-[1.55em]">
+          {lines.map((l, i) => (
+            <p key={i} className={`m-0 transition-colors duration-300 ${i === cur ? 'text-white' : i === cur + 1 ? 'text-neutral-500' : 'text-neutral-700'}`}>{l}</p>
+          ))}
+        </motion.div>
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-[56%]"><FaceFill src={photo} video={video} /></div>
+      <div className="absolute inset-x-0 bottom-0 h-[54%]"><FaceFill src={photo} video={video} /></div>
       <span className="absolute right-2.5 bottom-2.5 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white"><motion.span animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1.2, repeat: Infinity }} className="h-2 w-2 rounded-full bg-[#ff3b30]" />REC</span>
-      <span className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-empire px-2.5 py-1 text-[10.5px] font-extrabold text-black">Son texte, sous tes yeux</span>
     </Phone>
+  )
+}
+
+/** Les formats : un seul aperçu en grand qui joue, les autres à côté, ça tourne tout seul. Fini le slider. */
+function FormatShow({ items, on }: { items: { n: string; el: ReactNode }[]; on: boolean }) {
+  const [pick, setPick] = useState<number | null>(null)
+  const auto = useLoop(Math.max(items.length, 1), 3200, on && pick === null)
+  const cur = pick ?? auto
+  if (!items.length) return null
+  return (
+    <div className="grid justify-items-center gap-4">
+      <div className="relative flex h-[330px] w-full items-center justify-center sm:h-[360px]">
+        {items.map((x, i) => {
+          const d = ((i - cur) % items.length + items.length) % items.length
+          const off = d === 0 ? 0 : d === 1 ? 1 : d === items.length - 1 ? -1 : null
+          if (off === null) return null
+          return (
+            <motion.div key={x.n} initial={false} animate={{ x: off * 150, scale: off === 0 ? 1 : 0.78, opacity: off === 0 ? 1 : 0.35, zIndex: off === 0 ? 2 : 1 }} transition={{ duration: 0.5, ease }}
+              className="absolute cursor-pointer" onClick={() => setPick(i)}>
+              {x.el}
+            </motion.div>
+          )
+        })}
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {items.map((x, i) => (
+          <button key={x.n} type="button" onClick={() => setPick(i)} className={`rounded-full px-3 py-1.5 text-[13px] font-bold transition ${i === cur ? 'bg-empire text-black' : 'border border-white/15 text-neutral-300 hover:border-empire/60'}`}>{x.n}</button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -312,6 +365,22 @@ function WelcomeOut({ profile, on }: { profile: Profile; on: boolean }) {
 type Btn = { label: string; action: ActionKey; film?: FilmAsk }
 type Card = { key: string; tag: string; title: ReactNode; src?: ReactNode; stage: (on: boolean) => ReactNode; btn: Btn; more?: Btn[]; wide?: boolean }
 
+/** Suivre un concurrent : gardé dans le navigateur, ajouté à sa Veille quand son compte Empire est créé. */
+const FOLLOW_KEY = 'empire_follow'
+function FollowBtn({ handle }: { handle: string }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => { try { setOn((JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]') as string[]).includes(handle)) } catch {} }, [handle])
+  const toggle = () => {
+    try {
+      const list = new Set(JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]') as string[])
+      if (list.has(handle)) list.delete(handle); else list.add(handle)
+      localStorage.setItem(FOLLOW_KEY, JSON.stringify([...list].slice(0, 20)))
+      setOn(list.has(handle))
+    } catch { setOn(!on) }
+  }
+  return <button type="button" onClick={toggle} className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold transition ${on ? 'bg-white/10 text-white' : 'border border-white/20 text-neutral-300 hover:border-empire/60'}`}>{on ? '✓ Suivi' : '+ Suivre'}</button>
+}
+
 const TAG = { idees: 'Idées en vues', vues: 'Vues en abonnés', clients: 'Abonnés en clients' }
 
 export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
@@ -328,7 +397,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (top) out.push({
     key: 'repost', tag: TAG.vues,
     title: <>Ton post à <b className="text-empire">{fmtViews(top.views)} vues</b> repart tout seul.</>,
-    src: <><Source thumb={top.thumb} views={top.views} /><Magic /></>,
+    src: <><Source thumb={top.thumb} video={top.video} views={top.views} /><Magic /></>,
     stage: (on) => <RepostOut post={top} on={on} />,
     btn: { label: 'Le republier', action: 'repost' },
   })
@@ -340,7 +409,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     out.push({
       key: 'copy', tag: TAG.idees,
       title: <>Refais le reel à <b className="text-empire">{fmtViews(r.views)} vues</b> de @{r.author}.</>,
-      src: <><Source thumb={r.thumb} views={r.views} handle={r.author} photo={r.authorPhoto} /><Magic /></>,
+      src: <><Source thumb={r.thumb} video={r.video} views={r.views} handle={r.author} photo={r.authorPhoto} /><Magic /></>,
       stage: () => <PrompterOut text={text} photo={photo} video={video} />,
       btn: { label: 'Le refaire avec ma tête', action: 'copy' },
       more: [{ label: 'Me filmer maintenant', action: 'copy', film }, { label: 'Le cloner sans me filmer', action: 'clone' }],
@@ -354,17 +423,13 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       key: 'formats', tag: TAG.idees, wide: true,
       title: <>Ton sujet, dans <b className="text-empire">les formats qui font des millions de vues.</b></>,
       stage: (on) => (
-        <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
-          {[
+        <FormatShow on={on} items={[
             tl && { n: 'Tier list', el: <TierPreview title={tl.title} items={tl.items.slice(0, 6)} photo={photo} video={video} on={on} /> },
             dv && { n: 'Devine', el: <GuessPreview title={dv.title} items={dv.items} photo={photo} video={video} on={on} /> },
             qa && { n: 'Faux Q&A', el: <QaPreview question={qa.items[0] || qa.title} photo={photo} video={video} me={photo} /> },
             remake && { n: 'Réaction', el: <ReactionPreview hook={remake.about || shortCaption(remake.reel.caption, 70) || 'Ma réaction'} reel={remake.reel} photo={photo} video={video} /> },
             pc && { n: 'Pour ou contre', el: <ProsConsPreview title={pc.title} items={pc.items.slice(0, 4)} photo={photo} video={video} on={on} /> },
-          ].filter(Boolean).map((x) => x && (
-            <div key={x.n} className="grid snap-start justify-items-center gap-2">{x.el}<span className="text-[13px] font-bold text-neutral-300">{x.n}</span></div>
-          ))}
-        </div>
+          ].filter(Boolean) as { n: string; el: ReactNode }[]} />
       ),
       btn: { label: 'Choisir mon format', action: 'format' },
     })
@@ -372,18 +437,19 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
 
   // Ce que ses concurrents ont posté de plus vu : à reprendre, chacun avec ce qu'il peut en faire.
   const seen = new Set<string>([remake?.reel.url || ''])
-  const ideas = comp.list.filter((c) => c.best?.thumb && !seen.has(c.best.url)).slice(0, 3)
+  const ideas = comp.list.filter((c) => c.best?.thumb && !seen.has(c.best.url)).slice(0, 6)
   if (ideas.length >= 2) {
-    const what = ['En post LinkedIn', 'En tier list', 'Refait avec ta tête']
+    const what = ['En post LinkedIn', 'En tier list', 'Refait avec ta tête', 'En faux Q&A', 'En pour ou contre', 'En réaction']
     out.push({
       key: 'watch', tag: TAG.idees,
       title: <>Ce qui a marché chez <b className="text-empire">tes concurrents</b>, prêt à reprendre.</>,
       stage: () => (
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="grid grid-cols-3 justify-items-center gap-3">
           {ideas.map((c, i) => (
             <motion.div key={c.handle} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12, duration: 0.4, ease }} className="grid justify-items-center gap-2">
-              <Source thumb={c.best.thumb} views={c.best.views} handle={c.handle} photo={c.photo} className="w-[112px]" />
+              <Source thumb={c.best.thumb} video={c.best.video} views={c.best.views} handle={c.handle} photo={c.photo} className="w-[104px]" />
               <span className="flex items-center gap-1 rounded-full bg-empire px-2.5 py-1 text-[11.5px] font-extrabold text-black"><ArrowRight className="h-3 w-3" strokeWidth={3} />{what[i]}</span>
+              <FollowBtn handle={c.handle} />
             </motion.div>
           ))}
         </div>
@@ -395,7 +461,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (top) out.push({
     key: 'nets', tag: TAG.vues,
     title: <>Ton post à {fmtViews(top.views)} vues, <b className="text-empire">publié sur 7 réseaux d’un coup.</b></>,
-    src: <><Source thumb={top.thumb} views={top.views} className="hidden w-[110px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>,
+    src: <><Source thumb={top.thumb} video={top.video} views={top.views} className="hidden w-[110px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>,
     stage: (on) => <NetsOut post={top} profile={profile} on={on} />,
     btn: { label: 'Publier partout', action: 'nets' },
   })
