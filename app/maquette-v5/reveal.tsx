@@ -669,6 +669,9 @@ function useKeepScroll(key: string) {
  * (faire des vues, avoir des abonnés, avoir des ventes), rangées par priorité pour son compte. Chaque recommandation
  * montre un écran fait avec son compte. Tout est bloqué tant qu'il n'a pas donné son email. Chaque bouton ouvre les offres.
  */
+/** L'email crée son compte et l'ouvre dans l'app (16 décembre 2026). false : l'analyse s'ouvre sur le site, comme avant. */
+const OPEN_IN_APP = true
+
 export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onFilm?: (a: FilmAsk) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
   const blocks = useBlocks(profile, tagline)
@@ -676,7 +679,8 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
   const keep = useKeepScroll(profile.handle)
   const known = useMemo(() => savedEmail(), [])
   const [email, setEmail] = useState(known)
-  const [state, setState] = useState<'idle' | 'busy' | 'done'>(known ? 'done' : 'idle')
+  const [state, setState] = useState<'idle' | 'busy' | 'going' | 'exists' | 'done'>(known ? 'done' : 'idle')
+  const [login, setLogin] = useState('')
   const [err, setErr] = useState('')
   const memo = analysisState.get(profile.handle)
   const [tab, setTabRaw] = useState<OfferId>(() => memo?.tab || contextOffer(profile).offer)
@@ -691,9 +695,19 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
     setErr(''); setState('busy')
     saveEmail(email.trim().toLowerCase())
     fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), feature: 'Analyse gratuite', handle: a.handle }) }).catch(() => {})
-    setState('done')
+    if (!OPEN_IN_APP) { setState('done'); return }
+    // L'email crée son compte et l'ouvre dans l'app, connecté. Si l'app ne répond pas, l'analyse s'ouvre ici comme avant.
+    setState('going')
+    fetch('/api/maquette/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), handle: a.handle }) })
+      .then((r) => r.json())
+      .then((j: { url?: string; exists?: boolean; login?: string }) => {
+        if (j.url) { window.location.href = j.url; return }
+        if (j.exists && j.login) { setLogin(j.login); setState('exists'); return }
+        setState('done')
+      })
+      .catch(() => setState('done'))
   }
-  const open = state === 'done'
+  const open = state === 'done' || state === 'exists'
   useEffect(() => { giftStart(profile.handle) }, [profile.handle])
   const real = blocks.filter((b) => b.options.length)
   const list = blocks.filter((b) => b.offer === tab)
@@ -716,7 +730,19 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
         </div>
 
         {/* La liste classée : chaque carte montre ce qu'Empire fait de son vrai contenu. Avant l'email, seule la 1re est ouverte. */}
-        {!open && (
+        {state === 'going' && (
+          <div className="sticky top-0 z-20 -mx-1 mt-5 flex items-center gap-3 rounded-2xl border border-empire/40 bg-[#141611]/95 p-4 backdrop-blur">
+            <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-empire border-t-transparent" />
+            <p className="text-[14px] font-semibold text-white">Je prépare ton Empire{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Tu arrives dedans avec tout ça.</span></p>
+          </div>
+        )}
+        {state === 'exists' && (
+          <div className="sticky top-0 z-20 -mx-1 mt-5 flex flex-col gap-2 rounded-2xl border border-empire/40 bg-[#141611]/95 p-3 backdrop-blur sm:flex-row sm:items-center">
+            <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Tu as déjà un compte Empire avec cet email. <span className="text-neutral-400">Connecte-toi pour retrouver tout ça.</span></p>
+            <a href={login} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110">Me connecter <ArrowRight className="h-4 w-4" /></a>
+          </div>
+        )}
+        {!open && state !== 'going' && state !== 'exists' && (
           <form onSubmit={(e) => { e.preventDefault(); get() }} className="sticky top-0 z-20 -mx-1 mt-5 rounded-2xl border border-empire/40 bg-[#141611]/95 p-2 backdrop-blur sm:p-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Débloque tout, gratuitement.</span></p>
