@@ -395,3 +395,15 @@ body.calendar-dialog-open header {
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
+
+/* Les offres : la bordure qui tourne et le reflet du bouton, comme sur le board des tarifs. */
+@property --offer-a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes offer-spin { to { --offer-a: 360deg; } }
+@keyframes offer-sweep { 0% { transform: translateX(-140%) skewX(-18deg); } 55%, 100% { transform: translateX(420%) skewX(-18deg); } }
+.offer-glow { position: relative; isolation: isolate; padding: 1.5px; border-radius: 1.15rem; background: conic-gradient(from var(--offer-a), transparent 0 58%, #DAFC68 76%, #fff 84%, #DAFC68 92%, transparent), #23262d; animation: offer-spin 5s linear infinite; }
+.offer-glow::before { content: ''; position: absolute; inset: -8px; border-radius: inherit; background: conic-gradient(from var(--offer-a), transparent 0 58%, #DAFC68 80%, transparent); filter: blur(18px); opacity: .45; z-index: -1; }
+.offer-glow > * { border-radius: calc(1.15rem - 1.5px); }
+.offer-hero { background: radial-gradient(120% 90% at 0% 0%, rgba(218,252,104,.45), transparent 55%), radial-gradient(90% 80% at 100% 10%, rgba(64,200,160,.38), transparent 60%), radial-gradient(100% 100% at 60% 100%, rgba(30,90,70,.9), transparent 70%), #10241c; }
+.offer-shine { position: relative; overflow: hidden; }
+.offer-shine::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); animation: offer-sweep 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .offer-glow, .offer-glow::before, .offer-shine::after { animation: none; } }

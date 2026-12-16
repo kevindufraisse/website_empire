@@ -33,10 +33,10 @@ export async function startSiteCheckout(c: Checkout): Promise<string | null> {
 }
 export const euro = (n: number) => `${n.toLocaleString('fr-FR').replace(/ /g, ' ')} €`
 
-export function Modal({ onClose, children, wide = false }: { onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ onClose, children, wide = false }: { onClose: () => void; children: ReactNode; wide?: boolean | 'xl' }) {
   return (
     <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ duration: 0.3, ease }} className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl sm:p-8 ${wide ? 'max-w-3xl' : 'max-w-md'}`}>
+      <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ duration: 0.3, ease }} className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl sm:p-8 ${wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-md'}`}>
         <button type="button" aria-label="Fermer" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-neutral-500 hover:bg-white/5 hover:text-white"><X className="h-5 w-5" /></button>
         {children}
       </motion.div>
@@ -153,43 +153,48 @@ export function OfferGate({ ask, initial, recommended, handle, email, onClose }:
     <Modal onClose={onClose} wide>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.14),transparent_70%)]" />
       <div className="relative">
-        <Eyebrow>{id === (recommended ?? initial) ? 'Conseillé pour toi' : 'Ton offre'}</Eyebrow>
+        <Eyebrow>Ton offre</Eyebrow>
         <h2 className={`${display} mt-2 text-2xl sm:text-[2rem]`}>
           {ask ? <>Pour lancer <span className="text-empire">{ask.label}</span>{handle ? <> sur @{handle}</> : null}</> : 'Choisis ton offre'}
         </h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-[1.45fr_1fr]">
           <AnimatePresence mode="wait">
-            <motion.div key={id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease }}
-              className="rounded-2xl border border-empire/50 bg-[#10130d] p-5 shadow-[0_0_50px_rgba(218,252,104,0.12)]">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xl font-semibold tracking-tight">{o.name}</p>
-                  <p className="text-sm text-neutral-400">{o.tagline}</p>
-                </div>
-                {o.tiers && (
-                  <div role="radiogroup" aria-label={`Niveau d’${o.name}`} className="inline-flex shrink-0 rounded-full border border-white/10 bg-black p-0.5 text-xs font-bold">
-                    {o.tiers.map((t) => <button key={t} type="button" role="radio" aria-checked={tier === t} onClick={() => setTier(t)} className={`min-h-[32px] rounded-full px-3 ${tier === t ? 'bg-white/15 text-white' : 'text-neutral-400'}`}>{t} €</button>)}
+            <motion.div key={id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease }} className="offer-glow">
+              <div className="overflow-hidden bg-[#0d0f12]">
+                <div className="offer-hero px-5 pb-5 pt-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-2xl font-semibold tracking-tight">{o.name}</p>
+                      <p className="text-sm text-white/80">{o.tagline}</p>
+                    </div>
+                    {o.tiers ? (
+                      <div role="radiogroup" aria-label={`Niveau d’${o.name}`} className="inline-flex shrink-0 rounded-full border border-white/15 bg-black/60 p-0.5 text-xs font-bold">
+                        {o.tiers.map((t) => <button key={t} type="button" role="radio" aria-checked={tier === t} onClick={() => setTier(t)} className={`min-h-[32px] rounded-full px-3 ${tier === t ? 'bg-white/20 text-white' : 'text-white/60'}`}>{t} €</button>)}
+                      </div>
+                    ) : id === (recommended ?? initial) ? <span className="shrink-0 rounded-full border border-white/60 px-2.5 py-1 text-[11px] font-bold text-white">Conseillé pour toi</span> : null}
                   </div>
-                )}
+                  <div className="mt-5"><OfferPrice id={id} tier={tier} big /></div>
+                </div>
+                <div className="px-5 pb-5">
+                  {handle && id === 'idees' && <p className="mt-4 text-[13px] text-neutral-500">Ton cadeau n’est pas inclus</p>}
+                  {handle && id !== 'idees' && <GiftStrip offer={id} handle={handle} now={now} />}
+                  <motion.button type="button" onClick={pay} disabled={paying} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                    className="offer-shine mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3.5 text-base font-extrabold text-black shadow-[0_0_40px_rgba(218,252,104,0.3)] hover:brightness-110 disabled:opacity-70">
+                    {paying ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {o.name} <ArrowRight className="h-4 w-4" /></>}
+                  </motion.button>
+                  {err && <p className="mt-2 text-center text-sm text-red-400">{err}</p>}
+                  <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-neutral-500"><Lock className="h-3 w-3" /> Paiement sécurisé par Stripe · sans engagement</p>
+                  <p className="mt-5 text-xs font-bold text-empire">{o.heading}</p>
+                  <ul className="mt-1">
+                    {o.rows.map((r, k) => (
+                      <motion.li key={r.label} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + k * 0.05 }} className="flex items-center gap-3 border-b border-dashed border-white/[0.07] py-2.5 last:border-0">
+                        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white">{r.label}</span><span className="block text-xs text-neutral-400">{r.desc}</span></span>
+                        <Check className="h-4 w-4 shrink-0 text-empire" strokeWidth={3} />
+                      </motion.li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              <div className="mt-4"><OfferPrice id={id} tier={tier} big /></div>
-              {handle && id === 'idees' && <p className="mt-4 text-[13px] text-neutral-500">Ton cadeau n’est pas inclus</p>}
-              {handle && id !== 'idees' && <GiftStrip offer={id} handle={handle} now={now} />}
-              <motion.button type="button" onClick={pay} disabled={paying} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3.5 text-base font-bold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)] hover:brightness-110 disabled:opacity-70">
-                {paying ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {o.name} <ArrowRight className="h-4 w-4" /></>}
-              </motion.button>
-              {err && <p className="mt-2 text-center text-sm text-red-400">{err}</p>}
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-neutral-500"><Lock className="h-3 w-3" /> Paiement sécurisé par Stripe · sans engagement</p>
-              <p className="mt-5 text-xs font-bold text-empire">{o.heading}</p>
-              <ul className="mt-1">
-                {o.rows.map((r) => (
-                  <li key={r.label} className="flex items-center gap-3 border-b border-dashed border-white/[0.07] py-2.5 last:border-0">
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white">{r.label}</span><span className="block text-xs text-neutral-400">{r.desc}</span></span>
-                    <Check className="h-4 w-4 shrink-0 text-empire" strokeWidth={3} />
-                  </li>
-                ))}
-              </ul>
             </motion.div>
           </AnimatePresence>
           <div className="flex flex-col gap-3">

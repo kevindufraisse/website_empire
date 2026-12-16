@@ -95,8 +95,9 @@ function OfferCard({ offer, hot, visitor, now }: { offer: Offer; hot: boolean; v
     if (e) { setErr(e); setPaying(false) }
   }
   return (
-    <article className={`relative flex min-w-0 flex-col rounded-[22px] border ${hot ? 'border-empire/60 bg-[#0f1210] shadow-[0_0_60px_rgba(218,252,104,0.14)]' : 'border-white/10 bg-[#0d0f12]'}`}>
-      <div className={`rounded-t-[22px] px-6 pb-2 pt-6 ${hot ? 'bg-[radial-gradient(120%_90%_at_0%_0%,rgba(218,252,104,0.35),transparent_55%),radial-gradient(90%_80%_at_100%_10%,rgba(64,200,160,0.3),transparent_60%)]' : ''}`}>
+    <article className={`relative flex min-w-0 ${hot ? 'offer-glow z-10' : 'rounded-[22px] border border-white/10 bg-[#0d0f12]'}`}>
+      <div className={`flex min-w-0 flex-1 flex-col ${hot ? 'overflow-hidden bg-[#0d0f12]' : ''}`}>
+      <div className={`rounded-t-[22px] px-6 pb-2 pt-6 ${hot ? 'offer-hero' : ''}`}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-2xl font-semibold tracking-tight">{offer.name}</h2>
           {hot && <span className="whitespace-nowrap rounded-full border border-white/60 px-2.5 py-1 text-[11px] font-bold">Conseillé pour toi</span>}
@@ -117,7 +118,7 @@ function OfferCard({ offer, hot, visitor, now }: { offer: Offer; hot: boolean; v
           {handle && giftKind && <GiftStrip offer={giftKind} handle={handle} now={now} />}
         </div>
         <button type="button" onClick={pay} disabled={paying}
-          className={`mt-3 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold transition hover:brightness-110 disabled:opacity-70 ${hot ? 'bg-empire text-black shadow-[0_0_40px_rgba(218,252,104,0.25)]' : 'bg-neutral-100 text-black'}`}>
+          className={`mt-3 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-bold transition hover:brightness-110 disabled:opacity-70 ${hot ? 'offer-shine bg-empire font-extrabold text-black shadow-[0_0_40px_rgba(218,252,104,0.3)]' : 'bg-neutral-100 text-black'}`}>
           {paying ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {offer.name}{hot && <ArrowRight className="h-4 w-4" />}</>}
         </button>
         {err && <p className="mt-2 text-center text-sm text-red-400">{err}</p>}
@@ -131,6 +132,7 @@ function OfferCard({ offer, hot, visitor, now }: { offer: Offer; hot: boolean; v
             </li>
           ))}
         </ul>
+      </div>
       </div>
     </article>
   )
