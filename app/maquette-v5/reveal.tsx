@@ -12,7 +12,7 @@ import { ArrowDown, ArrowRight, Check } from 'lucide-react'
 import { Modal } from './gates'
 import { ACTION_FEATURE, SELLS, giftStart, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
 import { median } from './insight'
-import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Remake } from './profile'
+import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
 
 const ease = [0.22, 1, 0.36, 1] as const
 
@@ -370,10 +370,36 @@ const quote = (s?: string, n = 60) => `« ${shortCaption(s, n) || 'ton post'} »
 /** Un reel qui demande de commenter un mot : un post « lead magnet ». */
 const ASKS_COMMENT = /\bcommente|comment\s+["“«]?[A-Z]{3,}|écris\s+["“«]?[A-Z]{3,}/i
 
+/**
+ * Les reels de ses concurrents qui parlent vraiment de son sujet : Empire lit chaque vidéo et garde les bons,
+ * avec une phrase sur ce que dit chacun. `undefined` pendant la lecture ; `null` si on n'a pas pu trier.
+ */
+function usePicks(reels: Reel[], niche: string, audience?: string) {
+  const list = useMemo(() => {
+    const seen = new Set<string>()
+    return [...reels].filter((r) => r.url && r.views > 0).sort((x, y) => y.views - x.views).filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true))).slice(0, 6)
+  }, [reels])
+  const key = `${niche}|${list.map((r) => r.url).join(',')}`
+  const [res, setRes] = useState<{ key: string; picks: { url: string; about: string }[] | null } | null>(null)
+  useEffect(() => {
+    if (!niche || !list.length) return
+    let off = false
+    fetch('/api/maquette/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ niche, audience, reels: list.map((r) => ({ url: r.url, caption: r.caption, author: r.author, views: r.views })) }) })
+      .then((r) => r.json()).catch(() => ({ picks: null }))
+      .then((j: { picks?: { url: string; about: string }[] | null }) => { if (!off) setRes({ key, picks: Array.isArray(j?.picks) ? j.picks : null }) })
+    return () => { off = true }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!niche || !list.length) return { list, picks: null as { url: string; about: string }[] | null, loading: false }
+  if (!res || res.key !== key) return { list, picks: undefined, loading: true }
+  return { list, picks: res.picks, loading: false }
+}
+
 /** Les recommandations, une par fonctionnalité, seulement quand ses vraies données la justifient. */
-function useBlocks(profile: Profile): Block[] {
+function useBlocks(profile: Profile, tagline?: string): Block[] {
   const comp = useCompetitors()
   const ins = useInsight()
+  const allReels = useMemo(() => comp.list.flatMap((c) => c.reels || []), [comp.list])
+  const pk = usePicks(allReels, ins.value?.niche || tagline || '', ins.value?.audience)
   // Ses abonnés à sa visite précédente, sur cet appareil : le seul « nouveaux abonnés » qu'on peut dire vrai.
   const [prev] = useState<{ n: number; at: number } | null>(() => {
     try { return JSON.parse(localStorage.getItem(followersKey(profile.handle)) || 'null') } catch { return null }
@@ -391,7 +417,10 @@ function useBlocks(profile: Profile): Block[] {
     const posts = profile.posts
     const net = NET_NAME[profile.net] || 'ton réseau'
     const top = [...posts].filter((p) => p.views > 0).sort((x, y) => y.views - x.views)[0]
-    const reels = comp.list.flatMap((c) => (c.best ? [c.best] : [])).filter((r) => r.views > 0).sort((x, y) => y.views - x.views)
+    // Les reels dans son sujet, lus par Empire ; si on n'a pas pu trier, les plus vus de ses concurrents ; pendant la lecture, aucun.
+    const about = new Map((pk.picks || []).map((p) => [p.url, p.about]))
+    const reels = pk.picks ? pk.list.filter((r) => about.has(r.url)) : pk.picks === null ? pk.list : []
+    const said = (r: Reel) => about.get(r.url)
     const who = (r: { author?: string }) => `@${r.author || 'un concurrent'}`
     const subject = ins.value?.subject
 
@@ -399,12 +428,16 @@ function useBlocks(profile: Profile): Block[] {
     const r0 = reels[0]
     if (r0) {
       out.push({ key: 'remake', offer: 'idees', line: 'copy', title: 'Ce reel a percé dans ta niche. Refais-le à ta façon.',
-        seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)}`, text: `${quote(r0.caption, 70)} a fait ${fmtViews(r0.views)} vues.` },
+        seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)} · ${fmtViews(r0.views)} vues`, text: said(r0) ? `${said(r0)}.` : `${quote(r0.caption, 70)} a fait ${fmtViews(r0.views)} vues.` },
         options: [
           { label: 'Le copier', desc: 'Tu te filmes. Empire écrit ton script à partir de ce qu’il dit, avec tes mots, et monte ta vidéo.', action: 'copy' },
           { label: 'Le cloner', desc: 'Ton visage et ta voix sur ce reel, sans te filmer.', action: 'clone' },
           { label: 'Réagir dessus', desc: 'Tu réagis face caméra, Empire monte les deux ensemble.', action: 'reaction' },
         ] })
+    }
+    else if (pk.loading) {
+      out.push({ key: 'remake-wait', offer: 'idees', line: 'none', title: 'Empire regarde les vidéos de tes concurrents…',
+        seen: { tag: 'Dans ta niche', text: 'Il garde seulement celles qui parlent de ton sujet.' }, options: [] })
     }
     const remakes = (ins.value?.remakes ?? []).filter((r) => FORMAT_HOW[r.format])
     if (top && remakes.length) {
@@ -458,7 +491,7 @@ function useBlocks(profile: Profile): Block[] {
           : `Tu as ${fmtViews(profile.followers)} abonnés. Chaque nouveau arrive sans un mot de toi.` },
         options: [{ label: 'Accueillir mes abonnés', desc: 'Empire envoie un message automatique à chaque nouvel abonné.', action: 'welcome' }] })
     }
-    const magnet = comp.list.flatMap((c) => c.reels || []).find((r) => ASKS_COMMENT.test(r.caption || ''))
+    const magnet = (pk.picks ? reels : allReels).find((r) => ASKS_COMMENT.test(r.caption || ''))
     const talk = [...posts].sort((x, y) => (y.comments || 0) - (x.comments || 0))[0]
     if (talk && (talk.comments || 0) >= 10) {
       out.push({ key: 'keyword', offer: 'clients', line: 'keyword', title: 'Ceux qui commentent sont prêts à recevoir ta ressource.',
@@ -487,7 +520,7 @@ function useBlocks(profile: Profile): Block[] {
         options: [{ label: 'Découper ma vidéo', desc: 'Notre équipe la découpe dans les formats qui marchent.', action: 'long' }] })
     }
     return out
-  }, [profile, comp.list, ins.value, prev])
+  }, [profile, comp.list, ins.value, prev, pk.picks, pk.list, allReels])
 }
 
 const SECTIONS: { id: OfferId; name: string; title: string }[] = [
@@ -575,7 +608,7 @@ function BlockCard({ b, n, feature, live, onGo }: { b: Block; n: number; feature
  */
 export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action: ActionKey) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
-  const blocks = useBlocks(profile)
+  const blocks = useBlocks(profile, tagline)
   const known = useMemo(() => savedEmail(), [])
   const [email, setEmail] = useState(known)
   const [state, setState] = useState<'idle' | 'busy' | 'done'>(known ? 'done' : 'idle')
@@ -602,7 +635,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: {
             : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-empire text-xl font-bold uppercase text-black">{a.handle[0]}</span>}
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2.1rem]">{blocks.length} choses à faire sur ton compte</h2>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2.1rem]">{blocks.filter((b) => b.options.length).length} choses à faire sur ton compte</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus · {a.competitors.length} concurrents trouvés{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>
@@ -618,7 +651,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: {
 
         {!open && (
           <div className="relative z-10 mt-6 rounded-3xl border border-empire/50 bg-[#121410] p-5 shadow-[0_0_60px_rgba(218,252,104,0.12)] sm:p-6">
-            <p className="text-xl font-semibold tracking-[-0.02em]">Tes {blocks.length} recommandations sont prêtes</p>
+            <p className="text-xl font-semibold tracking-[-0.02em]">Tes {blocks.filter((b) => b.options.length).length} recommandations sont prêtes</p>
             <p className="mt-1 text-[14px] text-neutral-400">Ce que tu peux refaire chez tes concurrents, tes posts à relancer, et comment trouver des clients avec tes abonnés. Ton email, et tu vois tout. Gratuit.</p>
             <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-4 flex max-w-lg flex-col gap-2 sm:flex-row">
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
