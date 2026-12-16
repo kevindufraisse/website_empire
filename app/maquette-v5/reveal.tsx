@@ -11,6 +11,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, Check, Loader2, Smartphone } from 'lucide-react'
 import { Modal } from './gates'
 import { SELLS, contextOffer, giftStart, offerById, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
+import { WowList, useWowCards } from './wow'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { type FilmAsk } from './film'
 import { median } from './insight'
@@ -671,7 +672,7 @@ function useKeepScroll(key: string) {
 export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onFilm?: (a: FilmAsk) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
   const blocks = useBlocks(profile, tagline)
-  const comp = useCompetitors()
+  const cards = useWowCards(profile, blocks)
   const keep = useKeepScroll(profile.handle)
   const known = useMemo(() => savedEmail(), [])
   const [email, setEmail] = useState(known)
@@ -709,113 +710,24 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
             : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-empire text-xl font-bold uppercase text-black">{a.handle[0]}</span>}
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2rem]">{real.length} choses à faire sur ton compte</h2>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2rem]">{cards.length} choses à faire avec ton contenu, dès aujourd’hui.</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus · {a.competitors.length} concurrents trouvés{a.what ? ` · ${a.what}` : ''}</p>
-          </div>
-          <div className="hidden shrink-0 gap-2 md:flex">
-            <Tile i={0} label="Meilleur post">{a.best ? <span className="text-lg font-semibold text-empire"><CountUp to={a.best.views} /></span> : <span className="text-neutral-400">—</span>}</Tile>
-            <Tile i={1} label="Moyenne">{a.median ? <span className="text-lg font-semibold"><CountUp to={a.median} /></span> : <span className="text-neutral-400">—</span>}</Tile>
-            <Tile i={2} label="Abonnés">{profile.followers != null ? <span className="text-lg font-semibold"><CountUp to={profile.followers} /></span> : <span className="text-neutral-400">—</span>}</Tile>
           </div>
         </div>
 
-        {/* Avant l'email : sa photo, ce qu'on a lu, ses premières recos à peine cachées, et l'email. Rien d'autre. */}
+        {/* La liste classée : chaque carte montre ce qu'Empire fait de son vrai contenu. Avant l'email, seule la 1re est ouverte. */}
         {!open && (
-          <div className="relative mt-6 overflow-hidden rounded-[28px] border border-empire/40 bg-[radial-gradient(120%_120%_at_0%_0%,rgba(218,252,104,0.16),transparent_55%),linear-gradient(180deg,#141611,#0e0f0d)] p-5 shadow-[0_0_80px_rgba(218,252,104,0.10)] sm:p-7">
-            <div className="grid gap-6 md:grid-cols-[1fr_300px] md:items-center">
-              <div className="min-w-0">
-                <div className="flex items-center gap-3">
-                  <span className="relative">
-                    {profile.photo
-                      ? <img src={profile.photo} alt="" className="h-16 w-16 rounded-full object-cover ring-2 ring-empire ring-offset-4 ring-offset-[#121410]" />
-                      : <span className="flex h-16 w-16 items-center justify-center rounded-full bg-empire text-2xl font-bold uppercase text-black">{a.handle[0]}</span>}
-                    <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-empire ring-2 ring-[#121410]"><Check className="h-3.5 w-3.5 text-black" strokeWidth={3.5} /></span>
-                  </span>
-                  {comp.list.length > 0 && (
-                    <span className="flex items-center">
-                      <span className="mx-2 text-neutral-600">+</span>
-                      {comp.list.slice(0, 4).map((c, i) => (
-                        <span key={c.handle} title={`@${c.handle}`} style={{ marginLeft: i ? -10 : 0 }} className="relative h-9 w-9 overflow-hidden rounded-full ring-2 ring-[#121410]">
-                          <Img src={c.photo} fallback={c.best?.thumb} className="h-full w-full" />
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-5 text-[1.55rem] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[1.9rem]">Ton analyse est prête, {profile.firstName || `@${a.handle}`}.</p>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-neutral-400">
-                  {a.postsRead} de tes posts lus{a.competitors.length ? `, et ceux de ${a.competitors.slice(0, 2).map((c) => `@${c.handle}`).join(', ')}${a.competitors.length > 2 ? ` et ${a.competitors.length - 2} autres` : ''}` : ''}. {real.length} recommandations faites pour ton compte.
-                </p>
-                <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-5 flex max-w-lg flex-col gap-2 rounded-2xl border border-white/10 bg-black/40 p-1.5 sm:flex-row">
-                  <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
-                    className="min-w-0 flex-1 bg-transparent px-3.5 py-3 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
-                  <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Voir mon analyse <ArrowRight className="h-4 w-4" /></button>
-                </form>
-                {err ? <p className="mt-2 text-[13px] text-red-400">{err}</p> : <p className="mt-2 text-[12.5px] text-neutral-500">Gratuit. Tu la gardes par email.</p>}
-              </div>
-              <ul className="space-y-2" aria-hidden>
-                {real.slice(0, 4).map((b, i) => (
-                  <motion.li key={b.key} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.12, duration: 0.4, ease }}
-                    className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2 pr-3">
-                    <span className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-white/10">{b.seen.thumb ? <Img src={b.seen.thumb} className="h-full w-full" /> : null}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-empire">{TABS3.find((t) => t.id === b.offer)?.goal}</span>
-                      <span className={`block truncate text-[13px] font-semibold text-white ${i ? 'blur-[4px]' : ''}`}>{b.short}</span>
-                    </span>
-                  </motion.li>
-                ))}
-              </ul>
+          <form onSubmit={(e) => { e.preventDefault(); get() }} className="sticky top-0 z-20 -mx-1 mt-5 rounded-2xl border border-empire/40 bg-[#141611]/95 p-2 backdrop-blur sm:p-2.5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Débloque tout, gratuitement.</span></p>
+              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
+                className="min-w-0 rounded-xl border border-white/10 bg-black/50 px-3.5 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none sm:w-64" />
+              <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Tout débloquer <ArrowRight className="h-4 w-4" /></button>
             </div>
-          </div>
+            {err && <p className="mt-1.5 px-2 text-[13px] text-red-400">{err}</p>}
+          </form>
         )}
-
-        {/* Les 3 onglets : un objectif et ses recommandations. Les prix ne viennent qu'au choix d'une offre. */}
-        {open && (
-          <div role="tablist" aria-label="Tes objectifs" className="mt-6 grid grid-cols-3 gap-2">
-            {TABS3.map((t) => {
-              const on = t.id === tab
-              const n = blocks.filter((b) => b.offer === t.id && b.options.length).length
-              return (
-                <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-                  className={`relative rounded-2xl border p-2.5 text-left transition sm:p-4 ${on ? 'border-empire bg-empire/[0.1]' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
-                  {t.id === rec && <span className="absolute -top-2 right-3 rounded-full bg-empire px-2 py-0.5 text-[9.5px] font-extrabold text-black">Pour toi</span>}
-                  <p className={`text-[13.5px] font-semibold leading-tight tracking-tight sm:text-lg ${on ? 'text-white' : 'text-neutral-300'}`}>{t.goal}</p>
-                  <p className={`mt-1 text-[11px] font-bold sm:text-[12px] ${on ? 'text-empire' : 'text-neutral-500'}`}>{n} <span className="hidden sm:inline">recommandation{n > 1 ? 's' : ''}</span><span className="sm:hidden">reco{n > 1 ? 's' : ''}</span></p>
-                </button>
-              )
-            })}
-          </div>
-        )}
-
-        {open && <div className="mt-4 grid gap-4 md:grid-cols-[250px_1fr]">
-          <ul className="space-y-1.5">
-            {list.map((b, i) => {
-              const on = cur?.key === b.key
-              return (
-                <li key={b.key}>
-                  <button type="button" onClick={() => { setPick(b.key); if (window.innerWidth < 768) requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }}
-                    className={`flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition ${on ? 'bg-white/[0.09] ring-1 ring-empire/60' : 'hover:bg-white/[0.05]'}`}>
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${on ? 'bg-empire text-black' : 'bg-white/10 text-neutral-400'}`}>{i + 1}</span>
-                    {b.seen.thumb ? <Img src={b.seen.thumb} className="h-10 w-7 shrink-0 rounded-md" /> : null}
-                    <span className={`min-w-0 text-[13px] leading-snug ${on ? 'font-semibold text-white' : 'text-neutral-300'}`}>{b.short}</span>
-                  </button>
-                </li>
-              )
-            })}
-            <li className="pt-2">
-              <button type="button" onClick={() => onOffer(`passer à ${off.name}`, undefined, tab)} className="w-full rounded-xl border border-white/15 p-3 text-left transition hover:border-empire/60">
-                <p className="text-[12px] text-neutral-400">Tout ça est dans</p>
-                <p className="text-[14px] font-semibold text-white">{off.name} · <span className="text-empire">{priceOf(tab)}</span></p>
-                <p className="mt-1 flex items-center gap-1 text-[12px] font-bold text-empire">Voir l’offre <ArrowRight className="h-3.5 w-3.5" /></p>
-              </button>
-            </li>
-          </ul>
-          <div ref={detailRef} className="min-w-0 rounded-3xl border border-white/10 bg-gradient-to-br from-[#17181b] to-[#0e0f11] p-4 sm:p-5">
-            {cur ? (open
-              ? <BlockDetail key={cur.key} b={cur} profile={profile} feature={feature} onGo={(o) => onOffer(toYou(o.label), o.action)} onFilm={onFilm} />
-              : <div className="h-[340px]" />) : <p className="text-sm text-neutral-400">Rien à recommander ici pour l’instant.</p>}
-          </div>
-        </div>}
+        <WowList cards={cards} locked={!open} onFilm={onFilm} onGo={(label, action) => onOffer(toYou(label), action)} />
       </div>
     </Modal>
   )
