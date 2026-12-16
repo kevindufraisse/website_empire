@@ -17,6 +17,7 @@ import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+import { FilmSheet, type FilmAsk } from './film'
 import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, toolAction, type ActionKey, type OfferId } from './offers'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
@@ -1237,7 +1238,13 @@ function Shell() {
   // Son mois de contenus, ouvert depuis le récap en direct.
   const [month, setMonth] = useState(false)
   // Les recommandations de son analyse, à débloquer : la fenêtre des 3 offres.
-  const [unlock, setUnlock] = useState<{ label: string; action?: ActionKey; offer?: OfferId } | null>(null)
+  const [unlock, setUnlock] = useState<{ label: string; action?: ActionKey; offer?: OfferId; take?: string } | null>(null)
+  // Se filmer sur son téléphone : la demande (depuis une reco) ou la prise rouverte par le lien ?take=.
+  const [film, setFilm] = useState<{ ask?: FilmAsk; takeId?: string } | null>(null)
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('take')
+    if (t && /^[A-Za-z0-9_-]{22,40}$/.test(t)) setFilm({ takeId: t })
+  }, [])
 
   const [ask, setAsk] = useState<Ask | null>(null)
   const [plan, setPlan] = useState<Plan5Id>('growth')
@@ -1486,11 +1493,12 @@ function Shell() {
         />
       )}
       <AnimatePresence>
-        {month && profile && !step && !unlock && <AnalysisSheet key="analysis" profile={profile} feature={featureView} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action, offer) => setUnlock({ label, action, offer })} onClose={() => setMonth(false)} />}
+        {month && profile && !step && !unlock && !film && <AnalysisSheet key="analysis" profile={profile} feature={featureView} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action, offer) => setUnlock({ label, action, offer })} onFilm={(a) => setFilm({ ask: a })} onClose={() => setMonth(false)} />}
+        {film && !unlock && <FilmSheet key="film" ask={film.ask} takeId={film.takeId} onPay={(id) => { setUnlock({ label: 'monter et publier ta vidéo', action: film.ask?.kind === 'format' ? 'format' : 'copy', take: id }); }} onClose={() => setFilm(null)} />}
         {unlock && (() => {
           const ctx = contextOffer(profile)
           const rec = unlock.offer ?? (unlock.action ? maxOffer(ACTION_FEATURE[unlock.action].offer, ctx.offer) : ctx.offer)
-          return <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={rec} why={rec === ctx.offer ? ctx.why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} onClose={() => setUnlock(null)} />
+          return <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={rec} why={rec === ctx.offer ? ctx.why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} take={unlock.take} onClose={() => setUnlock(null)} />
         })()}
       </AnimatePresence>
       <AnimatePresence>
@@ -1500,7 +1508,7 @@ function Shell() {
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>
       {!account && !tool && !step && !gate && <StickyAccountBar onGo={(a) => go(a)} />}
-      {account && profile && !month && !tool && !step && !gate && !unlock && <StickyAnalysisBar handle={profile.handle} photo={profile.photo} onSee={() => setMonth(true)} />}
+      {account && profile && !month && !tool && !step && !gate && !unlock && !film && <StickyAnalysisBar handle={profile.handle} photo={profile.photo} onSee={() => setMonth(true)} />}
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>

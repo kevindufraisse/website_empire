@@ -8,10 +8,11 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowDown, ArrowRight, Check } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, Loader2, Smartphone } from 'lucide-react'
 import { Modal } from './gates'
 import { SELLS, contextOffer, giftStart, offerById, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
+import { scriptFromTranscript, type FilmAsk } from './film'
 import { median } from './insight'
 import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
 
@@ -571,9 +572,32 @@ export type FeatureView = (line: string) => { usage: string; phone: ReactNode } 
 const toYou = (c: string) => c.toLowerCase().replace(/\bmes\b/g, 'tes').replace(/\bma\b/g, 'ta').replace(/\bmon\b/g, 'ton')
 
 /** Le détail d'une recommandation : ce qu'on a vu, ce qu'on conseille, ce qui se passe, ses boutons, et son écran. */
-function BlockDetail({ b, profile, feature, onGo }: { b: Block; profile: Profile; feature?: FeatureView; onGo: (o: Option) => void }) {
+function BlockDetail({ b, profile, feature, onGo, onFilm }: { b: Block; profile: Profile; feature?: FeatureView; onGo: (o: Option) => void; onFilm?: (a: FilmAsk) => void }) {
   const [mode, setMode] = useState<RemakeMode>('copy')
+  const [busy, setBusy] = useState(false)
   const usage = feature?.(b.line)?.usage
+  // Se filmer tout de suite : pour copier ou réagir à un reel, et pour un format. Le clone, lui, ne se filme pas.
+  const film = !onFilm ? null
+    : b.visual?.kind === 'remake' && mode !== 'clone' ? b.visual
+    : b.visual?.kind === 'formats' && b.formats?.length ? b.visual : null
+  const startFilm = async () => {
+    if (!onFilm || !film) return
+    if (film.kind === 'formats') {
+      const r = b.formats![0]
+      onFilm({ kind: 'format', title: r.title, script: [r.hook, ...r.items].filter(Boolean), handle: profile.handle })
+      return
+    }
+    const who = `@${film.reel.author || 'un concurrent'}`
+    if (mode === 'reaction') {
+      onFilm({ kind: 'reaction', title: `Réagis au reel de ${who}`, script: [film.about || shortCaption(film.reel.caption, 120) || `Le reel de ${who}`, 'Ce que tu en penses, en 30 secondes : d’accord, pas d’accord, et pourquoi.'], handle: profile.handle })
+      return
+    }
+    setBusy(true)
+    const t = await fetch(`/api/maquette/transcript?url=${encodeURIComponent(film.reel.url)}`).then((r) => r.json()).catch(() => null)
+    setBusy(false)
+    const lines = scriptFromTranscript(Array.isArray(t?.lines) ? t.lines : [])
+    onFilm({ kind: 'copy', title: `Refais le reel de ${who}`, script: lines.length ? ['Son texte, à redire avec tes mots :', ...lines] : [film.about || shortCaption(film.reel.caption, 120) || `Le reel de ${who}`], handle: profile.handle })
+  }
   return (
     <motion.div key={b.key} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease }} className="grid gap-5 md:grid-cols-[1fr_auto]">
       <div className="min-w-0">
@@ -612,6 +636,12 @@ function BlockDetail({ b, profile, feature, onGo }: { b: Block; profile: Profile
           ))}
         </div>
         {b.options.length > 1 && <p className="mt-2 text-[12px] text-neutral-500">Passe la souris sur un bouton pour voir ce que ça donne.</p>}
+        {film && (
+          <button type="button" onClick={startFilm} disabled={busy} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-dashed border-empire/50 bg-empire/[0.06] p-3 text-left transition hover:bg-empire/[0.12] disabled:opacity-60">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-empire text-black">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />}</span>
+            <span className="min-w-0"><span className="block text-[14px] font-bold text-white">Filme-toi maintenant sur ton téléphone</span><span className="block text-[12.5px] text-neutral-400">Un QR code, ton script sous les yeux, et ta vidéo arrive ici.</span></span>
+          </button>
+        )}
       </div>
       {b.visual && <div className="flex justify-center"><PersonaPhone v={b.visual} p={profile} mode={mode} scale={0.62} /></div>}
     </motion.div>
@@ -639,7 +669,7 @@ function useKeepScroll(key: string) {
  * (faire des vues, avoir des abonnés, avoir des ventes), rangées par priorité pour son compte. Chaque recommandation
  * montre un écran fait avec son compte. Tout est bloqué tant qu'il n'a pas donné son email. Chaque bouton ouvre les offres.
  */
-export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onClose: () => void }) {
+export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onFilm?: (a: FilmAsk) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
   const blocks = useBlocks(profile, tagline)
   const keep = useKeepScroll(profile.handle)
@@ -744,7 +774,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: {
           </ul>
           <div ref={detailRef} className="min-w-0 rounded-3xl border border-white/10 bg-gradient-to-br from-[#17181b] to-[#0e0f11] p-4 sm:p-5">
             {cur ? (open
-              ? <BlockDetail key={cur.key} b={cur} profile={profile} feature={feature} onGo={(o) => onOffer(toYou(o.label), o.action)} />
+              ? <BlockDetail key={cur.key} b={cur} profile={profile} feature={feature} onGo={(o) => onOffer(toYou(o.label), o.action)} onFilm={onFilm} />
               : <div className="h-[340px]" />) : <p className="text-sm text-neutral-400">Rien à recommander ici pour l’instant.</p>}
           </div>
         </div>

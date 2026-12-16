@@ -223,7 +223,7 @@ export function BetaGate({ onClose }: { onClose: () => void }) {
 }
 
 /* Les 3 offres (Idées en vues, Vues en abonnés, Abonnés en clients) : la fenêtre qui s'ouvre quand il débloque ses recommandations. */
-export type Checkout = { offer: OfferId; tier?: ClientsTier; email?: string; handle?: string | null; gift?: boolean; loom?: boolean }
+export type Checkout = { offer: OfferId; tier?: ClientsTier; email?: string; handle?: string | null; gift?: boolean; loom?: boolean; take?: string }
 export async function startOfferCheckout(c: Checkout): Promise<string | null> {
   try {
     const ref = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('ref') || undefined : undefined
@@ -285,7 +285,7 @@ function GiftLine({ offer, handle, now }: { offer: GiftOffer; handle: string; no
  * qu'elle donne (« Tout Idées en vues, plus… »), ce qui change d'une offre à l'autre compris. L'action cliquée est
  * surlignée là où elle est, grisée ailleurs. Un seul cadeau, sur l'offre qu'on lui conseille. Jamais de crédits.
  */
-export function OfferGate({ ask, action, recommended, why, handle, email, onClose }: { ask: Ask | null; action?: ActionKey; recommended: OfferId; why?: string; handle?: string | null; email?: string; onClose: () => void }) {
+export function OfferGate({ ask, action, recommended, why, handle, email, take, onClose }: { ask: Ask | null; action?: ActionKey; recommended: OfferId; why?: string; handle?: string | null; email?: string; take?: string; onClose: () => void }) {
   const [tier, setTier] = useState<ClientsTier>(499)
   const [paying, setPaying] = useState<OfferId | null>(null)
   const [err, setErr] = useState<{ id: OfferId; msg: string } | null>(null)
@@ -295,7 +295,7 @@ export function OfferGate({ ask, action, recommended, why, handle, email, onClos
   const gift: GiftOffer | null = recommended !== 'idees' && !!handle && giftDeadline(handle, recommended) > now ? recommended : null
   const pay = async (id: OfferId) => {
     setPaying(id); setErr(null)
-    const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined, email, handle, gift: id === 'vues' && gift === 'vues', loom: id === 'clients' && gift === 'clients' })
+    const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined, email, handle, gift: id === 'vues' && gift === 'vues', loom: id === 'clients' && gift === 'clients', take })
     if (e) { setErr({ id, msg: e }); setPaying(null) }
   }
   return (

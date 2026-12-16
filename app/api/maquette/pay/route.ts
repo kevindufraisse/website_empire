@@ -15,13 +15,13 @@ const OFFERS_V2 = new Set(['idees', 'vues', 'clients'])
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => ({}))) as { plan?: unknown; ref?: unknown; offer?: unknown; tier?: unknown; email?: unknown; handle?: unknown; gift?: unknown; loom?: unknown }
+  const body = (await req.json().catch(() => ({}))) as { plan?: unknown; ref?: unknown; offer?: unknown; tier?: unknown; email?: unknown; handle?: unknown; gift?: unknown; loom?: unknown; take?: unknown }
   const offer = String(body.offer || '').toLowerCase()
   const plan = String(body.plan || '').toLowerCase()
   const v2 = OFFERS_V2.has(offer)
   if (!v2 && !PLANS.has(plan)) return NextResponse.json({ error: 'Formule inconnue' }, { status: 400 })
   const payload = v2
-    ? { offer: 'site_v2', plan: offer, tier: offer === 'clients' && Number(body.tier) === 799 ? 799 : undefined, period: 'monthly', email: clean(body.email, 200) || undefined, handle: clean(body.handle, 60) || undefined, gift: body.gift === true, loom: body.loom === true }
+    ? { offer: 'site_v2', plan: offer, tier: offer === 'clients' && Number(body.tier) === 799 ? 799 : undefined, period: 'monthly', email: clean(body.email, 200) || undefined, handle: clean(body.handle, 60) || undefined, gift: body.gift === true, loom: body.loom === true, take: typeof body.take === 'string' && /^[A-Za-z0-9_-]{22,40}$/.test(body.take) ? body.take : undefined }
     : { offer: 'site50', plan, period: 'monthly' }
   const ip = (req.headers.get('x-forwarded-for') || '').split(',').pop()?.trim() || ''
   try {

@@ -23,6 +23,7 @@
     "next": "^14.2.3",
     "pdf-lib": "^1.17.1",
     "posthog-js": "^1.398.0",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "stripe": "^22.3.1",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@types/node": "24.10.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "19.2.2",
     "@types/react-dom": "^19.2.2",
     "autoprefixer": "^10.4.19",
