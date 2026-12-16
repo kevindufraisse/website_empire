@@ -4,13 +4,13 @@
  * L'effet « waouh » de l'accueil (Kevin, 13 décembre 2026) :
  * - LiveReveal : pendant qu'Empire lit son compte, ce qu'il trouve apparaît en direct, ligne par ligne
  *   (son post le plus vu, ce qu'il fait, ses concurrents un par un), puis « ton mois est prêt ».
- * - AnalysisSheet : son bilan gratuit (son compte et ses concurrents lus, une action par chose vue), chaque action vers son offre.
+ * - AnalysisSheet : son analyse (son compte et ses concurrents lus), le PDF contre son email, puis ses recommandations à débloquer avec une offre.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowDown, ArrowRight, Check } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, Lock } from 'lucide-react'
 import { Modal } from './gates'
-import { SELLS, contextOffer, maxOffer, offerById, saveEmail, savedEmail, type OfferId } from './offers'
+import { SELLS, contextOffer, giftStart, maxOffer, offerById, saveEmail, savedEmail, type OfferId } from './offers'
 import { median } from './insight'
 import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile } from './profile'
 
@@ -147,7 +147,7 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
               <motion.button type="button" onClick={onMonth} whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.98 }}
                 className="relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-empire px-4 py-3 font-bold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)]">
                 <motion.span aria-hidden className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/50 to-transparent" animate={{ x: ['-6rem', '36rem'] }} transition={{ duration: 2.2, repeat: 2, repeatDelay: 1.2, ease: 'linear' }} />
-                <span className="relative">Voir mon bilan gratuit</span><ArrowRight className="relative h-4 w-4" />
+                <span className="relative">Voir mon analyse gratuite</span><ArrowRight className="relative h-4 w-4" />
               </motion.button>
               <button type="button" onClick={onSee} className="mx-auto mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-neutral-400 hover:text-white">Voir ce qu’Empire fait pour toi <ArrowDown className="h-3.5 w-3.5" /></button>
             </div>
@@ -465,10 +465,10 @@ function useBilan(profile: Profile, a: Analysis): Reco[] {
   }, [profile, a, comp.list, ins.value, prev])
 }
 
-function RecoCard({ r, i, onGo, locked, offer }: { r: Reco; i: number; onGo: () => void; locked: boolean; offer: OfferId }) {
+function RecoCard({ r, i, onGo, offer }: { r: Reco; i: number; onGo: () => void; offer: OfferId }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.15 + i * 0.08 }}
-      className={`group relative flex gap-4 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#16171a] to-[#0e0f11] p-3.5 transition hover:border-empire/50 ${locked ? 'pointer-events-none select-none blur-[5px]' : ''}`}>
+    <motion.button type="button" onClick={onGo} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.15 + i * 0.08 }}
+      className="group relative flex w-full gap-4 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#16171a] to-[#0e0f11] p-3.5 text-left transition hover:border-empire/50">
       {r.thumb !== undefined && (
         <div className="relative h-[124px] w-[76px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10">
           <Img src={r.thumb} className="h-full w-full transition duration-500 group-hover:scale-105" />
@@ -479,14 +479,16 @@ function RecoCard({ r, i, onGo, locked, offer }: { r: Reco; i: number; onGo: () 
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-empire">{r.tag}</p>
         <p className="mt-1 text-[22px] font-semibold leading-none tracking-[-0.03em] text-white tabular-nums">{r.metric}</p>
-        <p className="mt-2 line-clamp-2 text-[15px] font-semibold leading-snug text-white">{r.title}</p>
-        <p className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-neutral-400">{r.text}</p>
+        <div aria-hidden="true" className="pointer-events-none mt-2 select-none blur-[5px]">
+          <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-white">{r.title}</p>
+          <p className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-neutral-400">{r.text}</p>
+        </div>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
-          <button type="button" onClick={onGo} className="inline-flex items-center gap-1.5 rounded-xl bg-empire px-3.5 py-2 text-[13px] font-bold text-black transition hover:brightness-110">{r.cta} <ArrowRight className="h-3.5 w-3.5" /></button>
-          <span className="text-[11px] text-neutral-500">{offerById(offer).name}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-empire/40 px-3 py-1.5 text-[12.5px] font-bold text-empire"><Lock className="h-3.5 w-3.5" /> Débloquer</span>
+          <span className="text-[11px] text-neutral-500">avec {offerById(offer).name}</span>
         </div>
       </div>
-    </motion.div>
+    </motion.button>
   )
 }
 
@@ -504,16 +506,19 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
   const [err, setErr] = useState('')
   const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
   const get = async () => {
-    if (!okEmail) { setErr('Ton email, pour voir tout ton bilan'); return }
+    if (!okEmail) { setErr('Ton email, pour recevoir ton analyse'); return }
     setErr(''); setState('busy')
     saveEmail(email.trim().toLowerCase())
-    fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), feature: 'Bilan gratuit', handle: a.handle }) }).catch(() => {})
+    fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), feature: 'Analyse gratuite', handle: a.handle }) }).catch(() => {})
+    try { await downloadAnalysisPdf(a) } catch { /* l'aperçu reste lisible */ }
     setState('done')
   }
   const open = state === 'done'
-  const free = 2
   const ctx = useMemo(() => contextOffer(profile), [profile])
-  const go = (r: Reco) => onOffer(r.ask, maxOffer(r.offer, ctx.offer))
+  // Le délai des cadeaux part de sa première analyse, une seule fois par compte.
+  useEffect(() => { giftStart(profile.handle) }, [profile.handle])
+  const emailRef = useRef<HTMLInputElement>(null)
+  const go = (r: Reco) => { if (!open) { emailRef.current?.focus(); return } onOffer(r.ask, maxOffer(r.offer, ctx.offer)) }
   return (
     <Modal onClose={onClose} wide="xl">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_30%_0%,rgba(218,252,104,0.18),transparent_70%),radial-gradient(40%_80%_at_90%_0%,rgba(64,200,160,0.14),transparent_70%)]" />
@@ -523,8 +528,8 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
             ? <motion.img initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} src={profile.photo} alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-empire ring-offset-4 ring-offset-[#0d0d0e]" />
             : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-empire text-xl font-bold uppercase text-black">{a.handle[0]}</span>}
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Le bilan de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2.1rem]">{recos.length} choses à faire cette semaine.</h2>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2.1rem]">Ton analyse est prête.</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus · {a.competitors.length} concurrents trouvés{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>
@@ -538,44 +543,38 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
             </div>
             <PostsChart views={profile.posts.map((p) => p.views)} mid={a.median} />
           </div>
-          <div className="flex flex-col gap-3">
-            {recos.slice(0, free).map((r, i) => <RecoCard key={r.key} r={r} i={i} locked={false} offer={maxOffer(r.offer, ctx.offer)} onGo={() => go(r)} />)}
-          </div>
+          <AnimatePresence mode="wait">
+            {!open ? (
+              <motion.div key="email" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col justify-center rounded-2xl border border-empire/40 bg-empire/[0.06] p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-empire">Ton analyse</p>
+                <p className="mt-1 text-xl font-semibold leading-snug">Reçois ton analyse complète</p>
+                <p className="mt-1 text-[13px] text-neutral-400">Le PDF avec tes chiffres, tes concurrents et les {recos.length} recommandations qu’on a trouvées pour ton compte.</p>
+                <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <input ref={emailRef} value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
+                    className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
+                  <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Recevoir <ArrowRight className="h-4 w-4" /></button>
+                </form>
+                {err && <p className="mt-1.5 text-[13px] text-red-400">{err}</p>}
+              </motion.div>
+            ) : (
+              <motion.div key="pay" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col justify-center rounded-2xl border border-empire/40 bg-empire/[0.06] p-5">
+                <p className="flex items-center gap-2 text-[13px] text-empire"><Check className="h-4 w-4" /> Ton analyse est téléchargée.</p>
+                <p className="mt-2 text-xl font-semibold leading-snug">Débloque tes {recos.length} recommandations</p>
+                <p className="mt-1 text-[13px] leading-snug text-neutral-300"><b className="text-white">Pour ton compte : {offerById(ctx.offer).name}.</b> {ctx.why}</p>
+                <button type="button" onClick={() => onOffer(`tes ${recos.length} recommandations`, ctx.offer)} className="offer-shine mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black hover:brightness-110">Débloquer avec {offerById(ctx.offer).name} <ArrowRight className="h-4 w-4" /></button>
+                <button type="button" onClick={() => { downloadAnalysisPdf(a).catch(() => {}) }} className="mt-2 text-[12.5px] text-neutral-500 underline-offset-4 hover:text-white hover:underline">Retélécharger mon analyse en PDF</button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {recos.length > free && (
-          <div className="relative mt-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {recos.slice(free).map((r, i) => <RecoCard key={r.key} r={r} i={i + free} locked={!open} offer={maxOffer(r.offer, ctx.offer)} onGo={() => go(r)} />)}
+        {recos.length > 0 && (
+          <div className="mt-5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-neutral-500">Tes {recos.length} recommandations</p>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              {recos.map((r, i) => <RecoCard key={r.key} r={r} i={i} offer={maxOffer(r.offer, ctx.offer)} onGo={() => go(r)} />)}
             </div>
-            <AnimatePresence>
-              {!open && (
-                <motion.div key="gate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-center p-3">
-                  <div className="w-full max-w-md rounded-2xl border border-empire/40 bg-[#0d0d0e]/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur">
-                    <p className="text-[15px] font-semibold">Les {recos.length - free} autres actions de ton bilan</p>
-                    <p className="mt-0.5 text-[13px] text-neutral-400">Ton email, et tu vois tout. Gratuit.</p>
-                    <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-3 flex flex-col gap-2 sm:flex-row">
-                      <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
-                        className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
-                      <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Voir tout <ArrowRight className="h-4 w-4" /></button>
-                    </form>
-                    {err && <p className="mt-1.5 text-[13px] text-red-400">{err}</p>}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
-        )}
-
-        {open && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-2xl border border-empire/25 bg-empire/[0.06] p-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-empire">Pour ton compte : {offerById(ctx.offer).name}</p>
-            <p className="mt-1 text-[14px] leading-snug text-neutral-200">{ctx.why}</p>
-            <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
-              <button type="button" onClick={() => { downloadAnalysisPdf(a).catch(() => {}) }} className="text-[12.5px] text-neutral-500 underline-offset-4 hover:text-white hover:underline">Télécharger mon bilan en PDF</button>
-              <button type="button" onClick={() => onOffer(offerById(ctx.offer).name, ctx.offer)} className="offer-shine inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black hover:brightness-110 sm:w-auto">Commencer avec {offerById(ctx.offer).name} <ArrowRight className="h-4 w-4" /></button>
-            </div>
-          </motion.div>
         )}
       </div>
     </Modal>

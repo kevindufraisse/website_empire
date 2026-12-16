@@ -16,8 +16,8 @@ import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, SignupGate } from './gates'
-import { ACTION_OFFER, contextOffer, giftStart, maxOffer, savedEmail, type OfferId } from './offers'
+import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+import { contextOffer, savedEmail, type OfferId } from './offers'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
@@ -86,8 +86,10 @@ const TABS: Tab[] = [
     lines: [
       { id: 'copy', gain: 'Copie ce qui a déjà fait 1 million de vues', cta: 'Copier un reel qui a percé', label: 'Refaire un reel viral', icon: Clapperboard, a: 'Colle un reel qui a fait un million de vues.', b: 'Empire te donne son script, plan par plan, pour le tourner avec tes mots.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
       { id: 'clone', gain: 'Publie un reel sans allumer ta caméra', cta: 'Cloner un reel', label: 'Clone vidéo IA', icon: Sparkles, a: 'Envoie un reel et une photo de toi.', b: 'Il ressort avec ton visage et ta voix, sans que tu allumes la caméra.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
-      { id: 'watch', gain: 'Vois ce qui marche dans ta niche', cta: 'Voir ce qui marche dans ma niche', label: 'Ce qui marche dans ta niche', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un des formats les plus viraux d’Internet. Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
-      { id: 'formats', gain: 'Mets tes idées dans les formats les plus viraux d’Internet', cta: 'Refaire ma meilleure vidéo', label: 'Formats qui percent', icon: LayoutGrid, a: 'Ton idée, mise dans les formats qui font des millions de vues.', b: 'Empire les monte et les publie.', usage: 'Empire prend ton idée, ou ton post qui a le plus marché, et la met dans les formats qui font le plus de vues sur Internet. Tu choisis tes formats, Empire monte et publie.', result: '4 formats viraux, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
+      { id: 'watch', gain: 'Sache chaque matin quoi poster', cta: 'Suivre mes concurrents', label: 'Veille concurrents', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un des formats les plus viraux d’Internet. Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
+      { id: 'formats', gain: 'Mets tes idées dans les formats les plus viraux d’Internet', cta: 'Refaire ma meilleure vidéo', label: 'Formats qui percent', icon: LayoutGrid, a: 'Ton idée, mise dans les formats qui font des millions de vues.', b: 'Tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton idée, ou ton post qui a le plus marché, et la met dans les formats qui font le plus de vues sur Internet. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats viraux, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
+      { id: 'long', gain: 'Délègue le montage de tes vidéos longues à notre équipe', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu filmes 30 minutes, notre équipe fait le reste.', b: 'Montage et découpage inclus : une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
+      { id: 'mcp', gain: 'Pilote Empire en une phrase, depuis Claude', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain 8 h », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
     ],
   },
   {
@@ -97,7 +99,6 @@ const TABS: Tab[] = [
       { id: 'repost', gain: 'Tes meilleurs posts repartent chercher des vues', cta: 'Relancer mes meilleurs posts', label: 'Recyclage automatique', icon: RefreshCw, a: 'Empire republie tes meilleurs posts, tout seul.', b: 'Ceux qui ont marché repartent chercher des vues des mois plus tard.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Empire republie ces posts tout seul, au bon moment, sans que tu les reprogrammes.', result: '98 400 vues de plus', tool: 'repost', durations: D_RECYCLE, Scene: RecycleScene },
       { id: 'trial', gain: 'Montre tes posts à ceux qui ne te suivent pas encore', cta: 'Lancer mes reels d’essai', label: 'Reels d’essai + équipe', icon: Users, a: 'Tes reels d’essai partent chez des gens qui ne te suivent pas.', b: 'Et ton équipe repartage tes posts sur LinkedIn, depuis Empire.', usage: 'Empire publie tes reels en « reel d’essai » Instagram : ils sont montrés uniquement à des non-abonnés. En parallèle, via l’API Empire, ton équipe repartage tes posts sur LinkedIn en un clic.', result: '108 247 vues de nouveaux gens', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
       { id: 'shoot', gain: 'Une image pro sur chaque post, sans photographe', cta: 'Créer mes photos', label: 'Shooting photo IA', icon: Camera, a: 'Une photo de toi au téléphone suffit.', b: 'Empire crée l’image de chaque post, la miniature YouTube et la couverture du reel.', usage: 'Tu ajoutes une photo de toi, prise au téléphone. Sur chaque post, Empire crée la photo qui va avec : l’image du post LinkedIn, la miniature YouTube, la couverture du reel Instagram.', result: '4 images créées, sans photographe', durations: D_SHOOT, Scene: ShootScene },
-      { id: 'mcp', gain: 'Pilote Empire en une phrase, depuis Claude', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain 8 h », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
     ],
   },
   {
@@ -108,7 +109,6 @@ const TABS: Tab[] = [
       { id: 'keyword', gain: 'Commentaire vers DM inclus', cta: 'Choisir mon mot-clé', label: 'Commentaire vers DM', icon: MessageSquare, a: 'Quelqu’un commente un mot sous ton post.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
       { id: 'mail', gain: 'Transforme ton meilleur reel en newsletter', cta: 'Écrire ma newsletter', label: 'Newsletter de vente', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
       { id: 'link', gain: 'Chaque lien suivi, tes posts les plus rentables republiés', cta: 'Activer la promotion automatique', label: 'Liens suivis', icon: LinkIcon, a: 'Ton lien finit chaque post, chaque clic est compté.', b: 'Empire republie les posts qui ont le plus cliqué et le plus vendu.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
-      { id: 'long', gain: 'Délègue le montage de tes vidéos longues à notre équipe', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu filmes 30 minutes, notre équipe fait le reste.', b: 'Montage et découpage inclus : une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
     ],
   },
 ]
@@ -270,6 +270,34 @@ function TryGate({ gate, profile, steps, onAccount, onEmail, onClose }: { gate: 
   )
 }
 
+/** Le compte à rebours de l'offre de bienvenue, rendu mm:ss. */
+function useCountdown(until: number | null) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { if (!until) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [until])
+  const left = until ? Math.max(0, until - now) : 0
+  return { left, text: `${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` }
+}
+
+/**
+ * L'offre qui apparaît dès que son compte est lu : le premier mois de Growth à prix réduit, 15 minutes.
+ * Le compte à rebours fini, elle ne disparaît pas : elle repasse au prix normal, le bouton reste.
+ */
+function WelcomeOfferCard({ offer, onTake }: { offer: WelcomeOffer; onTake: () => void }) {
+  const { left, text } = useCountdown(offer.until)
+  const growth = PLANS5.find((x) => x.id === offer.plan)!
+  const live = left > 0
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.15 }} className="mt-3 flex w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-white/15 bg-[#101012] p-3 pl-4 text-left">
+      <p className="min-w-0 flex-1 text-[15px] text-neutral-200">
+        {live
+          ? <>Tout débloquer : ton 1er mois de <b className="text-white">{growth.name}</b> à <b className="text-white">{offer.firstMonth} €</b> <span className="text-neutral-500 line-through">{growth.price} €</span></>
+          : <>Tout débloquer avec <b className="text-white">{growth.name}</b> · <b className="text-white">{growth.price} €</b>/mois, sans engagement</>}
+      </p>
+      {live && <span className="rounded-md bg-white/[0.06] px-2 py-1 font-mono text-sm tabular-nums text-neutral-300">{text}</span>}
+      <button type="button" onClick={onTake} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110 sm:w-auto">{live ? 'Prendre l’offre' : 'Commencer'} <ArrowRight className="h-4 w-4" /></button>
+    </motion.div>
+  )
+}
 
 /**
  * Une fois le compte donné : une ligne, qui dit clairement qu'il est connecté. Les autres réseaux tiennent dans un petit bouton.
@@ -458,7 +486,6 @@ function StickyAccountBar({ onGo }: { onGo: (a: Account) => void }) {
       {show && !closed && (
         <motion.div key="sticky-account" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25, ease }}
           className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:pb-5">
-          <p className="mx-auto mb-1.5 w-full max-w-xl px-2 text-[13px] text-neutral-300 [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">Mets ton compte : tu vois ton meilleur post, ta moyenne, et ce qu’Empire en ferait.</p>
           <div className="mx-auto flex w-full max-w-xl items-center gap-1.5 rounded-2xl border border-empire/50 bg-[#101012]/95 p-1.5 shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl">
             <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex min-w-0 flex-1 items-center gap-1.5">
               <input value={h} onChange={(e) => setH(e.target.value)} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" placeholder="Ton @ ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
@@ -580,13 +607,13 @@ function HeroSub() {
 }
 
 type AccountApi = {
-  account: Account | null; profile: Profile | null; profileLoading: boolean; 
+  account: Account | null; profile: Profile | null; profileLoading: boolean; offer?: WelcomeOffer | null; onTakeOffer?: () => void
   onGo: (a: Account | null) => void; onChange: () => void; onMore: () => void; onSee: () => void
   scan?: Scan | null; comp?: CompetitorsState; onFormats?: () => void; onWatch?: (r?: Reel) => void
   tagline?: string; onMonth?: () => void
 }
 
-function Hero({ account, profile, profileLoading, onGo, onChange, onMore, onSee, scan, comp, onFormats, onWatch, tagline, onMonth }: AccountApi) {
+function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onFormats, onWatch, tagline, onMonth }: AccountApi) {
   return (
     <section className="px-4 pb-14 pt-12 text-center sm:px-6 md:pb-20 md:pt-20">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
@@ -645,7 +672,7 @@ function Aura() {
 }
 
 /** Le bouton d'une scène : voir est gratuit, lancer passe par la porte (compte puis formule). L'onglet Community passe par la bêta. */
-type Launch = (ask: Ask, offer?: OfferId) => void
+type Launch = (ask: Ask) => void
 /**
  * Les quatre transformations (idées en vues, vues en abonnés, abonnés en clients, communauté).
  * Sur ordinateur : une seule scène fixée à l'écran. À gauche la molette liste tout, au milieu la fonctionnalité en cours,
@@ -1042,6 +1069,41 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
 /* Le reste de la page                                                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Les prix : trois formules côte à côte (non affichée sur la page, les prix sont dans la porte de paiement).
+ * Le contenu de chaque carte vit dans `PLANS5` (gates.tsx), le même que la porte de paiement : une seule liste à tenir à jour.
+ */
+function Prices({ onPick }: { onPick: (plan: Plan5Id) => void }) {
+  return (
+    <section id="prix" className="scroll-mt-16 px-4 py-24 sm:px-6 md:py-32">
+      <div className="mx-auto max-w-5xl">
+        <h2 className={`${display} text-balance text-center text-4xl sm:text-5xl lg:text-6xl`}>
+          <span className="block">Tu choisis ton rythme.</span><span className="block text-empire">Le prix suit.</span>
+        </h2>
+        <p className="mx-auto mt-5 max-w-xl text-center text-neutral-400">Pas de plan gratuit : tu vois tout ici, tu lances avec une formule. Sans engagement, satisfait ou remboursé.</p>
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
+          {PLANS5.map((p) => {
+            const hot = 'featured' in p && p.featured
+            return (
+              <div key={p.id} className={`relative flex flex-col rounded-3xl p-7 ${hot ? 'bg-empire text-black' : 'bg-[#0f0f10]'}`}>
+                <p className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${hot ? 'text-black/60' : 'text-neutral-500'}`}>{p.tag}</p>
+                <p className="mt-3 text-lg font-medium">{p.name}</p>
+                <p className={`${display} mt-1 text-6xl tabular-nums`}>{p.price} €</p>
+                <p className={`mt-1 text-sm ${hot ? 'text-black/70' : 'text-neutral-500'}`}>par mois · {p.rhythm}</p>
+                <p className={`mt-5 text-sm ${hot ? 'text-black/80' : 'text-neutral-400'}`}>Environ <b className={hot ? 'text-black' : 'text-white'}>{p.volume} contenus par mois</b>, montés, écrits et publiés.</p>
+                <ul className="mt-6 flex-1 space-y-3">
+                  {p.items.map((x) => <li key={x} className={`flex items-start gap-3 text-sm ${hot ? 'text-black' : 'text-neutral-300'}`}><span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${hot ? 'bg-black text-empire' : 'bg-empire text-black'}`}><Check className="h-3 w-3" strokeWidth={3} /></span>{x}</li>)}
+                </ul>
+                <button type="button" onClick={() => onPick(p.id)} className={`mt-8 inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition hover:brightness-110 ${hot ? 'bg-black text-white' : 'bg-white text-black'}`}>Commencer à {euro(p.price)} <ArrowRight className="h-4 w-4" /></button>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Final({ account, profile, profileLoading, onGo, onChange, onMore, onSee }: AccountApi) {
   return (
     <section className="px-4 py-24 text-center sm:px-6 md:py-32">
@@ -1147,16 +1209,23 @@ function Shell() {
   const [gate, setGate] = useState<GateState | null>(null)
   // Son mois de contenus, ouvert depuis le récap en direct.
   const [month, setMonth] = useState(false)
+  // Les recommandations de son analyse, à débloquer : la fenêtre des 3 offres.
+  const [unlock, setUnlock] = useState<{ label: string; offer: OfferId } | null>(null)
 
   const [ask, setAsk] = useState<Ask | null>(null)
-  // L'offre qui contient ce qu'il vient de demander ; sans demande précise, celle qu'on lui conseille.
-  const [askOffer, setAskOffer] = useState<OfferId | null>(null)
-  // Son email, donné une seule fois : ensuite chaque clic ouvre directement les offres.
-  const [email, setEmail] = useState('')
-  useEffect(() => { setEmail(savedEmail()) }, [])
+  const [plan, setPlan] = useState<Plan5Id>('growth')
+  // L'offre de bienvenue s'ouvre la première fois qu'un compte est lu sur cet appareil, et ne se rouvre jamais pour ce compte.
+  const [offer, setOffer] = useState<WelcomeOffer | null>(null)
   // L'outil ouvert : la personne fait la chose sur ses vraies données, puis paie pour voir le résultat.
   const [tool, setTool] = useState<string | null>(null)
   const toolBeta = useRef(false)
+  const openOffer = (handle: string) => {
+    const k = `empire_v5_offer_${handle.toLowerCase()}`
+    let until = 0
+    try { until = Number(localStorage.getItem(k)) || 0 } catch { /* stockage refusé */ }
+    if (!until) { until = Date.now() + WELCOME_OFFER_MS; try { localStorage.setItem(k, String(until)) } catch { /* l'offre vaut pour cette visite */ } }
+    setOffer(until > Date.now() ? { plan: 'growth', firstMonth: WELCOME_FIRST_MONTH, until } : null)
+  }
   const see = () => document.getElementById('scene')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   // Sans compte (« je n'ai pas encore de compte ») : le scan tourne sur le compte de Kevin, dit tel quel.
   const [exampleMode, setExampleMode] = useState(false)
@@ -1239,7 +1308,7 @@ function Shell() {
     if (a) { setAccount(a); setHandle(a.handle) }
     const p = loadProfile()
     if (a && p && p.handle.toLowerCase() === a.handle.toLowerCase()) {
-      setProfile(p); giftStart(a.handle)
+      setProfile(p); openOffer(a.handle)
       // Un profil gardé depuis plus de 6 h est relu en fond : ses vues et ses posts ont bougé.
       if (Date.now() - (p.fetchedAt || 0) > 6 * 3600 * 1000) {
         const req = ++profileReq.current
@@ -1256,7 +1325,7 @@ function Shell() {
     // Le même compte, lu il y a moins de 6 h : on le reprend tel quel, sans relancer de recherche.
     const kept = a ? loadProfile() : null
     if (a && kept && kept.handle.toLowerCase() === a.handle.toLowerCase() && kept.net === a.net && Date.now() - (kept.fetchedAt || 0) < 6 * 3600 * 1000) {
-      setProfile(kept); setProfileLoading(false); giftStart(a.handle)
+      setProfile(kept); setProfileLoading(false); openOffer(a.handle)
       if (scroll) bringScan()
       return
     }
@@ -1272,23 +1341,22 @@ function Shell() {
           setAccount(real); setHandle(p.handle)
           try { localStorage.setItem(ACC_KEY, JSON.stringify(real)) } catch { /* vaut pour cette visite */ }
         }
-        setProfile(p); saveProfile(p); setProfileLoading(false); if (p) giftStart(a.handle)
+        setProfile(p); saveProfile(p); setProfileLoading(false)
+        if (p) openOffer(a.handle)
       })
     } else setProfileLoading(false)
     // On reste sur sa carte : ce qu'Empire trouve s'y affiche en direct (la barre du bas y ramène).
     if (scroll) bringScan()
   }
-  const change = () => { setLoadStart(0); setExampleMode(false); setAccount(null); setProfile(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
+  const change = () => { setLoadStart(0); setExampleMode(false); setAccount(null); setProfile(null); setOffer(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
   /** Lancer quelque chose : voir était gratuit, obtenir demande un compte, garder demande une formule. Déjà payé : c'est lancé tout de suite. */
-  const launch: Launch = (what, offerId) => {
+  const launch: Launch = (what) => {
     setAsk({ ...what, handle: account?.handle ?? null })
-    setAskOffer(offerId ?? null)
-    // L'email une fois (ici ou dans l'analyse), puis les offres : le paiement crée le compte.
-    const known = email || savedEmail()
-    if (known !== email) setEmail(known)
-    setStep(paid ? 'launched' : known ? 'pay' : 'signup')
+    // L'email, puis direction l'onboarding de l'app : le compte et le paiement se font dans Empire.
+    setStep(paid ? 'launched' : 'signup')
   }
   const more = () => launch({ label: 'tes autres réseaux' })
+  const takeOffer = () => { setPlan('growth'); launch({ label: 'Empire Growth' }) }
   const openTool = (id: string) => { toolBeta.current = false; setTool(id) }
   // Ce qui charge encore, dit dans les illustrations (jamais un écran qui bloque).
   const loadBusy = !!account && (profileLoading || (!!profile && (insight.loading || comp.loading)))
@@ -1317,11 +1385,9 @@ function Shell() {
     window.addEventListener(OPEN_TOOL_EVENT, on)
     return () => window.removeEventListener(OPEN_TOOL_EVENT, on)
   }, [])
-  const acc: AccountApi = { account, profile, profileLoading, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') }, tagline: quick.value?.tagline || quick.value?.niche, onMonth: () => setMonth(true) }
+  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: takeOffer, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') }, tagline: quick.value?.tagline || quick.value?.niche, onMonth: () => setMonth(true) }
   useEffect(() => { document.body.style.overflow = step || tool || month ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool, month])
   const [jump, setJump] = useState<Jump | null>(null)
-  const ctx = contextOffer(profile)
-  const offered = askOffer ? maxOffer(askOffer, ctx.offer) : ctx.offer
   const close = () => setStep(null)
 
   return (
@@ -1359,7 +1425,7 @@ function Shell() {
       <Scene jump={jump} onTry={(id, beta) => {
         toolBeta.current = beta
         if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Top des posts Empire' }); return }
-        if (id === 'mcp' && !beta) { launch({ label: 'Empire MCP' }, ACTION_OFFER.mcp); return }
+        if (id === 'mcp' && !beta) { launch({ label: 'Empire MCP' }); return }
         // Pas encore de compte : on le demande d'abord, pour que l'outil s'ouvre sur ses vrais posts.
         if (!account) { const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id); setGate({ id, label: l?.label || 'Empire', Icon: l?.icon || Sparkles }); return }
         setTool(id)
@@ -1380,18 +1446,20 @@ function Shell() {
           id={tool}
           onClose={() => setTool(null)}
           requestAccount={(net, handle) => go({ net, handle } as Account, false)}
-          onPay={(what) => { if (toolBeta.current) setStep('beta'); else launch(what, ACTION_OFFER[tool]) }}
+          onPay={(what) => { if (toolBeta.current) setStep('beta'); else launch(what) }}
         />
       )}
       <AnimatePresence>
-        {month && profile && !step && <AnalysisSheet key="analysis" profile={profile} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, o) => { setMonth(false); launch({ label }, o) }} onClose={() => setMonth(false)} />}
+        {month && profile && !step && !unlock && <AnalysisSheet key="analysis" profile={profile} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, offer) => setUnlock({ label, offer })} onClose={() => setMonth(false)} />}
+        {unlock && <OfferGate key="unlock" ask={{ label: unlock.label }} initial={unlock.offer} why={unlock.offer === contextOffer(profile).offer ? contextOffer(profile).why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} onClose={() => setUnlock(null)} />}
       </AnimatePresence>
       <AnimatePresence>
-        {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={(e) => { setEmail(e); setStep('pay') }} />}
-        {step === 'pay' && <OfferGate key="pay" ask={ask} initial={offered} why={offered === ctx.offer ? ctx.why : `Pour lancer ça, il te faut ${offered === 'clients' ? 'Abonnés en clients' : 'Vues en abonnés'}.`} handle={profile?.handle ?? account?.handle} email={email} onClose={close} />}
-        {step === 'launched' && <LaunchedSheet key="launched" ask={ask} offer={offered} onClose={close} />}
+        {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={() => setStep('pay')} />}
+        {step === 'pay' && <PayGate key="pay" ask={ask} initial={plan} offer={offer} onClose={close} onPaid={(id) => { setPlan(id); setTool(null); setStep('launched') }} />}
+        {step === 'launched' && <LaunchedSheet key="launched" ask={ask} plan={plan} onClose={close} />}
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>
+      {!account && !tool && !step && !gate && <StickyAccountBar onGo={(a) => go(a)} />}
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>

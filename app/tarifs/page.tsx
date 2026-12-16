@@ -1,9 +1,9 @@
 import TarifsClient from './TarifsClient'
 
 export const metadata = {
-  title: 'Tarifs Empire : Idées en vues, Vues en abonnés, Abonnés en clients | Empire Internet',
+  title: 'Tarifs Empire : formules et comparatif | Empire Internet',
   description:
-    'Idées en vues dès 29 € le premier mois, Vues en abonnés dès 99 € le premier mois, Abonnés en clients à 499 €. Trouve ce qui marche, publie partout et vends. Sans engagement.',
+    'Starter 199 €, Growth 499 €, Scale 799 € par mois, ou à la consommation. Reels, posts et newsletters publiés sur 7 réseaux. Essai 7 jours gratuit.',
   robots: { index: true, follow: true },
 }
 

@@ -1,33 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 /**
- * Les 3 offres du site (Kevin, 16 décembre 2026) : Idées en vues, Vues en abonnés, Abonnés en clients (499 ou 799).
- * Render crée la session Stripe (`POST /api/wa-setter/empire-pay`, offer=site_v2) ; on renvoie son URL,
- * la page y part directement. L'email et le @ viennent de la page : Stripe pré-remplit l'email, le @ porte les cadeaux.
+ * Offre exclusive de l'accueil : -50 % les 2 premiers mois (Starter, Growth, Scale, mensuel).
+ * Render crée la session Stripe (`POST /api/wa-setter/empire-pay`, offer=site50) ; on renvoie son URL,
+ * la page y part directement : plus de détour par la page de paiement de l'app.
+ * Les 3 offres (Idées en vues, Vues en abonnés, Abonnés en clients) passent par offer=site_v2.
  */
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
 const EMPIRE_API = (process.env.EMPIRE_API_URL || 'https://empire-tracking.onrender.com').replace(/\/$/, '')
-const OFFERS = new Set(['idees', 'vues', 'clients'])
+const PLANS = new Set(['starter', 'growth', 'scale'])
+const OFFERS_V2 = new Set(['idees', 'vues', 'clients'])
+const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => ({}))) as { offer?: unknown; tier?: unknown; email?: unknown; handle?: unknown; gift?: unknown; loom?: unknown; ref?: unknown }
+  const body = (await req.json().catch(() => ({}))) as { plan?: unknown; ref?: unknown; offer?: unknown; tier?: unknown; email?: unknown; handle?: unknown; gift?: unknown; loom?: unknown }
   const offer = String(body.offer || '').toLowerCase()
-  if (!OFFERS.has(offer)) return NextResponse.json({ error: 'Offre inconnue' }, { status: 400 })
-  const tier = offer === 'clients' && Number(body.tier) === 799 ? 799 : undefined
-  const str = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined)
+  const plan = String(body.plan || '').toLowerCase()
+  const v2 = OFFERS_V2.has(offer)
+  if (!v2 && !PLANS.has(plan)) return NextResponse.json({ error: 'Formule inconnue' }, { status: 400 })
+  const payload = v2
+    ? { offer: 'site_v2', plan: offer, tier: offer === 'clients' && Number(body.tier) === 799 ? 799 : undefined, period: 'monthly', email: clean(body.email, 200) || undefined, handle: clean(body.handle, 60) || undefined, gift: body.gift === true, loom: body.loom === true }
+    : { offer: 'site50', plan, period: 'monthly' }
   const ip = (req.headers.get('x-forwarded-for') || '').split(',').pop()?.trim() || ''
   try {
     const r = await fetch(`${EMPIRE_API}/api/wa-setter/empire-pay`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(ip ? { 'x-forwarded-for': ip } : {}) },
-      body: JSON.stringify({
-        offer: 'site_v2', plan: offer, tier, period: 'monthly',
-        email: str(body.email, 200), handle: str(body.handle, 60),
-        gift: body.gift === true, loom: body.loom === true,
-        ref: str(body.ref, 40),
-      }),
+      body: JSON.stringify({ ...payload, ...(typeof body.ref === 'string' && body.ref ? { ref: body.ref.slice(0, 40) } : {}) }),
       signal: AbortSignal.timeout(25_000),
       cache: 'no-store',
     })

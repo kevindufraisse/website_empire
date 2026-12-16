@@ -11,7 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { AnimatePresence, Reorder, animate, motion, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'framer-motion'
 import { ArrowRight, Calendar, Heart, Camera, Check, MessageCircle, MousePointer2, Repeat2, Share, Volume2, VolumeX, Link as LinkIcon, Loader2, Lock, Mail, Plus, RotateCcw, Search, Sparkles, Square, Trash2, Upload, X } from 'lucide-react'
-import { euro, type Ask } from './gates'
+import { PLANS5, euro, type Ask, type Plan5Id } from './gates'
 import { ALL_NETS, NetIcon, type Net } from '../maquette-v2/ui'
 import {
   type AutoCompetitor, type Profile, type ProfileNet, type ProfilePost, type Reel,
@@ -549,9 +549,18 @@ function topPost(p: Profile | null): ProfilePost | null {
 }
 
 /** Sous le bouton verrouillé : ce que le problème coûte sans Empire, et la formule qui le règle. */
-function PayNudge(_: { cost: ReactNode }) {
+function PayNudge(_: { cost: ReactNode; plan?: Plan5Id }) {
   // Kevin (10 décembre) : « tu essaies de vendre sur les pages alors qu'il faut pas vendre ». La page montre, elle ne chiffre plus.
   return null
+}
+function PayNudgeOld({ cost, plan = 'growth' }: { cost: ReactNode; plan?: Plan5Id }) {
+  const p = PLANS5.find((x) => x.id === plan) || PLANS5[1]
+  return (
+    <div className="flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <p className="text-sm text-neutral-300">{cost}</p>
+      <p className="shrink-0 text-xs text-neutral-500">Inclus dans <span className="font-semibold text-white">{p.name}</span></p>
+    </div>
+  )
 }
 
 const toneDot: Record<Reason['tone'], string> = { up: 'bg-empire', down: 'bg-amber-400', flat: 'bg-neutral-500' }

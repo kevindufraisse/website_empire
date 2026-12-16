@@ -3,7 +3,7 @@
 /**
  * Les portes de la maquette v5 : il n'y a pas de plan gratuit.
  * Voir une scène est gratuit ; lancer une fonctionnalité demande un compte, puis une formule.
- * L'email ouvre les offres, le choix part sur Stripe ; « Rejoindre la bêta » écrit, lui, dans Systeme.io par la route de la communauté.
+ * Compte et paiement sont simulés (rien ne part chez Stripe) ; « Rejoindre la bêta » écrit, lui, dans Systeme.io par la route de la communauté.
  */
 
 import { useEffect, useState, type ReactNode } from 'react'
@@ -11,19 +11,33 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Gift, Loader2, Lock, Video, X } from 'lucide-react'
 import { TRIAL_URL } from '@/lib/startTrial'
 import { withAmplitudeDeviceId } from '@/lib/amplitude'
-import { GIFTS, OFFERS, fmtLeft, giftDeadline, offerById, saveEmail, type ClientsTier, type GiftOffer, type OfferId } from './offers'
+import { GIFTS, OFFERS, fmtLeft, giftDeadline, offerById, type ClientsTier, type GiftOffer, type OfferId } from './offers'
 
 const ease = [0.22, 1, 0.36, 1] as const
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
 
-/** Ce que la personne paie : l'offre, son niveau, et ce qu'on sait d'elle pour la page Stripe et ses cadeaux. */
-export type Checkout = { offer: OfferId; tier?: ClientsTier; email?: string; handle?: string | null; gift?: boolean; loom?: boolean }
+/**
+ * Les formules d'Empire telles qu'elles sont vendues aujourd'hui (/join/empire), outils seuls, sans engagement.
+ * Kevin, 11 décembre 2026 : « on garde le pricing actuel », et dès qu'on clique, on arrive sur le paiement direct.
+ * Volumes : les crédits du mois divisés par le coût d'un post (85), jamais additionnés entre formats.
+ */
+export const PLANS5 = [
+  { id: 'starter', name: 'Starter', price: 199, tag: 'Pour commencer', rhythm: 'Tous les 2 jours', volume: 25, items: ['2 200 crédits par mois', 'Jusqu’à 25 posts ou 11 reels', 'Tous les outils d’Empire', 'Tes 7 réseaux connectés'] },
+  { id: 'growth', name: 'Growth', price: 499, tag: 'Le plus choisi', rhythm: 'Tous les jours', volume: 77, featured: true, items: ['6 600 crédits par mois', 'Jusqu’à 77 posts ou 33 reels', 'Tous les outils d’Empire', 'Le live du lundi et la communauté'] },
+  { id: 'scale', name: 'Scale', price: 799, tag: 'Pour vendre chaque jour', rhythm: '2 fois par jour', volume: 141, items: ['12 000 crédits par mois', 'Jusqu’à 141 posts ou 61 reels', 'Tous les outils d’Empire', 'Onboarding 1-1 offert'] },
+] as const
+/** Le paiement direct de l'app : la formule choisie, prélevée tout de suite, le compte se crée après. */
+export const payUrl = (id: string) => `https://app.empire-internet.com/join/empire?plan=${id}&period=monthly`
+export const PAYG_URL = 'https://app.empire-internet.com/join/empire?plan=payg'
+/** Offre exclusive de l'accueil : -50 % les 2 premiers mois sur chaque formule (mensuel). */
+export const SITE_OFFER = { percentOff: 50, months: 2 }
+export const halfPrice = (n: number) => Math.round(n * (100 - SITE_OFFER.percentOff)) / 100
 export const euroCents = (n: number) => (Number.isInteger(n) ? `${n} €` : `${n.toFixed(2).replace('.', ',')} €`).replace(/ (?=€)/, '\u00a0')
 /** Part directement sur la page Stripe de l'offre. Rend un message d'erreur si la session ne s'ouvre pas. */
-export async function startSiteCheckout(c: Checkout): Promise<string | null> {
+export async function startSiteCheckout(plan: string): Promise<string | null> {
   try {
     const ref = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('ref') || undefined : undefined
-    const r = await fetch('/api/maquette/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...c, ref }) })
+    const r = await fetch('/api/maquette/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan, ref }) })
     const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string }
     if (j.url) { window.location.href = j.url; return null }
     return j.error || 'Paiement indisponible, réessaie dans un instant'
@@ -31,6 +45,7 @@ export async function startSiteCheckout(c: Checkout): Promise<string | null> {
     return 'Paiement indisponible, réessaie dans un instant'
   }
 }
+export type Plan5Id = typeof PLANS5[number]['id']
 export const euro = (n: number) => `${n.toLocaleString('fr-FR').replace(/ /g, ' ')} €`
 
 export function Modal({ onClose, children, wide = false }: { onClose: () => void; children: ReactNode; wide?: boolean | 'xl' }) {
@@ -55,7 +70,7 @@ export type Ask = { label: string; handle?: string | null }
  * Le seul passage avant Empire : l'email. Il part comme lead (Slack, Folk), puis on file sur l'onboarding de l'app,
  * où la personne crée son compte et paie. Kevin : « inscription avec l'email et ensuite on les met dans Empire, ils doivent payer pour utiliser ».
  */
-export function SignupGate({ ask, onClose, onDone }: { ask: Ask | null; onClose: () => void; onDone?: (email: string) => void }) {
+export function SignupGate({ ask, onClose }: { ask: Ask | null; onClose: () => void; onDone?: () => void }) {
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -68,9 +83,7 @@ export function SignupGate({ ask, onClose, onDone }: { ask: Ask | null; onClose:
       fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: e, feature: ask?.label || '', handle: ask?.handle || undefined }) }).catch(() => null),
       new Promise((r) => setTimeout(r, 2500)),
     ])
-    saveEmail(e)
-    if (onDone) onDone(e)
-    else window.location.href = withAmplitudeDeviceId(`${TRIAL_URL}&email=${encodeURIComponent(e)}`)
+    window.location.href = withAmplitudeDeviceId(`${TRIAL_URL}&email=${encodeURIComponent(e)}`)
   }
   return (
     <Modal onClose={onClose}>
@@ -85,7 +98,143 @@ export function SignupGate({ ask, onClose, onDone }: { ask: Ask | null; onClose:
   )
 }
 
-/** L'heure qui avance, pour les cadeaux : une minute suffit, ils se comptent en jours. */
+/** Étape 2 : la formule. Trois cartes, la formule du milieu d'office, un seul bouton. */
+/** L'offre de bienvenue : le premier mois d'une formule à prix réduit, jusqu'à une heure donnée. Ouverte une seule fois par compte. */
+export type WelcomeOffer = { plan: Plan5Id; firstMonth: number; until: number }
+export const WELCOME_OFFER_MS = 15 * 60 * 1000
+export const WELCOME_FIRST_MONTH = 99
+
+export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { ask: Ask | null; initial?: Plan5Id; offer?: WelcomeOffer | null; onClose: () => void; onPaid: (plan: Plan5Id) => void }) {
+  const [id, setId] = useState<Plan5Id>(initial)
+  // Plus d'offre de bienvenue simulée : le prix affiché est celui de la page de paiement.
+  void offer
+  const live = null as WelcomeOffer | null
+  const p = PLANS5.find((x) => x.id === id)!
+  const today = halfPrice(p.price)
+  const [paying, setPaying] = useState(false)
+  const [err, setErr] = useState('')
+  const pay = async () => { setPaying(true); setErr(''); const e = await startSiteCheckout(id); if (e) { setErr(e); setPaying(false) } }
+  return (
+    <Modal onClose={onClose} wide>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.16),transparent_70%)]" />
+      <div className="relative">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-empire px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-black">Offre exclusive · -50 % les 2 premiers mois</span>
+        <div className="mt-3"><Eyebrow>Ta formule</Eyebrow></div>
+        <h2 className={`${display} mt-2 text-2xl sm:text-[2rem]`}>{ask ? <><span className="text-empire">{ask.label}</span> est prêt.<br className="hidden sm:block" /> Choisis ton rythme.</> : 'Choisis ton rythme.'}</h2>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {PLANS5.map((x, i) => {
+            const on = x.id === id
+            void live
+            return (
+              <motion.button key={x.id} type="button" onClick={() => setId(x.id)} aria-pressed={on}
+                initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.07, duration: 0.4, ease }} whileHover={{ y: -3 }}
+                className={`relative flex flex-col overflow-hidden rounded-2xl border p-4 text-left transition ${on ? 'border-empire/80 bg-[#151612]' : 'border-white/10 bg-white/[0.02] hover:border-white/25'}`}>
+                {on && <motion.span layoutId="plan-glow" className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,rgba(218,252,104,0.14),transparent_70%)]" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} />}
+                <span className="relative flex items-center justify-between">
+                  <span className="text-sm font-semibold">{x.name}</span>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition ${on ? 'border-empire bg-empire' : 'border-white/20'}`}>{on && <Check className="h-3 w-3 text-black" strokeWidth={3.5} />}</span>
+                </span>
+                <span className={`relative mt-1 w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${'featured' in x && x.featured ? 'bg-empire text-black' : 'bg-white/[0.06] text-neutral-400'}`}>{x.tag}</span>
+                <span className={`relative mt-3 flex items-baseline gap-1.5 ${display} text-[2rem] tabular-nums`}>
+                  {euroCents(halfPrice(x.price))}
+                  <span className="text-base font-normal text-neutral-500 line-through">{x.price} €</span>
+                </span>
+                <span className="relative text-xs text-neutral-400">par mois les 2 premiers mois, puis {x.price} €</span>
+              </motion.button>
+            )
+          })}
+        </div>
+        <AnimatePresence mode="wait">
+          <motion.ul key={id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="mt-5 grid gap-x-6 gap-y-2.5 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 text-sm text-neutral-200 sm:grid-cols-2">
+            {p.items.map((x, k) => (
+              <motion.li key={x} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 + k * 0.05 }} className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-empire/15"><Check className="h-2.5 w-2.5 text-empire" strokeWidth={3.5} /></span>{x}
+              </motion.li>
+            ))}
+          </motion.ul>
+        </AnimatePresence>
+        <motion.button type="button" onClick={pay} disabled={paying} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-empire px-4 py-4 text-base font-semibold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)] hover:brightness-110 disabled:opacity-70">
+          {paying ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" /> Ouverture du paiement…</> : <>Payer {euroCents(today)} et lancer <ArrowRight className="h-4 w-4" /></>}
+        </motion.button>
+        {err && <p className="mt-2 text-center text-sm text-red-400">{err}</p>}
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-neutral-500">
+          <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Sans engagement</span>
+          <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Satisfait ou remboursé</span>
+          <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Paiement sécurisé par Stripe</span>
+        </p>
+      </div>
+    </Modal>
+  )
+}
+
+/** Après le paiement : ce qui vient d'être lancé, et la porte de l'app. */
+export function LaunchedSheet({ ask, plan, onClose }: { ask: Ask | null; plan: Plan5Id; onClose: () => void }) {
+  const p = PLANS5.find((x) => x.id === plan)!
+  return (
+    <Modal onClose={onClose}>
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-empire"><Check className="h-6 w-6 text-black" strokeWidth={3} /></span>
+      <h2 className={`${display} mt-4 text-2xl sm:text-3xl`}>C’est lancé{ask?.handle ? <> sur <span className="text-empire">@{ask.handle}</span></> : null}.</h2>
+      <p className="mt-3 text-sm text-neutral-400">{ask?.label ?? 'Ta fonctionnalité'} tourne maintenant dans ton Empire, formule {p.name}. Le reste de la page est à toi : chaque bouton lance pour de vrai.</p>
+      <a href="https://app.empire-internet.com/" className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110">Ouvrir mon Empire <ArrowRight className="h-4 w-4" /></a>
+      <button type="button" onClick={onClose} className="mt-2 w-full rounded-xl px-4 py-3 text-sm text-neutral-400 hover:text-white">Continuer sur la page</button>
+    </Modal>
+  )
+}
+
+/** Communauté Empire : la bêta. L'email part dans la communauté (Systeme.io), comme sur /communaute. */
+export function BetaGate({ onClose }: { onClose: () => void }) {
+  const [email, setEmail] = useState('')
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
+  const [err, setErr] = useState('')
+  const submit = async () => {
+    setState('busy'); setErr('')
+    try {
+      const r = await fetch('/api/community-join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), lang: 'fr', source: 'accueil' }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { setErr(j.error || 'Réessaie.'); setState('error'); return }
+      setState('done')
+    } catch { setErr('Réessaie.'); setState('error') }
+  }
+  return (
+    <Modal onClose={onClose}>
+      <Eyebrow>Communauté Empire · bêta</Eyebrow>
+      <AnimatePresence mode="wait">
+        {state === 'done' ? (
+          <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h2 className={`${display} mt-2 text-2xl sm:text-3xl`}>Tu es dans la bêta.</h2>
+            <p className="mt-3 text-sm text-neutral-400">On te prévient dès que les membres peuvent pousser tes posts. En attendant, la communauté t’attend dans ta boîte mail.</p>
+            <button type="button" onClick={onClose} className="mt-6 w-full rounded-xl bg-empire px-4 py-3 font-semibold text-black">Fermer</button>
+          </motion.div>
+        ) : (
+          <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h2 className={`${display} mt-2 text-2xl sm:text-3xl`}>Les membres d’Empire poussent tes posts. <span className="text-empire">Tu pousses les leurs.</span></h2>
+            <p className="mt-3 text-sm text-neutral-400">La bêta ouvre à ceux qui s’inscrivent ici. Un email, et tu es dans la liste.</p>
+            <form onSubmit={(e) => { e.preventDefault(); submit() }} className="mt-6 space-y-2">
+              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" placeholder="ton@email.fr" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
+              <button type="submit" disabled={state === 'busy'} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110 disabled:opacity-60">{state === 'busy' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Rejoindre la bêta <ArrowRight className="h-4 w-4" /></button>
+              {state === 'error' && <p className="text-sm text-red-300">{err}</p>}
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Modal>
+  )
+}
+
+/* Les 3 offres (Idées en vues, Vues en abonnés, Abonnés en clients) : la fenêtre qui s'ouvre quand il débloque ses recommandations. */
+export type Checkout = { offer: OfferId; tier?: ClientsTier; email?: string; handle?: string | null; gift?: boolean; loom?: boolean }
+export async function startOfferCheckout(c: Checkout): Promise<string | null> {
+  try {
+    const ref = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('ref') || undefined : undefined
+    const r = await fetch('/api/maquette/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...c, ref }) })
+    const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string }
+    if (j.url) { window.location.href = j.url; return null }
+    return j.error || 'Paiement indisponible, réessaie dans un instant'
+  } catch {
+    return 'Paiement indisponible, réessaie dans un instant'
+  }
+}
 function useNow() {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t) }, [])
@@ -146,7 +295,7 @@ export function OfferGate({ ask, initial, why, handle, email, onClose }: { ask: 
   const giftLive = (k: GiftOffer) => !!handle && giftDeadline(handle, k) > now
   const pay = async () => {
     setPaying(true); setErr('')
-    const e = await startSiteCheckout({ offer: id, tier: id === 'clients' ? tier : undefined, email, handle, gift: id === 'vues' && giftLive('vues'), loom: id === 'clients' && giftLive('clients') })
+    const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined, email, handle, gift: id === 'vues' && giftLive('vues'), loom: id === 'clients' && giftLive('clients') })
     if (e) { setErr(e); setPaying(false) }
   }
   return (
@@ -207,7 +356,6 @@ export function OfferGate({ ask, initial, why, handle, email, onClose }: { ask: 
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-neutral-300 group-hover:text-white">Voir cette offre <ArrowRight className="h-3 w-3" /></span>
               </button>
             ))}
-            <a href="/tarifs" className="rounded-2xl border border-white/10 px-4 py-3 text-center text-xs font-semibold text-neutral-400 hover:text-white">Comparer toutes les fonctionnalités</a>
           </div>
         </div>
       </div>
@@ -216,55 +364,3 @@ export function OfferGate({ ask, initial, why, handle, email, onClose }: { ask: 
 }
 
 /** Après le paiement : ce qui vient d'être lancé, et la porte de l'app. */
-export function LaunchedSheet({ ask, offer, onClose }: { ask: Ask | null; offer: OfferId; onClose: () => void }) {
-  const o = offerById(offer)
-  return (
-    <Modal onClose={onClose}>
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-empire"><Check className="h-6 w-6 text-black" strokeWidth={3} /></span>
-      <h2 className={`${display} mt-4 text-2xl sm:text-3xl`}>C’est lancé{ask?.handle ? <> sur <span className="text-empire">@{ask.handle}</span></> : null}.</h2>
-      <p className="mt-3 text-sm text-neutral-400">{ask?.label ?? 'Ta fonctionnalité'} tourne maintenant dans ton Empire, offre {o.name}.</p>
-      <a href="https://app.empire-internet.com/" className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110">Ouvrir mon Empire <ArrowRight className="h-4 w-4" /></a>
-      <button type="button" onClick={onClose} className="mt-2 w-full rounded-xl px-4 py-3 text-sm text-neutral-400 hover:text-white">Continuer sur la page</button>
-    </Modal>
-  )
-}
-
-/** Communauté Empire : la bêta. L'email part dans la communauté (Systeme.io), comme sur /communaute. */
-export function BetaGate({ onClose }: { onClose: () => void }) {
-  const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
-  const [err, setErr] = useState('')
-  const submit = async () => {
-    setState('busy'); setErr('')
-    try {
-      const r = await fetch('/api/community-join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), lang: 'fr', source: 'accueil' }) })
-      const j = await r.json().catch(() => ({}))
-      if (!r.ok) { setErr(j.error || 'Réessaie.'); setState('error'); return }
-      setState('done')
-    } catch { setErr('Réessaie.'); setState('error') }
-  }
-  return (
-    <Modal onClose={onClose}>
-      <Eyebrow>Communauté Empire · bêta</Eyebrow>
-      <AnimatePresence mode="wait">
-        {state === 'done' ? (
-          <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <h2 className={`${display} mt-2 text-2xl sm:text-3xl`}>Tu es dans la bêta.</h2>
-            <p className="mt-3 text-sm text-neutral-400">On te prévient dès que les membres peuvent pousser tes posts. En attendant, la communauté t’attend dans ta boîte mail.</p>
-            <button type="button" onClick={onClose} className="mt-6 w-full rounded-xl bg-empire px-4 py-3 font-semibold text-black">Fermer</button>
-          </motion.div>
-        ) : (
-          <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <h2 className={`${display} mt-2 text-2xl sm:text-3xl`}>Les membres d’Empire poussent tes posts. <span className="text-empire">Tu pousses les leurs.</span></h2>
-            <p className="mt-3 text-sm text-neutral-400">La bêta ouvre à ceux qui s’inscrivent ici. Un email, et tu es dans la liste.</p>
-            <form onSubmit={(e) => { e.preventDefault(); submit() }} className="mt-6 space-y-2">
-              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" placeholder="ton@email.fr" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
-              <button type="submit" disabled={state === 'busy'} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110 disabled:opacity-60">{state === 'busy' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Rejoindre la bêta <ArrowRight className="h-4 w-4" /></button>
-              {state === 'error' && <p className="text-sm text-red-300">{err}</p>}
-            </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </Modal>
-  )
-}
