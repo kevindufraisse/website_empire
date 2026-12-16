@@ -4,12 +4,13 @@
  * L'effet « waouh » de l'accueil (Kevin, 13 décembre 2026) :
  * - LiveReveal : pendant qu'Empire lit son compte, ce qu'il trouve apparaît en direct, ligne par ligne
  *   (son post le plus vu, ce qu'il fait, ses concurrents un par un), puis « ton mois est prêt ».
- * - AnalysisSheet : son analyse gratuite (aperçu, puis le PDF contre son email), et l'offre -50 % qui part sur Stripe.
+ * - AnalysisSheet : son analyse gratuite (graphique de ses posts, puis le reste contre son email), et chaque action vers son offre.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, Check } from 'lucide-react'
-import { Modal, startSiteCheckout } from './gates'
+import { Modal } from './gates'
+import { offerById, recommendOffer, saveEmail, savedEmail, type OfferId } from './offers'
 import { median } from './insight'
 import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile } from './profile'
 
@@ -355,25 +356,67 @@ function Tile({ i, label, children }: { i: number; label: string; children: Reac
 }
 
 /**
- * Son analyse, gratuite : un aperçu tout de suite, le PDF complet contre son email.
- * Puis l'offre exclusive (-50 % les 2 premiers mois), qui part directement sur Stripe.
+ * Ses posts en barres, du plus vu au moins vu, avec sa moyenne en pointillés.
+ * Au survol (ou au toucher), chaque post remonte au niveau de son meilleur : ce qu'Empire lui fait refaire.
+ * Que de l'arithmétique sur ses vrais chiffres.
  */
-export function AnalysisSheet({ profile, tagline, onClose }: { profile: Profile; tagline?: string; onClose: () => void }) {
+function PostsChart({ views, mid }: { views: number[]; mid: number }) {
+  const [up, setUp] = useState(false)
+  const vals = views.filter((v) => v > 0).slice(0, 12)
+  if (vals.length < 3) return null
+  const best = Math.max(...vals)
+  const sum = vals.reduce((x, y) => x + y, 0)
+  const times = mid ? Math.round(best / mid) : 0
+  const ifBest = best * vals.length
+  return (
+    <div className="mt-5 rounded-2xl border border-white/10 bg-[#141416] p-4" onMouseEnter={() => setUp(true)} onMouseLeave={() => setUp(false)}>
+      <p className="text-[15px] font-semibold leading-snug">
+        Ton meilleur post : <span className="text-empire">{fmtViews(best)} vues</span>. Ta moyenne : {fmtViews(mid)}.{times >= 2 && <span className="text-neutral-400"> {times} fois moins.</span>}
+      </p>
+      <div className="relative mt-4 flex h-32 items-end gap-1.5" aria-hidden>
+        {vals.map((v, i) => (
+          <div key={i} className="relative flex h-full flex-1 items-end">
+            <motion.span className="absolute inset-x-0 bottom-0 rounded-t-md border border-dashed border-empire/60" initial={false} animate={{ height: up ? '100%' : '0%', opacity: up ? 1 : 0 }} transition={{ duration: 0.5, ease, delay: up ? i * 0.03 : 0 }} />
+            <motion.span className={`relative w-full rounded-t-md ${v === best ? 'bg-empire' : 'bg-white/25'}`} initial={{ height: 0 }} animate={{ height: `${Math.max(3, (v / best) * 100)}%` }} transition={{ duration: 0.7, ease, delay: 0.1 + i * 0.04 }} />
+          </div>
+        ))}
+        {mid > 0 && <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/50" style={{ bottom: `${(mid / best) * 100}%` }}><span className="absolute -top-5 right-0 text-[11px] text-neutral-400">ta moyenne</span></span>}
+      </div>
+      <p className="mt-2 text-[11px] text-neutral-500">Tes {vals.length} derniers posts lus, du plus vu au moins vu</p>
+      {ifBest > sum * 1.5 && (
+        <button type="button" onClick={() => setUp(true)} className="mt-3 w-full rounded-xl border border-empire/30 bg-empire/[0.06] px-3 py-2.5 text-left text-[13px] text-neutral-200">
+          Si tes {vals.length} prochains posts faisaient comme ton meilleur : <b className="text-white">{fmtViews(ifBest)} vues</b> au lieu de {fmtViews(sum)}.
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Son analyse, gratuite : un aperçu tout de suite, tout le reste contre son email (une seule fois).
+ * Ensuite chaque action ouvre l'offre qui la contient : Gump, tu cliques, tu vois ce qui se passe après.
+ */
+export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile: Profile; tagline?: string; onOffer: (label: string, offer: OfferId) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
-  const [paying, setPaying] = useState<string | null>(null)
-  const [payErr, setPayErr] = useState('')
-  const pay = async (plan: string) => { setPaying(plan); setPayErr(''); const e = await startSiteCheckout(plan); if (e) { setPayErr(e); setPaying(null) } }
-  const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const known = useMemo(() => savedEmail(), [])
+  const [email, setEmail] = useState(known)
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>(known ? 'done' : 'idle')
   const [err, setErr] = useState('')
   const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
   const get = async () => {
     if (!okEmail) { setErr('Ton email, pour t’envoyer l’analyse'); return }
     setErr(''); setState('busy')
+    saveEmail(email.trim().toLowerCase())
     fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), feature: 'Analyse gratuite', handle: a.handle }) }).catch(() => {})
     try { await downloadAnalysisPdf(a) } catch { /* l'aperçu reste lisible */ }
     setState('done')
   }
+  const reco = recommendOffer(profile.followers)
+  const next: { label: string; ask: string; offer: OfferId }[] = [
+    { label: 'Mettre tes idées dans les formats les plus viraux', ask: 'tes formats viraux', offer: 'idees' },
+    { label: a.best ? `Republier ton post à ${fmtViews(a.best.views)} vues` : 'Republier tes meilleurs posts', ask: 'la republication de ton meilleur post', offer: 'vues' },
+    { label: 'Accueillir tes nouveaux abonnés avec un message automatique', ask: 'le message à tes nouveaux abonnés', offer: 'clients' },
+  ]
   return (
     <Modal onClose={onClose} wide>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.16),transparent_70%)]" />
@@ -386,15 +429,16 @@ export function AnalysisSheet({ profile, tagline, onClose }: { profile: Profile;
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          <Tile i={0} label="Ton post le plus vu">{a.best ? <><span className="text-xl font-semibold text-empire"><CountUp to={a.best.views} /></span><span className="text-neutral-400"> vues</span>{a.best.times >= 2 && <span className="block text-[12.5px] text-neutral-400">×{a.best.times} ta moyenne</span>}</> : <span className="text-neutral-400">Vues non publiques</span>}</Tile>
-          <Tile i={1} label="Tes vues en moyenne">{a.median ? <span className="text-xl font-semibold"><CountUp to={a.median} /></span> : <span className="text-neutral-400">—</span>}<span className="block text-[12.5px] text-neutral-400">sur {a.postsRead} posts lus</span></Tile>
-          <Tile i={2} label="Ta niche"><span className="line-clamp-2">{a.what || 'À préciser'}</span></Tile>
-          <Tile i={3} label="Concurrents qui percent">
+        <PostsChart views={profile.posts.map((p) => p.views)} mid={a.median} />
+
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <Tile i={0} label="Ta niche"><span className="line-clamp-2">{a.what || 'À préciser'}</span></Tile>
+          <Tile i={1} label="Concurrents qui percent">
             <span className="text-xl font-semibold">{a.competitors.length || '—'}</span>
             {a.competitors[0] && <span className="block truncate text-[12.5px] text-neutral-400">jusqu’à {fmtViews(Math.max(...a.competitors.map((c) => c.views)))} vues</span>}
           </Tile>
-          <div className="relative col-span-2 overflow-hidden rounded-2xl border border-white/10 bg-[#141416] p-3.5">
+          <Tile i={2} label="Posts lus"><span className="text-xl font-semibold">{a.postsRead}</span></Tile>
+          <div className="relative col-span-2 overflow-hidden rounded-2xl border border-white/10 bg-[#141416] p-3.5 sm:col-span-3">
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.13em] text-neutral-500">Ton plan d’action</p>
             <ol className={`mt-1.5 space-y-1 text-[13px] text-neutral-200 transition ${state === 'done' ? '' : 'select-none blur-[4px]'}`}>
               {a.actions.map((x, i) => <li key={i}>{i + 1}. {x}</li>)}
@@ -405,32 +449,33 @@ export function AnalysisSheet({ profile, tagline, onClose }: { profile: Profile;
         <AnimatePresence mode="wait">
           {state !== 'done' ? (
             <motion.div key="get" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 rounded-2xl border border-empire/30 bg-empire/[0.05] p-3.5">
-              <p className="text-[15px] font-semibold">Inscris-toi, ton analyse complète est offerte</p>
-              <p className="mt-0.5 text-[13px] text-neutral-400">Le PDF avec tes concurrents, les formats à tourner et ton plan d’action.</p>
+              <p className="text-[15px] font-semibold">Ton analyse complète est offerte</p>
+              <p className="mt-0.5 text-[13px] text-neutral-400">Ton plan d’action, tes concurrents et les formats à tourner, en PDF.</p>
               <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
                   className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
                 <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">
-                  {state === 'busy' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" /> : <ArrowRight className="h-4 w-4" />}M’inscrire
+                  {state === 'busy' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" /> : <ArrowRight className="h-4 w-4" />}Voir mon analyse
                 </button>
               </form>
               {err && <p className="mt-1.5 text-[13px] text-red-400">{err}</p>}
             </motion.div>
           ) : (
-            <motion.div key="offer" ref={(el) => { if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 250) }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-2xl border border-empire/40 bg-[#121410] p-4">
-              <p className="flex items-center gap-2 text-[13px] text-empire"><Check className="h-4 w-4" />Tu es inscrit, ton analyse est téléchargée.</p>
-              <p className="mt-2 text-lg font-semibold leading-snug">Empire applique ce plan pour toi, chaque semaine.</p>
-              <p className="mt-1 inline-flex rounded-full bg-empire px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-black">-50 % les 2 premiers mois</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                {([['starter', 'Starter', 199], ['growth', 'Growth', 499], ['scale', 'Scale', 799]] as const).map(([id, n, p]) => (
-                  <button key={id} type="button" onClick={() => pay(id)} disabled={!!paying} className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition hover:border-empire/70 sm:flex-col sm:items-start ${id === 'growth' ? 'border-empire/60 bg-empire/[0.08]' : 'border-white/10 bg-white/[0.02]'}`}>
-                    <span className="flex items-center gap-2 text-sm font-semibold">{paying === id && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-empire border-t-transparent" />}{n}</span>
-                    <span className="text-right sm:text-left"><span className="text-lg font-semibold tabular-nums">{(p / 2).toFixed(p % 2 ? 2 : 0).replace('.', ',')} €</span><span className="ml-1 text-xs text-neutral-500 line-through">{p} €</span></span>
-                  </button>
+            <motion.div key="next" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-2xl border border-empire/40 bg-[#121410] p-4">
+              <p className="text-lg font-semibold leading-snug">Empire le fait pour toi, dès aujourd’hui.</p>
+              <ul className="mt-3 space-y-2">
+                {next.map((x) => (
+                  <li key={x.offer}>
+                    <button type="button" onClick={() => onOffer(x.ask, x.offer)} className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-3 text-left transition hover:border-empire/60">
+                      <span className="min-w-0 flex-1 text-sm font-semibold">{x.label}</span>
+                      <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-neutral-300">{offerById(x.offer).name}</span>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-empire" />
+                    </button>
+                  </li>
                 ))}
-              </div>
-              <p className="mt-2 text-center text-[12px] text-neutral-500">Par mois les 2 premiers mois, puis prix normal. Sans engagement, paiement sécurisé par Stripe.</p>
-              {payErr && <p className="mt-1 text-center text-[13px] text-red-400">{payErr}</p>}
+              </ul>
+              <button type="button" onClick={() => onOffer(offerById(reco).name, reco)} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-bold text-black hover:brightness-110">Voir l’offre conseillée pour toi <ArrowRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => { downloadAnalysisPdf(a).catch(() => {}) }} className="mt-2 w-full text-center text-[12px] text-neutral-500 underline-offset-4 hover:text-white hover:underline">Télécharger mon analyse en PDF</button>
             </motion.div>
           )}
         </AnimatePresence>
