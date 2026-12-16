@@ -13,7 +13,8 @@ import type { Net } from '../maquette-v2/ui'
 import { NetDot } from './scenes2'
 import { Avatar, Img, KEVIN, SpeedCtx, Typed, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
 import { useProfile } from './profile'
-import { BURST5, BURST_ORIGIN, BURST_W, Boom, Flash, SHOTS3, ShotsFrame } from './chain'
+import { BURST5, BURST_ORIGIN, BURST_W, Boom, Flash, SHOTS3, ShotsFrame, useClipHook } from './chain'
+import { MeMedia, useMine } from './mine'
 
 const A = '/maquette-v5'
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, ' ')
@@ -103,6 +104,8 @@ function Foot({ lit, plan, views }: { lit: number; plan: boolean; views: number 
 /** Le post rédigé par Claude à partir des clips. Immobile tant que `boom` et `dim` ne changent pas. */
 function PostCard({ foot, boom = false, dim = false, kind = 'Post LinkedIn' }: { foot: ReactNode; boom?: boolean; dim?: boolean; kind?: string }) {
   const profile = useProfile()
+  const { real, said } = useMine()
+  const text = real ? said(0, 110) : ''
   return (
     <div className="absolute" style={{ left: POST.left, top: POST.top, width: POST.w }}>
       <Boom on={boom} className="rounded-2xl">
@@ -115,11 +118,11 @@ function PostCard({ foot, boom = false, dim = false, kind = 'Post LinkedIn' }: {
             </div>
           </div>
           <p style={{ height: POST.text }} className="line-clamp-2 px-3 text-[12px] leading-snug">
-            <b>Fake it until you make it.</b> Ce que 3 ans de vidéos m’ont appris sur le début.
+            {text || <><b>Fake it until you make it.</b> Ce que 3 ans de vidéos m’ont appris sur le début.</>}
           </p>
-          <div className="relative" style={{ height: POST.img }}>
-            <img src={POST_IMG} alt="Steve Jobs" style={{ objectPosition: IMG_POS }} className="block h-full w-full object-cover" />
-            <a href="https://commons.wikimedia.org/wiki/File:Steve_Jobs_Headshot_2010-CROP.jpg" target="_blank" rel="noopener noreferrer" className="absolute bottom-1 right-1.5 text-[7px] text-white/70">{IMG_CREDIT}</a>
+          <div className="relative overflow-hidden" style={{ height: POST.img }}>
+            <MeMedia i={0} poster={POST_IMG} pos={IMG_POS} />
+            {!real && <a href="https://commons.wikimedia.org/wiki/File:Steve_Jobs_Headshot_2010-CROP.jpg" target="_blank" rel="noopener noreferrer" className="absolute bottom-1 right-1.5 text-[7px] text-white/70">{IMG_CREDIT}</a>}
           </div>
           {foot}
         </motion.div>
@@ -178,13 +181,15 @@ const JOBS_CLIP = 1
 const ROW = { x: (BUBBLE.left + 286 - BUBBLE.right) / 2 - BURST_ORIGIN.left, y: BUBBLE.top + 10 + (THUMB.w * 16) / 9 / 2 - BURST_ORIGIN.top }
 
 /** Un clip de l'éclat qui devient une miniature propre : ses textes s'effacent quand il rapetisse. */
-function Clip({ b, small, hot = false }: { b: (typeof BURST5)[number]; small: boolean; hot?: boolean }) {
+function Clip({ b, i, small, hot = false }: { b: (typeof BURST5)[number]; i: number; small: boolean; hot?: boolean }) {
+  const hook = useClipHook(b, i)
+  const { real } = useMine()
   return (
     <div className={`relative aspect-[9/16] overflow-hidden rounded-lg bg-[#141414] shadow-[0_10px_24px_rgba(0,0,0,0.35)] transition-shadow duration-300 ${hot ? 'ring-[6px] ring-[#dafc68]' : 'ring-1 ring-white/20'}`}>
-      <video src={b.vid} poster={b.img} autoPlay muted loop playsInline className="h-full w-full object-cover" />
+      <MeMedia i={i} src={b.vid} poster={b.img} />
       <motion.div initial={false} animate={{ opacity: small ? 0 : 1 }} transition={{ duration: 0.25 }}>
-        <span className="absolute inset-x-1 top-[12%] rounded-[4px] bg-white px-1 py-[2px] text-center text-[9px] md:text-[7.5px] font-bold leading-tight text-neutral-900">{b.hook}</span>
-        <span className="absolute inset-x-0.5 bottom-[16%] text-center text-[10px] md:text-[8.5px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">{b.sub[0]} <span className="text-[#dafc68]">{b.sub[1]}</span></span>
+        <span className="absolute inset-x-1 top-[12%] rounded-[4px] bg-white px-1 py-[2px] text-center text-[9px] md:text-[7.5px] font-bold leading-tight text-neutral-900">{hook}</span>
+        {!real && <span className="absolute inset-x-0.5 bottom-[16%] text-center text-[10px] md:text-[8.5px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">{b.sub[0]} <span className="text-[#dafc68]">{b.sub[1]}</span></span>}
       </motion.div>
     </div>
   )
@@ -198,8 +203,9 @@ export function McpScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_MCP, play, onDone, true)
   const boom = useAfter(s === 3, 450)
   const ask = 'Écris un post LinkedIn avec ces 5 clips et programme-le demain 8 h.'
+  const { real, shots } = useMine()
   const tools: { t: string; d: string; img?: string }[] = [
-    { t: 'empire_find_image', d: 'Tu cites Steve Jobs · photo trouvée', img: POST_IMG },
+    real ? { t: 'empire_find_image', d: 'Image du post · tirée de ta vidéo', img: shots[0]?.thumb ?? real.photo ?? POST_IMG } : { t: 'empire_find_image', d: 'Tu cites Steve Jobs · photo trouvée', img: POST_IMG },
     { t: 'empire_write_post', d: 'Post LinkedIn écrit dans ta voix' },
     { t: 'empire_schedule', d: 'Programmé demain · 08:00' },
   ]
@@ -233,7 +239,7 @@ export function McpScene({ play, onDone }: SceneProps) {
             style={{ marginLeft: -BURST_W / 2, marginTop: -75, width: BURST_W }}
             className="absolute"
           >
-            <Clip b={b} small={s !== 0} hot={s === 2 && i === JOBS_CLIP} />
+            <Clip b={b} i={i} small={s !== 0} hot={s === 2 && i === JOBS_CLIP} />
           </motion.div>
         ))}
       </div>
@@ -244,7 +250,7 @@ export function McpScene({ play, onDone }: SceneProps) {
             <motion.div key={x.t} initial={{ opacity: 0, x: -24, scale: 0.9 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ ...spring, delay: i * 0.7 }} className={`${card} flex items-center gap-2 px-2.5 py-2`}>
               <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#111] text-[9px] font-black text-empire">E</span>
               <div className="min-w-0 flex-1"><p className="font-mono text-[10px] text-neutral-500">{x.t}</p><p className="text-[11.5px] font-semibold">{x.d}</p></div>
-              {x.img && <motion.img initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...spring, delay: 0.3 + i * 0.7 }} src={x.img} alt="Steve Jobs" style={{ objectPosition: IMG_POS }} className="h-8 w-8 shrink-0 rounded-md object-cover ring-1 ring-black/10" />}
+              {x.img && <motion.img initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...spring, delay: 0.3 + i * 0.7 }} src={x.img} alt="" style={{ objectPosition: IMG_POS }} className="h-8 w-8 shrink-0 rounded-md object-cover ring-1 ring-black/10" />}
               <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.45 + i * 0.7, type: 'spring', stiffness: 500, damping: 12 }} className="flex h-4 w-4 items-center justify-center rounded-full bg-empire"><Check size={10} strokeWidth={3} /></motion.span>
             </motion.div>
           ))}
@@ -278,25 +284,29 @@ const VID_BIG = { left: 48, top: 62, width: 190, height: 338 }
 const VID_SMALL = { left: 103, top: 50, width: 80, height: 142 }
 const CARD_TOP = [204, 314, 424]
 const FAN = [{ x: -5, r: -2 }, { x: 6, r: 1.8 }, { x: -3, r: -1.2 }]
-const WORDS = ['PERSONNE', 'NE', 'COMMENCE', 'LÉGITIME', 'ON', 'LE', 'DEVIENT', 'EN', 'PUBLIANT']
+const WORDS_EX = ['PERSONNE', 'NE', 'COMMENCE', 'LÉGITIME', 'ON', 'LE', 'DEVIENT', 'EN', 'PUBLIANT']
 
 /** La vidéo montée, au format reel : hook en haut, sous-titres mot par mot, le mot dit en lime. */
 function Montage({ play, small }: { play: boolean; small: boolean }) {
+  const { real, said } = useMine()
+  const hook = (real && said(0, 44)) || 'Personne ne commence légitime'
+  const mineWords = real ? said(0, 80).replace(/[…]/g, '').split(/\s+/).filter(Boolean).slice(0, 9).map((w) => w.toUpperCase()) : []
+  const WORDS = mineWords.length >= 4 ? mineWords : WORDS_EX
   const [k, setK] = useState(0)
   useEffect(() => {
     if (!play) return
     const t = setInterval(() => setK((v) => (v + 1) % WORDS.length), 330)
     return () => clearInterval(t)
-  }, [play])
+  }, [play, WORDS.length])
   const g = k < 4 ? 0 : 4
   const line = WORDS.slice(g, g === 0 ? 4 : WORDS.length)
   return (
     <div className="relative h-full w-full overflow-hidden rounded-2xl bg-[#141414] shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
-      <video src={`${A}/vsl-montage.mp4`} poster={VIDEO_POSTER} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover" />
+      <MeMedia i={0} src={`${A}/vsl-montage.mp4`} poster={VIDEO_POSTER} />
       <div className="absolute inset-x-0 top-0 h-1/3" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.55), transparent)' }} />
       <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.55), transparent)' }} />
       <motion.div initial={false} animate={{ opacity: small ? 0 : 1 }} transition={{ duration: 0.25 }}>
-        <p className="absolute inset-x-3 top-[9%] text-center text-[17px] font-black leading-[1.08] tracking-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.6)]">Personne ne commence légitime</p>
+        <p className="absolute inset-x-3 top-[9%] text-center text-[17px] font-black leading-[1.08] tracking-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.6)]">{hook}</p>
         <p className="absolute inset-x-2 bottom-[13%] flex flex-wrap justify-center gap-x-1 text-center text-[15px] font-black leading-tight [text-shadow:0_2px_4px_#000]">
           {line.map((w, i) => <span key={g + i} className={g + i === k ? 'text-[#dafc68]' : 'text-white'}>{w}</span>)}
         </p>
@@ -306,12 +316,17 @@ function Montage({ play, small }: { play: boolean; small: boolean }) {
 }
 
 /** Un post écrit par Empire, au look de son réseau. */
-function NetPost({ w }: { w: (typeof WRITTEN)[number] }) {
+function NetPost({ w, k }: { w: (typeof WRITTEN)[number]; k: number }) {
   const profile = useProfile()
+  const { real, said } = useMine()
+  // Sur ton compte : tes propres phrases, chacune au format de son réseau (LinkedIn plus long, X et Threads courts).
+  const text = (real && said(k, w.n === 'linkedin' ? 140 : 90)) || w.text
   const name = profile?.name ?? 'Kevin Dufraisse'
   const av = <Avatar name={name} src={profile?.photo} fallback={KEVIN} size={26} />
   const handle = profile?.handle ?? HANDLE
-  const meta = w.n === 'twitter' ? `@${handle} · ${w.meta}` : w.meta
+  const when = real ? w.meta.replace(/^.*· /, '') : w.meta
+  const metaLi = real ? [real.job, when].filter(Boolean).join(' · ') : w.meta
+  const meta = w.n === 'twitter' ? `@${handle} · ${when}` : w.n === 'linkedin' ? metaLi : when
   const head =
     w.n === 'threads' ? (
       <div className="flex min-w-0 items-baseline gap-1.5 leading-tight"><p className="truncate text-[11px] font-bold">{handle}</p><p className="text-[9px] text-neutral-400">{meta}</p></div>
@@ -325,7 +340,7 @@ function NetPost({ w }: { w: (typeof WRITTEN)[number] }) {
         {head}
         <span className="ml-auto"><NetDot n={w.n} size={16} /></span>
       </div>
-      <p className={`mt-1.5 whitespace-pre-line text-[11.5px] leading-snug text-neutral-900 ${w.n === 'linkedin' ? 'line-clamp-2' : 'line-clamp-3'}`}>{w.text}</p>
+      <p className={`mt-1.5 whitespace-pre-line text-[11.5px] leading-snug text-neutral-900 ${w.n === 'linkedin' ? 'line-clamp-2' : 'line-clamp-3'}`}>{text}</p>
       {w.n === 'linkedin' && <p className="text-[10.5px] font-semibold text-neutral-500">…voir plus</p>}
     </div>
   )
@@ -375,7 +390,7 @@ export function NetworksScene({ play, onDone }: SceneProps) {
           style={{ top: CARD_TOP[i], zIndex: 11 + i }}
           className="absolute inset-x-3.5 h-[102px]"
         >
-          <NetPost w={w} />
+          <NetPost w={w} k={i} />
         </motion.div>
       ))}
 
@@ -437,11 +452,13 @@ const TEAM_TOP = 262
 
 /** Le post en reel : image plein cadre, hook en haut. */
 function TrialReel({ small }: { small: boolean }) {
+  const { real, said } = useMine()
+  const hook = (real && said(0, 40)) || 'Fake it until you make it'
   return (
     <div className="relative h-full w-full overflow-hidden rounded-2xl bg-[#111] shadow-[0_18px_40px_rgba(0,0,0,0.3)]">
-      <img src={POST_IMG} alt="" style={{ objectPosition: IMG_POS }} className="absolute inset-0 h-full w-full object-cover" />
+      <MeMedia i={0} poster={POST_IMG} pos={IMG_POS} />
       <div className="absolute inset-x-0 top-0 h-1/3" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), transparent)' }} />
-      <motion.p initial={false} animate={{ opacity: small ? 0 : 1 }} className="absolute inset-x-3 top-[10%] text-center text-[16px] font-black leading-[1.08] text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.6)]">Fake it until you make it</motion.p>
+      <motion.p initial={false} animate={{ opacity: small ? 0 : 1 }} className="absolute inset-x-3 top-[10%] text-center text-[16px] font-black leading-[1.08] text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.6)]">{hook}</motion.p>
       <div className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/55 px-1.5 py-0.5"><NetDot n="instagram" size={11} /><span className="text-[8px] font-semibold text-white">Essai</span></div>
     </div>
   )
@@ -556,7 +573,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
 
       <motion.div initial={false} animate={{ ...photoRect, opacity: s >= 2 ? 0 : 1, scale: s >= 2 ? 1.08 : 1 }} transition={{ duration: 0.65, ease }} className="absolute overflow-hidden bg-black">
         <Img src={profile?.photo} fallback={KEVIN} className="absolute inset-0 h-full w-full object-cover" />
-        <motion.img initial={false} animate={{ opacity: s === 0 ? 1 : 0 }} transition={{ duration: 0.5, delay: 0.25 }} src={POST_IMG} alt="" style={{ objectPosition: IMG_POS }} className="absolute inset-0 h-full w-full object-cover" />
+        <motion.div initial={false} animate={{ opacity: s === 0 ? 1 : 0 }} transition={{ duration: 0.5, delay: 0.25 }} className="absolute inset-0"><MeMedia i={0} poster={POST_IMG} pos={IMG_POS} /></motion.div>
       </motion.div>
 
       <motion.div initial={false} animate={{ opacity: s === 1 ? 1 : 0, y: s === 1 ? 0 : 40 }} transition={{ duration: 0.45, ease, delay: s === 1 ? 0.4 : 0 }} className="absolute inset-x-0 bottom-0 flex h-[106px] items-center justify-center">

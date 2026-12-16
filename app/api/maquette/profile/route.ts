@@ -15,7 +15,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 30
 
 type Net = 'instagram' | 'linkedin' | 'tiktok' | 'youtube'
-type Post = { id: string; thumb: string; views: number; url?: string; caption?: string; likes?: number; comments?: number; textOnly?: boolean }
+type Post = { id: string; thumb: string; views: number; url?: string; caption?: string; likes?: number; comments?: number; textOnly?: boolean; video?: string | null }
 type Profile = {
   net: Net; handle: string; name: string; firstName: string; photo: string | null; bio: string
   followers: number | null; posts: Post[]; fetchedAt: number
@@ -89,6 +89,7 @@ async function instagram(handle: string, key: string): Promise<Profile | null> {
     const views = num(it.play_count ?? it.ig_play_count ?? it.view_count) || num(it.like_count) * VIEWS_PER_LIKE
     return {
       id: String(code || it.pk || it.id || ''), thumb: proxied(thumb) || '', views,
+      video: isVideo ? (it.video_url || pickUrl(it.video_versions) || null) : null,
       url: code ? `https://www.instagram.com/${isVideo ? 'reel' : 'p'}/${code}/` : undefined,
       caption: captionOf(typeof it.caption === 'string' ? it.caption : it.caption?.text) || undefined,
     }
@@ -136,6 +137,7 @@ async function tiktok(handle: string, key: string): Promise<Profile | null> {
     const id = String(v.aweme_id || v.id || '')
     return {
       id, thumb: proxied(pickUrl(v.video?.cover) || pickUrl(v.video?.origin_cover) || pickUrl(v.cover)) || '',
+      video: pickUrl(v.video?.play_addr) || pickUrl(v.video?.download_addr) || null,
       views: num(v.statistics?.play_count ?? v.stats?.playCount ?? v.play_count),
       url: id ? `https://www.tiktok.com/@${handle}/video/${id}` : undefined, caption: captionOf(v.desc) || undefined,
     }

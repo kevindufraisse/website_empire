@@ -12,7 +12,7 @@ import { ArrowDown, ArrowRight, Check, Loader2, Smartphone } from 'lucide-react'
 import { Modal } from './gates'
 import { SELLS, contextOffer, giftStart, offerById, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
-import { scriptFromTranscript, type FilmAsk } from './film'
+import { type FilmAsk } from './film'
 import { median } from './insight'
 import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
 
@@ -26,7 +26,7 @@ function CountUp({ to, ms = 1100 }: { to: number; ms?: number }) {
     let raf = 0
     const t0 = performance.now()
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms)
+      const k = Math.min(1, Math.max(0, (t - t0) / ms))
       setV(Math.round(to * (1 - Math.pow(1 - k, 3))))
       if (k < 1) raf = requestAnimationFrame(tick)
     }
@@ -380,19 +380,22 @@ const ASKS_COMMENT = /\bcommente|comment\s+["“«]?[A-Z]{3,}|écris\s+["“«]?
  * Les reels de ses concurrents qui parlent vraiment de son sujet : Empire lit chaque vidéo et garde les bons,
  * avec une phrase sur ce que dit chacun. `undefined` pendant la lecture ; `null` si on n'a pas pu trier.
  */
+const pickCache = new Map<string, { url: string; about: string }[] | null>()
 function usePicks(reels: Reel[], niche: string, audience?: string) {
   const list = useMemo(() => {
     const seen = new Set<string>()
     return [...reels].filter((r) => r.url && r.views > 0).sort((x, y) => y.views - x.views).filter((r) => (seen.has(r.url) ? false : (seen.add(r.url), true))).slice(0, 6)
   }, [reels])
   const key = `${niche}|${list.map((r) => r.url).join(',')}`
-  const [res, setRes] = useState<{ key: string; picks: { url: string; about: string }[] | null } | null>(null)
+  // Gardé pour la visite : rouvrir l'analyse ne relance pas la lecture des vidéos.
+  const [res, setRes] = useState<{ key: string; picks: { url: string; about: string }[] | null } | null>(() => (pickCache.has(key) ? { key, picks: pickCache.get(key)! } : null))
   useEffect(() => {
     if (!niche || !list.length) return
+    if (pickCache.has(key)) { setRes({ key, picks: pickCache.get(key)! }); return }
     let off = false
     fetch('/api/maquette/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ niche, audience, reels: list.map((r) => ({ url: r.url, caption: r.caption, author: r.author, views: r.views })) }) })
       .then((r) => r.json()).catch(() => ({ picks: null }))
-      .then((j: { picks?: { url: string; about: string }[] | null }) => { if (!off) setRes({ key, picks: Array.isArray(j?.picks) ? j.picks : null }) })
+      .then((j: { picks?: { url: string; about: string }[] | null }) => { const picks = Array.isArray(j?.picks) ? j.picks : null; pickCache.set(key, picks); if (!off) setRes({ key, picks }) })
     return () => { off = true }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!niche || !list.length) return { list, picks: null as { url: string; about: string }[] | null, loading: false }
@@ -444,9 +447,9 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
         seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)} · ${fmtViews(r0.views)} vues`, text: about.get(r0.url) ? `${about.get(r0.url)}.` : `${quote(r0.caption, 70)} a fait ${fmtViews(r0.views)} vues.` },
         visual: { kind: 'remake', reel: r0, about: about.get(r0.url) },
         options: [
-          { label: 'Le copier', desc: 'Tu te filmes. Empire écrit ton script à partir du sien et monte ta vidéo.', action: 'copy', mode: 'copy' },
+          { label: 'Le refaire avec ta tête', desc: 'Tu te filmes en disant son texte avec tes mots. Empire monte ta vidéo comme la sienne.', action: 'copy', mode: 'copy' },
           { label: 'Le cloner', desc: 'Ton visage et ta voix sur ce reel, sans te filmer.', action: 'clone', mode: 'clone' },
-          { label: 'Réagir dessus', desc: 'Sa vidéo en haut, toi en dessous qui réagis. Empire monte les deux.', action: 'reaction', mode: 'reaction' },
+          { label: 'Réagir dessus', desc: 'Toi en haut qui réagis, sa vidéo en dessous, l’accroche au milieu. Empire monte les deux.', action: 'reaction', mode: 'reaction' },
         ] })
     } else if (pk.loading) {
       out.push({ key: 'remake-wait', offer: 'idees', prio: 100, line: 'none', short: 'Les reels de tes concurrents…', title: 'Empire regarde les vidéos de tes concurrents…',
@@ -481,7 +484,7 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
         title: `Tes posts ne vivent que sur ${net}. Publie-les partout.`,
         seen: { thumb: top.thumb, views: top.views, tag: 'Tes posts', text: `${quote(top.caption, 60)} n’a été publié que sur ${net}.` },
         visual: { kind: 'nets', post: top },
-        options: [{ label: 'Publier sur 7 réseaux', desc: 'Instagram, TikTok, YouTube, LinkedIn et plus, sans rien refaire.', action: 'nets' }] })
+        options: [{ label: 'Publier sur 7 réseaux', desc: 'Le même post part sur LinkedIn, X, Threads, Instagram, TikTok, YouTube et Facebook, réécrit au format de chacun. Tu valides une fois.', action: 'nets' }] })
       const big = byViews.filter((p) => p.views >= 10_000)
       const rp = big[0] || top
       out.push({ key: 'repost', offer: 'vues', prio: big.length ? 95 : 60, line: 'repost', short: big.length > 1 ? `Republier tes ${big.length} posts à +10 000 vues` : 'Republier ton post qui a marché',
@@ -494,7 +497,7 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
           title: 'Montre tes reels à des gens qui ne te suivent pas encore.',
           seen: { thumb: top.thumb, views: top.views, tag: 'Tes reels', text: `Aujourd’hui, ils partent d’abord chez tes ${fmtViews(followers)} abonnés.` },
           visual: { kind: 'trial', post: top },
-          options: [{ label: 'Lancer en reel d’essai', desc: 'Empire publie tes reels en « reel d’essai » : montrés uniquement à des non-abonnés.', action: 'trial' }] })
+          options: [{ label: 'Montrer mes reels à des inconnus', desc: 'Empire publie tes reels en mode « essai » d’Instagram : montrés uniquement à des gens qui ne te suivent pas.', action: 'trial' }] })
       }
     }
     out.push({ key: 'shoot', offer: 'vues', prio: 50, line: 'shoot', short: 'Des images pro de toi sur chaque post',
@@ -509,7 +512,7 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
         title: 'Sache quel post t’amène des clients.',
         seen: { thumb: top.thumb, views: top.views, tag: hasLink ? 'Tes liens' : 'Ce qui manque', text: hasLink ? 'Tu mets des liens, mais tu ne sais pas lequel rapporte.' : `Aucun de tes ${posts.length} derniers posts ne renvoie vers ce que tu vends.` },
         visual: { kind: 'link', post: top },
-        options: [{ label: 'Créer mon lien suivi', desc: 'Un lien suivi dans tes posts : chaque clic compté, jusqu’à la vente.', action: 'link' }] })
+        options: [{ label: 'Créer mon lien suivi', desc: 'Ton lien suivi sous chaque post (sur LinkedIn, en premier commentaire, pour ne pas couper la portée). Chaque clic est compté, jusqu’à la vente.', action: 'link' }] })
     }
 
     // Abonnés en clients
@@ -538,7 +541,7 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
         title: sells === 0 ? 'Ton offre n’apparaît dans aucun de tes posts. Publie-la chaque semaine.' : 'Tes posts de vente, republiés chaque semaine.',
         seen: { tag: 'Tes derniers posts', text: sells === 0 ? `Aucun de tes ${posts.length} derniers posts ne parle de ce que tu vends.` : `${sells} de tes ${posts.length} derniers posts vendent. Ils disparaissent du fil en quelques jours.` },
         visual: { kind: 'sales', posts: byViews },
-        options: [{ label: 'Lancer mes posts de vente', desc: 'Chaque semaine, Empire publie une story, un carrousel ou un reel qui vend ton offre.', action: 'sales' }] })
+        options: [{ label: 'Lancer mes posts de vente', desc: 'Ton offre déclinée en post, story, reel, post LinkedIn et post texte. Empire les republie chaque semaine, sur tous tes réseaux.', action: 'sales' }] })
     }
     const nl = ins.value?.newsletter
     if (nl?.subject) {
@@ -568,13 +571,12 @@ const priceOf = (id: OfferId) => { const o = offerById(id); return o.firstMonth 
 /** Ce que la page d'accueil dit d'une fonctionnalité : son texte « comment ça marche ». */
 export type FeatureView = (line: string) => { usage: string; phone: ReactNode } | null
 
-/** « Le copier » sur le bouton, « le copier » dans la fenêtre des offres ; « mes » devient « tes ». */
+/** « Le refaire avec ta tête » sur le bouton, « le refaire avec ta tête » dans la fenêtre des offres ; « mes » devient « tes ». */
 const toYou = (c: string) => c.toLowerCase().replace(/\bmes\b/g, 'tes').replace(/\bma\b/g, 'ta').replace(/\bmon\b/g, 'ton')
 
 /** Le détail d'une recommandation : ce qu'on a vu, ce qu'on conseille, ce qui se passe, ses boutons, et son écran. */
 function BlockDetail({ b, profile, feature, onGo, onFilm }: { b: Block; profile: Profile; feature?: FeatureView; onGo: (o: Option) => void; onFilm?: (a: FilmAsk) => void }) {
   const [mode, setMode] = useState<RemakeMode>('copy')
-  const [busy, setBusy] = useState(false)
   const usage = feature?.(b.line)?.usage
   // Se filmer tout de suite : pour copier ou réagir à un reel, et pour un format. Le clone, lui, ne se filme pas.
   const film = !onFilm ? null
@@ -592,11 +594,7 @@ function BlockDetail({ b, profile, feature, onGo, onFilm }: { b: Block; profile:
       onFilm({ kind: 'reaction', title: `Réagis au reel de ${who}`, script: [film.about || shortCaption(film.reel.caption, 120) || `Le reel de ${who}`, 'Ce que tu en penses, en 30 secondes : d’accord, pas d’accord, et pourquoi.'], handle: profile.handle })
       return
     }
-    setBusy(true)
-    const t = await fetch(`/api/maquette/transcript?url=${encodeURIComponent(film.reel.url)}`).then((r) => r.json()).catch(() => null)
-    setBusy(false)
-    const lines = scriptFromTranscript(Array.isArray(t?.lines) ? t.lines : [])
-    onFilm({ kind: 'copy', title: `Refais le reel de ${who}`, script: lines.length ? ['Son texte, à redire avec tes mots :', ...lines] : [film.about || shortCaption(film.reel.caption, 120) || `Le reel de ${who}`], handle: profile.handle })
+    onFilm({ kind: 'copy', title: `Refais le reel de ${who}`, intro: 'Son texte, à redire avec tes mots :', transcriptOf: film.reel.url, script: [film.about || shortCaption(film.reel.caption, 120) || `Le reel de ${who}`], handle: profile.handle })
   }
   return (
     <motion.div key={b.key} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease }} className="grid gap-5 md:grid-cols-[1fr_auto]">
@@ -637,8 +635,8 @@ function BlockDetail({ b, profile, feature, onGo, onFilm }: { b: Block; profile:
         </div>
         {b.options.length > 1 && <p className="mt-2 text-[12px] text-neutral-500">Passe la souris sur un bouton pour voir ce que ça donne.</p>}
         {film && (
-          <button type="button" onClick={startFilm} disabled={busy} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-dashed border-empire/50 bg-empire/[0.06] p-3 text-left transition hover:bg-empire/[0.12] disabled:opacity-60">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-empire text-black">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />}</span>
+          <button type="button" onClick={startFilm} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-dashed border-empire/50 bg-empire/[0.06] p-3 text-left transition hover:bg-empire/[0.12] disabled:opacity-60">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-empire text-black"><Smartphone className="h-4 w-4" /></span>
             <span className="min-w-0"><span className="block text-[14px] font-bold text-white">Filme-toi maintenant sur ton téléphone</span><span className="block text-[12.5px] text-neutral-400">Un QR code, ton script sous les yeux, et ta vidéo arrive ici.</span></span>
           </button>
         )}
@@ -672,6 +670,7 @@ function useKeepScroll(key: string) {
 export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onFilm?: (a: FilmAsk) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
   const blocks = useBlocks(profile, tagline)
+  const comp = useCompetitors()
   const keep = useKeepScroll(profile.handle)
   const known = useMemo(() => savedEmail(), [])
   const [email, setEmail] = useState(known)
@@ -700,7 +699,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
   const off = offerById(tab)
   const rec = contextOffer(profile).offer
   return (
-    <Modal onClose={onClose} wide="xl">
+    <Modal onClose={onClose} wide="xl" steady>
       <div ref={keep} className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_30%_0%,rgba(218,252,104,0.18),transparent_70%),radial-gradient(40%_80%_at_90%_0%,rgba(64,200,160,0.14),transparent_70%)]" />
       <div className="relative">
         <div className="flex items-center gap-4">
@@ -719,37 +718,75 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
           </div>
         </div>
 
-        {/* Les 3 onglets : un objectif, son offre et son prix */}
-        <div role="tablist" aria-label="Tes objectifs" className="mt-6 grid grid-cols-3 gap-2">
-          {TABS3.map((t) => {
-            const on = t.id === tab
-            const n = blocks.filter((b) => b.offer === t.id && b.options.length).length
-            return (
-              <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-                className={`relative rounded-2xl border p-2.5 text-left transition sm:p-4 ${on ? 'border-empire bg-empire/[0.1]' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
-                {t.id === rec && <span className="absolute -top-2 right-3 rounded-full bg-empire px-2 py-0.5 text-[9.5px] font-extrabold text-black">Pour toi</span>}
-                <p className={`text-[13.5px] font-semibold leading-tight tracking-tight sm:text-lg ${on ? 'text-white' : 'text-neutral-300'}`}>{t.goal}</p>
-                <p className="mt-1 text-[11px] leading-snug text-neutral-400 sm:mt-0.5 sm:text-[12.5px]"><span className="hidden sm:inline">{offerById(t.id).name} · </span>{priceOf(t.id)}</p>
-                <p className={`mt-1 text-[11px] font-bold sm:text-[11.5px] ${on ? 'text-empire' : 'text-neutral-500'}`}>{n} <span className="hidden sm:inline">recommandation{n > 1 ? 's' : ''}</span><span className="sm:hidden">reco{n > 1 ? 's' : ''}</span></p>
-              </button>
-            )
-          })}
-        </div>
-
+        {/* Avant l'email : sa photo, ce qu'on a lu, ses premières recos à peine cachées, et l'email. Rien d'autre. */}
         {!open && (
-          <div className="relative z-10 mt-4 rounded-3xl border border-empire/50 bg-[#121410] p-5 shadow-[0_0_60px_rgba(218,252,104,0.12)]">
-            <p className="text-lg font-semibold tracking-[-0.02em]">Tes {real.length} recommandations sont prêtes</p>
-            <p className="mt-1 text-[14px] text-neutral-400">Faites avec tes posts et ceux de tes concurrents. Ton email, et tu vois tout. Gratuit.</p>
-            <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-3 flex max-w-lg flex-col gap-2 sm:flex-row">
-              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
-                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
-              <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Voir mon analyse <ArrowRight className="h-4 w-4" /></button>
-            </form>
-            {err && <p className="mt-1.5 text-[13px] text-red-400">{err}</p>}
+          <div className="relative mt-6 overflow-hidden rounded-[28px] border border-empire/40 bg-[radial-gradient(120%_120%_at_0%_0%,rgba(218,252,104,0.16),transparent_55%),linear-gradient(180deg,#141611,#0e0f0d)] p-5 shadow-[0_0_80px_rgba(218,252,104,0.10)] sm:p-7">
+            <div className="grid gap-6 md:grid-cols-[1fr_300px] md:items-center">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <span className="relative">
+                    {profile.photo
+                      ? <img src={profile.photo} alt="" className="h-16 w-16 rounded-full object-cover ring-2 ring-empire ring-offset-4 ring-offset-[#121410]" />
+                      : <span className="flex h-16 w-16 items-center justify-center rounded-full bg-empire text-2xl font-bold uppercase text-black">{a.handle[0]}</span>}
+                    <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-empire ring-2 ring-[#121410]"><Check className="h-3.5 w-3.5 text-black" strokeWidth={3.5} /></span>
+                  </span>
+                  {comp.list.length > 0 && (
+                    <span className="flex items-center">
+                      <span className="mx-2 text-neutral-600">+</span>
+                      {comp.list.slice(0, 4).map((c, i) => (
+                        <span key={c.handle} title={`@${c.handle}`} style={{ marginLeft: i ? -10 : 0 }} className="relative h-9 w-9 overflow-hidden rounded-full ring-2 ring-[#121410]">
+                          <Img src={c.photo} fallback={c.best?.thumb} className="h-full w-full" />
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-5 text-[1.55rem] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[1.9rem]">Ton analyse est prête, {profile.firstName || `@${a.handle}`}.</p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-neutral-400">
+                  {a.postsRead} de tes posts lus{a.competitors.length ? `, et ceux de ${a.competitors.slice(0, 2).map((c) => `@${c.handle}`).join(', ')}${a.competitors.length > 2 ? ` et ${a.competitors.length - 2} autres` : ''}` : ''}. {real.length} recommandations faites pour ton compte.
+                </p>
+                <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-5 flex max-w-lg flex-col gap-2 rounded-2xl border border-white/10 bg-black/40 p-1.5 sm:flex-row">
+                  <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
+                    className="min-w-0 flex-1 bg-transparent px-3.5 py-3 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
+                  <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Voir mon analyse <ArrowRight className="h-4 w-4" /></button>
+                </form>
+                {err ? <p className="mt-2 text-[13px] text-red-400">{err}</p> : <p className="mt-2 text-[12.5px] text-neutral-500">Gratuit. Tu la gardes par email.</p>}
+              </div>
+              <ul className="space-y-2" aria-hidden>
+                {real.slice(0, 4).map((b, i) => (
+                  <motion.li key={b.key} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.12, duration: 0.4, ease }}
+                    className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2 pr-3">
+                    <span className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-white/10">{b.seen.thumb ? <Img src={b.seen.thumb} className="h-full w-full" /> : null}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-empire">{TABS3.find((t) => t.id === b.offer)?.goal}</span>
+                      <span className={`block truncate text-[13px] font-semibold text-white ${i ? 'blur-[4px]' : ''}`}>{b.short}</span>
+                    </span>
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
           </div>
         )}
 
-        <div className={`mt-4 grid gap-4 md:grid-cols-[250px_1fr] ${open ? '' : 'pointer-events-none max-h-[380px] select-none overflow-hidden blur-[7px] [mask-image:linear-gradient(to_bottom,black_40%,transparent)]'}`} aria-hidden={!open || undefined}>
+        {/* Les 3 onglets : un objectif et ses recommandations. Les prix ne viennent qu'au choix d'une offre. */}
+        {open && (
+          <div role="tablist" aria-label="Tes objectifs" className="mt-6 grid grid-cols-3 gap-2">
+            {TABS3.map((t) => {
+              const on = t.id === tab
+              const n = blocks.filter((b) => b.offer === t.id && b.options.length).length
+              return (
+                <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
+                  className={`relative rounded-2xl border p-2.5 text-left transition sm:p-4 ${on ? 'border-empire bg-empire/[0.1]' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
+                  {t.id === rec && <span className="absolute -top-2 right-3 rounded-full bg-empire px-2 py-0.5 text-[9.5px] font-extrabold text-black">Pour toi</span>}
+                  <p className={`text-[13.5px] font-semibold leading-tight tracking-tight sm:text-lg ${on ? 'text-white' : 'text-neutral-300'}`}>{t.goal}</p>
+                  <p className={`mt-1 text-[11px] font-bold sm:text-[12px] ${on ? 'text-empire' : 'text-neutral-500'}`}>{n} <span className="hidden sm:inline">recommandation{n > 1 ? 's' : ''}</span><span className="sm:hidden">reco{n > 1 ? 's' : ''}</span></p>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        {open && <div className="mt-4 grid gap-4 md:grid-cols-[250px_1fr]">
           <ul className="space-y-1.5">
             {list.map((b, i) => {
               const on = cur?.key === b.key
@@ -777,7 +814,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
               ? <BlockDetail key={cur.key} b={cur} profile={profile} feature={feature} onGo={(o) => onOffer(toYou(o.label), o.action)} onFilm={onFilm} />
               : <div className="h-[340px]" />) : <p className="text-sm text-neutral-400">Rien à recommander ici pour l’instant.</p>}
           </div>
-        </div>
+        </div>}
       </div>
     </Modal>
   )

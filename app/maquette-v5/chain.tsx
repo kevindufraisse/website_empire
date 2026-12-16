@@ -8,6 +8,7 @@
 
 import { motion } from 'framer-motion'
 import type { ReactNode } from 'react'
+import { MeMedia, useMine } from './mine'
 
 const A = '/maquette-v5'
 
@@ -21,14 +22,22 @@ export const BURST5: { img: string; vid: string; x: number; y: number; rot: numb
 ]
 
 /** Un clip découpé : l'image, son hook en haut et ses sous-titres en bas, comme un vrai reel monté. */
-export function ClipCard({ b }: { b: (typeof BURST5)[number] }) {
+export function ClipCard({ b, i = 0 }: { b: (typeof BURST5)[number]; i?: number }) {
+  const hook = useClipHook(b, i)
+  const { real } = useMine()
   return (
     <div className="relative aspect-[9/16] overflow-hidden rounded-lg bg-[#141414] shadow-[0_10px_24px_rgba(0,0,0,0.5)] ring-1 ring-white/20">
-      <video src={b.vid} poster={b.img} autoPlay muted loop playsInline className="h-full w-full object-cover" />
-      <span className="absolute inset-x-1 top-[12%] rounded-[4px] bg-white px-1 py-[2px] text-center text-[9px] md:text-[7.5px] font-bold leading-tight text-neutral-900">{b.hook}</span>
-      <span className="absolute inset-x-0.5 bottom-[16%] text-center text-[10px] md:text-[8.5px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">{b.sub[0]} <span className="text-[#dafc68]">{b.sub[1]}</span></span>
+      <MeMedia i={i} src={b.vid} poster={b.img} />
+      <span className="absolute inset-x-1 top-[12%] rounded-[4px] bg-white px-1 py-[2px] text-center text-[9px] md:text-[7.5px] font-bold leading-tight text-neutral-900">{hook}</span>
+      {!real && <span className="absolute inset-x-0.5 bottom-[16%] text-center text-[10px] md:text-[8.5px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">{b.sub[0]} <span className="text-[#dafc68]">{b.sub[1]}</span></span>}
     </div>
   )
+}
+
+/** Le hook d'un clip : les premiers mots d'une de tes légendes quand ton compte est lu, sinon celui de l'exemple. */
+export function useClipHook(b: (typeof BURST5)[number], i: number) {
+  const { real, said } = useMine()
+  return (real && said(i, 30)) || b.hook
 }
 /** Centre de l'éclat dans l'écran (286 x 606), et taille d'un clip. */
 export const BURST_ORIGIN = { left: 143, top: 320 }
@@ -38,9 +47,9 @@ export function BurstFrame() {
   return (
     <div className="absolute inset-0 bg-[#0b0b0c]">
       <div className="absolute" style={BURST_ORIGIN}>
-        {BURST5.map((b) => (
+        {BURST5.map((b, i) => (
           <div key={b.img} style={{ marginLeft: -BURST_W / 2, marginTop: -75, transform: `translate(${b.x}px, ${b.y}px) rotate(${b.rot}deg)`, width: BURST_W }} className="absolute">
-            <ClipCard b={b} />
+            <ClipCard b={b} i={i} />
           </div>
         ))}
       </div>

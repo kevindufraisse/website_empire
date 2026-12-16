@@ -22,6 +22,8 @@ export type ProfilePost = {
   comments?: number
   /** Un post texte sans image : sa vignette est une carte de texte. */
   textOnly?: boolean
+  /** Sa vidéo (lien signé qui expire en quelques heures) : jouée dans la roue, sinon on garde la vignette. */
+  video?: string | null
 }
 
 export type Profile = {

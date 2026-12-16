@@ -48,9 +48,13 @@ export async function startSiteCheckout(plan: string): Promise<string | null> {
 export type Plan5Id = typeof PLANS5[number]['id']
 export const euro = (n: number) => `${n.toLocaleString('fr-FR').replace(/ /g, ' ')} €`
 
-export function Modal({ onClose, children, wide = false }: { onClose: () => void; children: ReactNode; wide?: boolean | 'xl' }) {
+/**
+ * `steady` : le fond apparaît d'un coup. Pour les fenêtres qui s'enchaînent (analyse, offres, QR code) :
+ * l'une part pendant que l'autre arrive, et deux fonds en fondu laissaient voir la page derrière.
+ */
+export function Modal({ onClose, children, wide = false, steady = false }: { onClose: () => void; children: ReactNode; wide?: boolean | 'xl'; steady?: boolean }) {
   return (
-    <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+    <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" initial={{ opacity: steady ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ duration: 0.3, ease }} className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl sm:p-8 ${wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-md'}`}>
         <button type="button" aria-label="Fermer" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-neutral-500 hover:bg-white/5 hover:text-white"><X className="h-5 w-5" /></button>
         {children}
@@ -299,7 +303,7 @@ export function OfferGate({ ask, action, recommended, why, handle, email, take, 
     if (e) { setErr({ id, msg: e }); setPaying(null) }
   }
   return (
-    <Modal onClose={onClose} wide="xl">
+    <Modal onClose={onClose} wide="xl" steady>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.12),transparent_70%)]" />
       <div className="relative">
         <Eyebrow>Empire le fait pour toi</Eyebrow>

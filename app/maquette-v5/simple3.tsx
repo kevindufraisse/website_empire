@@ -13,6 +13,7 @@ import { ArrowRight, Bookmark, CalendarCheck, Check, CircleDot, FileText, Film, 
 import { Avatar, card, ease, useAfter, useSteps, type SceneProps } from './phone'
 import { NetDot } from './scenes2'
 import { Boom, Flash, SHOTS3 } from './chain'
+import { MeMedia } from './mine'
 import { captionedPosts, shortCaption, slugOf, useProfile, type Profile } from './profile'
 
 const ME = '/maquette-v5/shoot-studio.jpg'
@@ -186,6 +187,8 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         <div className="absolute inset-x-3 top-3 flex items-center gap-2.5"><Avatar name="toi" src={me.photo} fallback={ME} size={34} /><p className="min-w-0 truncate text-[12.5px] font-semibold">{me.name}</p><span className="ml-auto"><NetDot n="linkedin" size={22} /></span></div>
         <p className="absolute inset-x-3 top-[236px] line-clamp-3 text-[13px] leading-snug">{postText}</p>
         <p className="absolute inset-x-3 top-[300px] flex h-[22px] items-center gap-2 text-[14px] font-semibold text-[#0a66c2]">
+          {/* Sur LinkedIn, le lien va en premier commentaire : dans le post, il coupe la portée. */}
+          <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-neutral-500">1er commentaire</span>
           <span className="truncate"><TypeOn text={link} mode={typ(13)} speed={35} delay={600} /></span>
           <motion.span {...vis(p >= 13, 1.5, { scale: 0.4 })} className="rounded-full bg-[#dafc68] px-1.5 py-0.5 text-[9.5px] font-bold text-black">suivi</motion.span>
         </p>
@@ -197,7 +200,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
 
       {/* La photo qui voyage d'une scène à l'autre */}
       <motion.div initial={false} animate={photo} transition={SPRING} className="absolute overflow-hidden bg-neutral-200">
-        <img src={SHOTS3[0]} alt="" style={{ objectPosition: '50% 22%' }} className="h-full w-full object-cover" />
+        <MeMedia i={0} poster={SHOTS3[0]} pos="50% 22%" />
         <motion.div {...vis(wordOn, 0.3, {})} className="absolute inset-x-0 bottom-0 h-28" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)' }} />
         {/* Vente : un carrousel typographique, lisible d'un coup d'œil */}
         <motion.div {...vis(salesOn, 0.25, {})} className="absolute inset-0 flex flex-col bg-[#111] px-4 pb-3 pt-3 text-white">

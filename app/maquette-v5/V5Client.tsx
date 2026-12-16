@@ -98,7 +98,7 @@ const TABS: Tab[] = [
     lines: [
       { id: 'nets', gain: 'Sois omniprésent sur 7 réseaux, sans rien refaire', cta: 'Publier sur mes 7 réseaux', label: 'Multidiffusion', icon: Share2, a: 'Tu dis oui une fois à ton contenu.', b: 'Il part adapté sur Instagram, TikTok, YouTube, LinkedIn, X, Threads et Facebook.', usage: 'Tu pars d’une vidéo : Empire en tire le post LinkedIn, la version courte et la newsletter. Tu pars d’un texte : Empire trouve tout seul le reel viral qui l’illustre et monte ta vidéo. Tu valides une fois, tout part sur 7 réseaux.', result: '175 127 vues, 1 validation', tool: 'cascade', durations: D_NETS, Scene: NetworksScene },
       { id: 'repost', gain: 'Tes meilleurs posts repartent chercher des vues', cta: 'Relancer mes meilleurs posts', label: 'Recyclage automatique', icon: RefreshCw, a: 'Empire republie tes meilleurs posts, tout seul.', b: 'Ceux qui ont marché repartent chercher des vues des mois plus tard.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Empire republie ces posts tout seul, au bon moment, sans que tu les reprogrammes.', result: '98 400 vues de plus', tool: 'repost', durations: D_RECYCLE, Scene: RecycleScene },
-      { id: 'trial', gain: 'Montre tes posts à ceux qui ne te suivent pas encore', cta: 'Lancer mes reels d’essai', label: 'Reels d’essai + équipe', icon: Users, a: 'Tes reels d’essai partent chez des gens qui ne te suivent pas.', b: 'Et ton équipe repartage tes posts sur LinkedIn, depuis Empire.', usage: 'Empire publie tes reels en « reel d’essai » Instagram : ils sont montrés uniquement à des non-abonnés. En parallèle, via l’API Empire, ton équipe repartage tes posts sur LinkedIn en un clic.', result: '108 247 vues de nouveaux gens', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
+      { id: 'trial', gain: 'Montre tes posts à ceux qui ne te suivent pas encore', cta: 'Montrer mes reels à des inconnus', label: 'Vues de non-abonnés', icon: Users, a: 'Instagram montre tes reels uniquement à des gens qui ne te suivent pas encore.', b: 'Et ton équipe repartage tes posts LinkedIn en un clic, depuis Empire.', usage: 'Instagram a un mode « essai » : le reel est montré seulement à des gens qui ne te suivent pas, sans apparaître sur ton profil. Empire y publie tes meilleurs reels tout seul. En parallèle, ton équipe repartage tes posts LinkedIn en un clic, depuis Empire.', result: '108 247 vues de nouveaux gens', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
       { id: 'shoot', gain: 'Une image pro sur chaque post, sans photographe', cta: 'Créer mes photos', label: 'Shooting photo IA', icon: Camera, a: 'Une photo de toi au téléphone suffit.', b: 'Empire crée l’image de chaque post, la miniature YouTube et la couverture du reel.', usage: 'Tu ajoutes une photo de toi, prise au téléphone. Sur chaque post, Empire crée la photo qui va avec : l’image du post LinkedIn, la miniature YouTube, la couverture du reel Instagram.', result: '4 images créées, sans photographe', durations: D_SHOOT, Scene: ShootScene },
     ],
   },
@@ -395,7 +395,7 @@ function CountUp({ to, ms = 1200 }: { to: number; ms?: number }) {
     let raf = 0
     const t0 = performance.now()
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms)
+      const k = Math.min(1, Math.max(0, (t - t0) / ms))
       setV(Math.round(to * (1 - Math.pow(1 - k, 3))))
       if (k < 1) raf = requestAnimationFrame(tick)
     }
@@ -801,10 +801,45 @@ function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => v
       window.clearTimeout(idle)
       idle = window.setTimeout(settle, 140)
     }
+    // Un geste de molette ou de trackpad = une fonctionnalité. L'élan du trackpad (des dizaines d'événements après le geste)
+    // ne fait plus sauter deux crans puis revenir : le téléphone ne montrait trois scènes en une seconde (Loom de Kevin, 1:12).
+    let wheelLock = false
+    let wheelAcc = 0
+    let wheelQuiet = 0
+    let wheelAt = 0
+    const onWheel = (e: WheelEvent) => {
+      const el = track.current
+      if (!el || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      const step = window.innerHeight * STEP_VH
+      const base = window.scrollY + el.getBoundingClientRect().top - HEADER
+      const pos = (window.scrollY - base) / step - 0.5
+      // Hors de la scène, ou en sortie par le haut ou par le bas : la page scrolle normalement.
+      if (pos < -0.5 || pos > STEPS.length - 0.5) return
+      const k = Math.max(0, Math.min(STEPS.length - 1, Math.round(pos)))
+      const d = Math.sign(e.deltaY)
+      if (!wheelLock && ((d < 0 && k === 0 && pos <= 0.05) || (d > 0 && k === STEPS.length - 1 && pos >= k - 0.05))) return
+      e.preventDefault()
+      window.clearTimeout(wheelQuiet)
+      // Le verrou tombe quand le geste est fini : plus aucun événement depuis 220 ms, et au moins 450 ms après le saut.
+      wheelQuiet = window.setTimeout(() => { const wait = Math.max(0, 450 - (Date.now() - wheelAt)); window.setTimeout(() => { wheelLock = false; wheelAcc = 0 }, wait) }, 220)
+      if (wheelLock) return
+      wheelAcc += e.deltaY * (e.deltaMode === 1 ? 33 : 1)
+      if (Math.abs(wheelAcc) < 24) return
+      const to = Math.max(0, Math.min(STEPS.length - 1, k + Math.sign(wheelAcc)))
+      wheelLock = true
+      wheelAt = Date.now()
+      wheelAcc = 0
+      const top = base + (to + 0.5) * step
+      gliding = true
+      window.clearTimeout(idle)
+      window.scrollTo({ top, behavior: 'smooth' })
+      window.setTimeout(() => { gliding = false; last = window.scrollY }, 700)
+    }
     f()
     window.addEventListener('scroll', on, { passive: true })
+    window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); window.clearTimeout(idle) }
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('wheel', onWheel); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); window.clearTimeout(idle); window.clearTimeout(wheelQuiet) }
   }, [])
   /** Amène la scène sur une fonctionnalité : au milieu de son cran, pour qu'un petit scroll ne la fasse pas sauter. */
   const goTo = (k: number) => {

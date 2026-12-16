@@ -12,7 +12,7 @@ import { Modal } from './gates'
  * La prise vit côté Render (POST /api/maquette/take) ; son id part dans le paiement pour ranger la vidéo dans Empire.
  */
 
-export type FilmAsk = { kind: 'copy' | 'reaction' | 'format' | 'free'; title: string; script: string[]; handle?: string | null }
+export type FilmAsk = { kind: 'copy' | 'reaction' | 'format' | 'free'; title: string; script: string[]; handle?: string | null; intro?: string; transcriptOf?: string }
 type Take = { id: string; status: 'waiting' | 'uploaded' | 'claimed'; title: string | null; script: string[]; video_url?: string }
 
 /** Une prise par demande et par onglet : rouvrir la fenêtre retrouve le même QR code. */
@@ -45,7 +45,14 @@ export function FilmSheet({ ask, takeId, onPay, onClose }: { ask?: FilmAsk; take
     started.current = true
     const known = takeId || (ask ? sessionStorage.getItem(takeKey(ask)) : null)
     const load = (id: string) => fetch(`/api/maquette/take/${encodeURIComponent(id)}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
-    const create = () => fetch('/api/maquette/take', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: ask?.kind, title: ask?.title, script: ask?.script, handle: ask?.handle }) })
+    // Le texte du reel copié : lu pendant que la fenêtre est déjà ouverte, 8 secondes au plus, sinon son résumé.
+    const scriptOf = async (): Promise<string[]> => {
+      if (!ask?.transcriptOf) return ask?.script || []
+      const t = await fetch(`/api/maquette/transcript?url=${encodeURIComponent(ask.transcriptOf)}`, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null)
+      const lines = scriptFromTranscript(Array.isArray(t?.lines) ? t.lines : [])
+      return lines.length ? [...(ask.intro ? [ask.intro] : []), ...lines] : ask.script
+    }
+    const create = async () => fetch('/api/maquette/take', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: ask?.kind, title: ask?.title, script: await scriptOf(), handle: ask?.handle }) })
       .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Indisponible, réessaie dans un instant'); return j as Take })
     ;(async () => {
       try {
@@ -72,7 +79,7 @@ export function FilmSheet({ ask, takeId, onPay, onClose }: { ask?: FilmAsk; take
   const ready = take && take.status !== 'waiting' && take.video_url
   const script = take?.script?.length ? take.script : ask?.script || []
   return (
-    <Modal onClose={onClose} wide>
+    <Modal onClose={onClose} wide steady>
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">{ready ? 'Ta vidéo est arrivée' : 'Filme-toi sur ton téléphone'}</p>
       <h2 className="mt-1 text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[1.8rem]">{take?.title || ask?.title || 'Ta vidéo'}</h2>
       {err && <p className="mt-4 text-[14px] text-red-300">{err}</p>}

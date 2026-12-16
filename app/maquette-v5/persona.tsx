@@ -8,8 +8,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView } from 'framer-motion'
-import { Check, ChevronLeft, Heart, Link2, MessageCircle, Play, Repeat2, Scissors, Send, ThumbsUp } from 'lucide-react'
-import { Phone, Typed, ease } from './phone'
+import { Check, ChevronLeft, Heart, Link2, MessageCircle, MoreHorizontal, Play, Repeat2, Scissors, Send, ThumbsUp } from 'lucide-react'
+import { Avatar, Phone, Typed, ease } from './phone'
 import { NetDot } from './scenes2'
 import { fmtViews, shortCaption, slugOf, type AutoCompetitor, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
 
@@ -49,6 +49,41 @@ function Vid({ reel, className = '' }: { reel: Reel; className?: string }) {
   if (reel.video && !bad) return <video src={reel.video} poster={reel.thumb} autoPlay muted loop playsInline onError={() => setBad(true)} className={`object-cover ${className}`} />
   return <Pic src={reel.thumb} className={className} />
 }
+/** Ses posts avec image (ses reels d'abord, les plus vus) : là où on voit sa tête. */
+const shotsOf = (p: Profile) => p.posts.filter((x) => x.thumb && !x.textOnly)
+/**
+ * Sa tête en grand : une de ses vidéos (qui joue si on l'a), sinon la vignette d'un de ses posts qui bouge doucement,
+ * sinon sa photo de profil sur fond flou. Jamais une photo d'exemple.
+ */
+function Face({ p, i = 0, className = '' }: { p: Profile; i?: number; className?: string }) {
+  const shots = shotsOf(p)
+  const m = shots.length ? shots[i % shots.length] : null
+  const [bad, setBad] = useState(false)
+  if (m?.video && !bad) return <video src={m.video} poster={m.thumb} autoPlay muted loop playsInline onError={() => setBad(true)} className={`object-cover ${className}`} />
+  if (m) return (
+    <div className={`overflow-hidden ${className}`}>
+      <motion.div initial={{ scale: 1.02 }} animate={{ scale: 1.12 }} transition={{ duration: 7, repeat: Infinity, repeatType: 'reverse', ease: 'linear' }} className="h-full w-full"><Pic src={m.thumb} className="h-full w-full" /></motion.div>
+    </div>
+  )
+  return (
+    <div className={`overflow-hidden bg-[#1b1c1f] ${className}`}>
+      <div className="relative flex h-full w-full items-center justify-center">
+        {p.photo && <Pic src={p.photo} className="absolute inset-0 h-full w-full scale-125 opacity-50 blur-xl" />}
+        <span className="relative"><Me p={p} size={110} ring /></span>
+      </div>
+    </div>
+  )
+}
+/** Une accroche de reel : carte blanche, texte noir, comme Empire la monte. */
+function Hook({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <p className={`rounded-lg bg-white px-2.5 py-1.5 text-center text-[13px] font-extrabold leading-tight text-black shadow-[0_4px_16px_rgba(0,0,0,0.35)] ${className}`}>{children}</p>
+}
+/** Le texte d'un de ses posts, ou à défaut sa bio. */
+const textOf = (p: Profile, i = 0, n = 140) => {
+  const said = p.posts.map((x) => x.caption).filter(Boolean) as string[]
+  return shortCaption(said[i] ?? said[0] ?? p.bio, n) || ''
+}
+
 function Tag({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${dark ? 'bg-black/70 text-white backdrop-blur' : 'bg-[#dafc68] text-black'}`}>{children}</span>
 }
@@ -70,31 +105,38 @@ function useLoop(ms: number) {
 
 function RemakeScreen({ v, p, mode }: { v: Extract<Visual, { kind: 'remake' }>; p: Profile; mode: RemakeMode }) {
   const r = v.reel
+  const hook = shortCaption(r.caption, 54) || v.about || 'La même accroche, avec tes mots'
+  // Réagir, comme dans l'app : ta tête en haut, sa vidéo en bas, l'accroche à la jonction.
   if (mode === 'reaction') return (
-    <div className="absolute inset-0 flex flex-col bg-black">
-      <div className="relative h-[58%] overflow-hidden"><Vid reel={r} className="absolute inset-0 h-full w-full" /><span className="absolute left-3 top-9"><Tag dark>@{r.author} · {fmtViews(r.views)} vues</Tag></span></div>
-      <div className="relative flex flex-1 items-center justify-center bg-gradient-to-b from-[#1b1c1f] to-black">
-        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 18, delay: 0.3 }}><Me p={p} size={120} ring /></motion.div>
-        <span className="absolute bottom-4 left-1/2 -translate-x-1/2"><Tag>Ta réaction, face caméra</Tag></span>
-      </div>
+    <div className="absolute inset-0 bg-black">
+      <div className="absolute inset-x-0 top-0 h-[42%]"><Face p={p} className="h-full w-full" /></div>
+      <div className="absolute inset-x-0 bottom-0 h-[58%]"><Vid reel={r} className="h-full w-full" /></div>
+      <In d={0.5} className="absolute inset-x-5 top-[42%] -translate-y-1/2"><Hook>{hook}</Hook></In>
+      <span className="absolute left-3 top-9"><Tag dark>Toi qui réagis</Tag></span>
+      <span className="absolute bottom-4 left-3"><Tag dark>@{r.author} · {fmtViews(r.views)} vues</Tag></span>
     </div>
   )
+  // Cloner : son reel, puis un balayage, et c'est toi dedans, sans caméra.
   if (mode === 'clone') return (
     <div className="absolute inset-0 bg-black">
-      <Vid reel={r} className="absolute inset-0 h-full w-full opacity-80" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/80" />
-      <motion.div initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 16, delay: 0.5 }} className="absolute left-1/2 top-[24%] -translate-x-1/2"><Me p={p} size={128} ring /></motion.div>
-      <In d={1.1} className="absolute inset-x-4 bottom-8 text-center"><Tag>Ton visage, ta voix, sans te filmer</Tag><p className="mt-2 text-[12px] text-white/80">Sur le reel de @{r.author}</p></In>
+      <Vid reel={r} className="absolute inset-0 h-full w-full" />
+      <motion.div initial={{ clipPath: 'inset(0 100% 0 0)' }} animate={{ clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 1.6, ease: 'easeInOut', delay: 1.2 }} className="absolute inset-0"><Face p={p} className="h-full w-full" /></motion.div>
+      <motion.span initial={{ left: '0%', opacity: 1 }} animate={{ left: '100%', opacity: [1, 1, 0] }} transition={{ duration: 1.6, ease: 'easeInOut', delay: 1.2 }} className="absolute inset-y-0 w-[3px] bg-[#dafc68] shadow-[0_0_18px_4px_rgba(218,252,104,0.65)]" />
+      <span className="absolute left-3 top-9"><motion.span initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 1.2 }} className="block"><Tag dark>Le reel de @{r.author}</Tag></motion.span></span>
+      <In d={3} className="absolute inset-x-4 bottom-8 text-center"><Tag>Toi dedans, ta voix, sans te filmer</Tag></In>
     </div>
   )
+  // Le refaire avec ta tête : ta version plein écran, son accroche, et l'original en petit dans le coin.
   return (
-    <div className="absolute inset-0 flex flex-col bg-black">
-      <div className="relative h-[55%] overflow-hidden"><Vid reel={r} className="absolute inset-0 h-full w-full" /><span className="absolute left-3 top-9"><Tag dark>@{r.author} · {fmtViews(r.views)} vues</Tag></span></div>
-      <div className="flex flex-1 flex-col gap-2 bg-[#f6f6f4] p-3.5 text-black">
-        <div className="flex items-center gap-2"><Me p={p} size={30} /><p className="text-[12px] font-bold">Ton script, écrit par Empire</p><span className="ml-auto flex items-center gap-1 text-[10px] font-bold text-red-500"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />REC</span></div>
-        <p className="rounded-xl bg-white p-3 text-[12.5px] leading-snug shadow-sm"><Typed text={v.about ? `${v.about}. Même accroche, même rythme : tu le dis avec tes mots.` : `Même accroche, même rythme que le reel de @${r.author} : tu le dis avec tes mots.`} speed={22} /></p>
-        <p className="mt-auto text-[11px] text-neutral-500">Tu te filmes, Empire monte la vidéo.</p>
-      </div>
+    <div className="absolute inset-0 bg-black">
+      <Face p={p} className="absolute inset-0 h-full w-full" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/60" />
+      <In d={0.4} className="absolute inset-x-5 top-[16%]"><Hook>{hook}</Hook></In>
+      <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 220, damping: 18 }} className="absolute bottom-16 right-3 w-[78px] overflow-hidden rounded-lg ring-2 ring-white/80">
+        <Vid reel={r} className="aspect-[9/16] w-full" />
+        <span className="absolute inset-x-0 bottom-0 bg-black/70 px-1 py-0.5 text-center text-[8.5px] font-bold text-white">L’original · {fmtViews(r.views)}</span>
+      </motion.div>
+      <In d={1.5} className="absolute bottom-4 left-3 right-[92px] flex items-center gap-1.5"><Me p={p} size={24} /><p className="truncate text-[11px] font-bold text-white">@{p.handle}</p></In>
     </div>
   )
 }
@@ -105,24 +147,25 @@ const FORMAT_NAME: Record<string, string> = { classement: 'Classement', devine: 
 function FormatScreen({ r, p }: { r: Remake; p: Profile }) {
   const items = (r.items || []).slice(0, 5)
   return (
-    <div className="absolute inset-0 flex flex-col bg-[#101114] px-3 pb-3 pt-10 text-white">
+    <div className="absolute inset-0 flex flex-col bg-[#101114] text-white">
+      <div className="flex h-[56%] flex-col px-3 pt-9">
       <p className="text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#dafc68]">{FORMAT_NAME[r.format]}</p>
-      <p className="mt-1 text-center text-[14px] font-extrabold leading-tight">{r.title}</p>
-      <div className="mt-3 flex-1">
+      <p className="mt-1 line-clamp-2 text-center text-[13px] font-extrabold leading-tight">{r.title}</p>
+      <div className="mt-2 min-h-0 flex-1 overflow-hidden">
         {r.format === 'classement' && (
           <div className="space-y-1">
             {TIERS.map(([t, c], i) => (
-              <div key={t} className="flex h-[52px] overflow-hidden rounded-md bg-white/[0.06]">
-                <span style={{ background: c }} className="flex w-9 shrink-0 items-center justify-center text-[15px] font-black text-black">{t}</span>
-                {items[i] && <motion.span initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.6, ease }} className="m-1.5 flex items-center rounded bg-white px-2 text-[11px] font-bold text-black">{items[i]}</motion.span>}
+              <div key={t} className="flex h-[30px] overflow-hidden rounded-md bg-white/[0.06]">
+                <span style={{ background: c }} className="flex w-8 shrink-0 items-center justify-center text-[13px] font-black text-black">{t}</span>
+                {items[i] && <motion.span initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.6, ease }} className="m-1 flex items-center truncate rounded bg-white px-2 text-[10.5px] font-bold text-black">{items[i]}</motion.span>}
               </div>
             ))}
           </div>
         )}
         {r.format === 'devine' && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             {items.slice(0, 4).map((it, i) => (
-              <div key={it} className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-neutral-600 to-neutral-800">
+              <div key={it} className="relative flex h-[66px] items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-neutral-600 to-neutral-800">
                 <motion.span initial={{ filter: 'blur(8px)', opacity: 0.5 }} animate={{ filter: 'blur(0px)', opacity: 1 }} transition={{ delay: 1 + i * 0.8 }} className="px-2 text-center text-[12px] font-bold">{it}</motion.span>
                 <motion.span initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 1 + i * 0.8 }} className="absolute text-3xl font-black text-white/70">?</motion.span>
               </div>
@@ -140,8 +183,8 @@ function FormatScreen({ r, p }: { r: Remake; p: Profile }) {
           </div>
         )}
         {r.format === 'questions' && (
-          <div className="space-y-2">
-            {items.slice(0, 3).map((q, i) => (
+          <div className="space-y-1.5">
+            {items.slice(0, 2).map((q, i) => (
               <motion.div key={q} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5 + i * 0.9 }} className="overflow-hidden rounded-xl bg-white text-black">
                 <p className="bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045] px-2 py-1 text-center text-[9.5px] font-bold text-white">Pose-moi une question</p>
                 <p className="px-2.5 py-2 text-[11.5px] font-semibold leading-snug">{q}</p>
@@ -150,7 +193,12 @@ function FormatScreen({ r, p }: { r: Remake; p: Profile }) {
           </div>
         )}
       </div>
-      <div className="mt-2 flex items-center gap-2 rounded-full bg-white/10 p-1 pr-3"><Me p={p} size={30} /><p className="truncate text-[11px]">{r.hook ? `« ${r.hook} »` : `@${p.handle}, face caméra`}</p></div>
+      </div>
+      {/* Toi, face caméra, sous le format : c'est ce que tu vas publier. */}
+      <div className="relative min-h-0 flex-1">
+        <Face p={p} i={1} className="absolute inset-0 h-full w-full" />
+        {r.hook && <In d={0.8} className="absolute inset-x-3 bottom-4"><p className="text-center text-[12px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_3px_#000,0_0_6px_#000]">{shortCaption(r.hook, 60)}</p></In>}
+      </div>
     </div>
   )
 }
@@ -202,7 +250,142 @@ function PostTile({ post, className = '' }: { post: ProfilePost; className?: str
   )
 }
 
-const SEVEN = ['instagram', 'tiktok', 'youtube', 'linkedin', 'facebook', 'threads', 'twitter'] as const
+/** Son post, publié pour de vrai : sur LinkedIn, sur X et sur Threads, chacun avec son look. */
+function NetsScreen({ post, p }: { post: ProfilePost; p: Profile }) {
+  const name = p.name || p.handle
+  return (
+    <div className="absolute inset-0 space-y-2 bg-[#f3f2ef] px-2.5 pt-9 text-black">
+      <In d={0.1} className="rounded-xl bg-white p-2.5 shadow-sm">
+        <div className="flex items-center gap-2"><Me p={p} size={28} /><div className="min-w-0 leading-tight"><p className="truncate text-[11.5px] font-bold">{name}</p><p className="truncate text-[9.5px] text-neutral-500">{p.job ? `${p.job} · ` : ''}1 h</p></div><span className="ml-auto"><NetDot n="linkedin" size={18} /></span></div>
+        <p className="mt-1.5 line-clamp-3 text-[10.5px] leading-snug">{textOf(p, 0, 160)}</p>
+        <Pic src={post.thumb} className="mt-1.5 h-[92px] w-full rounded-md" />
+        <div className="mt-1.5 flex gap-4 text-neutral-500"><ThumbsUp className="h-3 w-3" /><MessageCircle className="h-3 w-3" /><Repeat2 className="h-3 w-3" /><Send className="h-3 w-3" /></div>
+      </In>
+      <In d={0.9} className="rounded-xl bg-white p-2.5 shadow-sm">
+        <div className="flex gap-2"><Me p={p} size={26} /><div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1 truncate text-[11px] leading-tight"><b className="truncate">{name}</b><span className="truncate text-neutral-500">@{p.handle} · 1 h</span><span className="ml-auto shrink-0"><NetDot n="twitter" size={15} /></span></p>
+          <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-snug">{textOf(p, 1, 110)}</p>
+          <Pic src={(shotsOf(p)[1] ?? post).thumb} className="mt-1.5 h-[64px] w-full rounded-lg" />
+        </div></div>
+      </In>
+      <In d={1.7} className="rounded-xl bg-white p-2.5 shadow-sm">
+        <div className="flex gap-2"><Me p={p} size={26} /><div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-[11px] leading-tight"><b className="truncate">{p.handle}</b><span className="text-neutral-400">2 h</span><span className="ml-auto flex items-center gap-1.5 text-neutral-400"><MoreHorizontal className="h-3 w-3" /><NetDot n="threads" size={15} /></span></p>
+          <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-snug">{textOf(p, 2, 110)}</p>
+        </div></div>
+      </In>
+      <In d={2.4} className="flex items-center justify-center gap-1.5 pt-0.5 text-[10px] font-semibold text-neutral-500">Et aussi {(['instagram', 'tiktok', 'youtube', 'facebook'] as const).map((n) => <NetDot key={n} n={n} size={15} />)}</In>
+    </div>
+  )
+}
+
+/** LinkedIn : le post sans lien (un lien dans le post coupe sa portée), et le lien suivi en premier commentaire. */
+function LinkScreen({ post, p }: { post: ProfilePost; p: Profile }) {
+  const name = p.name || p.handle
+  return (
+    <div className="absolute inset-0 bg-[#f3f2ef] px-2.5 pt-9 text-black">
+      <div className="rounded-xl bg-white p-2.5 shadow-sm">
+        <div className="flex items-center gap-2"><Me p={p} size={28} /><div className="min-w-0 leading-tight"><p className="truncate text-[11.5px] font-bold">{name}</p><p className="text-[9.5px] text-neutral-500">1 h</p></div><span className="ml-auto"><NetDot n="linkedin" size={18} /></span></div>
+        <p className="mt-1.5 line-clamp-2 text-[10.5px] leading-snug">{textOf(p, 0, 110)}</p>
+        <PostTile post={post} className="mt-1.5 h-[150px] w-full" />
+        <div className="mt-1.5 flex gap-4 border-b border-neutral-100 pb-1.5 text-neutral-500"><ThumbsUp className="h-3 w-3" /><MessageCircle className="h-3 w-3" /><Repeat2 className="h-3 w-3" /><Send className="h-3 w-3" /></div>
+        <In d={0.7} className="mt-2 flex gap-1.5">
+          <Me p={p} size={22} />
+          <div className="min-w-0 flex-1 rounded-lg rounded-tl-none bg-[#f2f2f2] px-2 py-1.5">
+            <p className="flex items-center gap-1 text-[10px] font-bold">{name} <span className="rounded bg-neutral-600 px-1 text-[8px] font-semibold text-white">Auteur</span></p>
+            <p className="mt-0.5 text-[10.5px]">Le lien est ici 👉</p>
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-[#0a66c2]"><Link2 className="h-3 w-3" />graab.me/{slugOf(p.handle)} <span className="rounded bg-[#dafc68] px-1 text-[9px] text-black">suivi</span></p>
+          </div>
+        </In>
+        <In d={1.1} className="mt-1 pl-7 text-[9.5px] font-semibold text-neutral-400">Premier commentaire, posté tout seul par Empire</In>
+      </div>
+      <In d={1.6} className="mt-2.5 rounded-xl bg-black p-3 text-white"><p className="text-[11.5px] font-bold">Chaque clic est compté</p><p className="mt-0.5 text-[10.5px] text-white/70">Tu vois quel post t’amène des rendez-vous et des ventes.</p></In>
+    </div>
+  )
+}
+
+/** Un nouvel abonné de son compte reçoit son message, et lui répond. */
+function WelcomeScreen({ v, p }: { v: Extract<Visual, { kind: 'welcome' }>; p: Profile }) {
+  const who = 'marie.guibaud'
+  return (
+    <div className="absolute inset-0 flex flex-col bg-white text-black">
+      <div className="flex items-center gap-2 border-b border-neutral-200 px-3 pb-2.5 pt-10"><ChevronLeft size={18} /><Avatar name="marie" size={30} /><div className="min-w-0"><p className="truncate text-[12.5px] font-semibold leading-none">{who}</p><p className="mt-0.5 text-[9.5px] text-neutral-500">Abonnée à @{p.handle} depuis 2 min</p></div></div>
+      <div className="flex-1 space-y-2 p-3">
+        <In d={0.2} className="flex flex-col items-center gap-1 py-1"><Avatar name="marie" size={54} /><p className="text-[12px] font-bold">{who}</p><p className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[9.5px] text-neutral-500">vient de s’abonner à ton compte</p></In>
+        <In d={0.9} className="ml-auto flex max-w-[86%] items-end gap-1.5"><p className="rounded-[18px] rounded-br-md bg-[#3797f0] px-3 py-2 text-[11.5px] leading-snug text-white">Salut Marie, merci pour le follow ! Tu es là pour quoi : du contenu gratuit, ou te faire aider ?</p><Me p={p} size={20} /></In>
+        <In d={1.3} className="text-right text-[9px] text-neutral-400">Envoyé depuis @{p.handle} par Empire</In>
+        <In d={2.2} className="flex max-w-[82%] items-end gap-1.5"><Avatar name="marie" size={20} /><p className="rounded-[18px] rounded-bl-md bg-[#efefef] px-3 py-2 text-[11.5px] leading-snug">Me faire aider, j’ai un projet 🙂</p></In>
+        <In d={2.9} className="mx-auto w-fit"><Tag><Check className="h-3 w-3" strokeWidth={3} /> Rangée dans tes leads</Tag></In>
+      </div>
+      <p className="pb-3 text-center text-[9.5px] text-neutral-400">Exemple : ton message, tu l’écris une fois dans Empire</p>
+    </div>
+  )
+}
+
+const SALES_OFFER = 'Je prends de nouveaux clients ce mois-ci.'
+const SALES_CTA = 'Écris-moi « INFO » en message.'
+const SALES_STEPS = ['Post de vente', 'Story de vente', 'Reel de vente', 'Sur LinkedIn', 'En post texte'] as const
+/** Le même message de vente, décliné : post dans sa grille, story, reel, post LinkedIn, post texte. Il revient chaque semaine. */
+function SalesScreen({ v, p }: { v: Extract<Visual, { kind: 'sales' }>; p: Profile }) {
+  const [k, setK] = useState(0)
+  useEffect(() => { const t = setInterval(() => setK((x) => Math.min(SALES_STEPS.length - 1, x + 1)), 1800); return () => clearInterval(t) }, [])
+  const name = p.name || p.handle
+  return (
+    <div className="absolute inset-0 bg-white text-black">
+      <div className="absolute inset-x-3 top-9 z-10 flex gap-1">{SALES_STEPS.map((x, i) => <span key={x} className={`h-[3px] flex-1 rounded-full ${i <= k ? 'bg-[#dafc68]' : 'bg-black/15'}`} />)}</div>
+      <div className="absolute left-1/2 top-[46px] z-10 -translate-x-1/2"><AnimatePresence mode="wait"><motion.span key={k} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="block"><Tag dark>{SALES_STEPS[k]}</Tag></motion.span></AnimatePresence></div>
+      <AnimatePresence mode="wait">
+        <motion.div key={k} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0">
+          {k === 0 && (
+            <div className="absolute inset-0 px-2 pt-[78px]">
+              <div className="flex items-center gap-2 px-1"><Me p={p} size={30} /><div><p className="text-[11.5px] font-bold">@{p.handle}</p><p className="text-[9.5px] text-neutral-500">{p.followers != null ? `${fmtViews(p.followers)} abonnés` : ''}</p></div></div>
+              <div className="mt-2 grid grid-cols-3 gap-0.5">
+                <div className="flex aspect-[3/4] flex-col items-center justify-center bg-black p-1.5 text-center ring-2 ring-[#dafc68]"><p className="text-[10px] font-extrabold leading-tight text-[#dafc68]">{SALES_OFFER}</p></div>
+                {v.posts.slice(0, 8).map((x) => <Pic key={x.id} src={x.thumb} className="aspect-[3/4] w-full" />)}
+              </div>
+            </div>
+          )}
+          {k === 1 && (
+            <div className="absolute inset-0 bg-black">
+              <Face p={p} className="absolute inset-0 h-full w-full opacity-90" />
+              <div className="absolute inset-x-0 top-[72px] flex items-center gap-1.5 px-3"><Me p={p} size={24} /><p className="text-[11px] font-bold text-white">{p.handle}</p><span className="text-[10px] text-white/70">2 h</span></div>
+              <p className="absolute inset-x-5 top-[38%] rounded-xl bg-white px-3 py-2 text-center text-[15px] font-extrabold leading-tight">{SALES_OFFER}</p>
+              <p className="absolute inset-x-6 bottom-12 rounded-full bg-[#dafc68] py-2 text-center text-[11px] font-bold">Réponds « INFO » 👇</p>
+            </div>
+          )}
+          {k === 2 && (
+            <div className="absolute inset-0 bg-black">
+              <Face p={p} i={1} className="absolute inset-0 h-full w-full" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+              <div className="absolute inset-x-5 top-[22%]"><Hook>{SALES_OFFER}</Hook></div>
+              <p className="absolute inset-x-3 bottom-[18%] text-center text-[13px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_3px_#000]">{SALES_CTA}</p>
+              <div className="absolute bottom-4 left-3 flex items-center gap-1.5"><Me p={p} size={22} /><p className="text-[11px] font-bold text-white">@{p.handle}</p></div>
+            </div>
+          )}
+          {k === 3 && (
+            <div className="absolute inset-0 bg-[#f3f2ef] px-2.5 pt-[78px]">
+              <div className="rounded-xl bg-white p-2.5 shadow-sm">
+                <div className="flex items-center gap-2"><Me p={p} size={28} /><div className="min-w-0 leading-tight"><p className="truncate text-[11.5px] font-bold">{name}</p><p className="text-[9.5px] text-neutral-500">1 h</p></div><span className="ml-auto"><NetDot n="linkedin" size={18} /></span></div>
+                <p className="mt-2 text-[11px] leading-snug"><b>{SALES_OFFER}</b><br />{textOf(p, 0, 90)}<br /><br />{SALES_CTA}</p>
+                <Face p={p} i={2} className="mt-2 h-[150px] w-full rounded-md" />
+              </div>
+            </div>
+          )}
+          {k === 4 && (
+            <div className="absolute inset-0 bg-white px-3 pt-[80px]">
+              <div className="flex gap-2"><Me p={p} size={30} /><div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1 text-[11.5px] leading-tight"><b className="truncate">{name}</b><span className="truncate text-neutral-500">@{p.handle} · 1 h</span><span className="ml-auto"><NetDot n="twitter" size={15} /></span></p>
+                <p className="mt-1 text-[12px] leading-snug">{SALES_OFFER}<br /><br />{SALES_CTA}</p>
+              </div></div>
+              <div className="mt-4 rounded-xl bg-black p-3 text-white"><p className="text-[11.5px] font-bold">Le même message, partout</p><p className="mt-0.5 text-[10.5px] text-white/70">Empire le republie chaque semaine, sans que tu le reprogrammes.</p></div>
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  )
+}
+
 
 function Screen({ v, p, mode, k }: { v: Visual; p: Profile; mode: RemakeMode; k: number }) {
   switch (v.kind) {
@@ -226,76 +409,33 @@ function Screen({ v, p, mode, k }: { v: Visual; p: Profile; mode: RemakeMode; k:
         <In d={0.9} className="absolute inset-x-3 bottom-10 rounded-xl bg-white/95 p-3 text-black"><p className="text-[12px] font-bold">{cap(v.post.caption, 70) || 'Ton post'}</p><p className="mt-1 text-[11px] text-neutral-600">Il avait fait {fmtViews(v.post.views)} vues. Empire le republie, il repart chercher des vues.</p></In>
       </div>
     )
-    case 'nets': return (
-      <div className="absolute inset-0 flex flex-col items-center bg-[#f4f4f2] px-3 pt-12">
-        <PostTile post={v.post} className="h-[260px] w-[150px]" />
-        <div className="mt-4 grid grid-cols-4 gap-2.5">
-          {SEVEN.map((n, i) => (
-            <motion.span key={n} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.4 + i * 0.25 }} className="relative">
-              <NetDot n={n} size={38} />
-              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#dafc68]"><Check className="h-2.5 w-2.5" strokeWidth={3.5} /></span>
-            </motion.span>
-          ))}
-        </div>
-        <p className="mt-3 text-[11.5px] font-semibold text-neutral-600">Publié partout, sans rien refaire</p>
-      </div>
-    )
+    case 'nets': return <NetsScreen post={v.post} p={p} />
     case 'trial': return (
       <div className="absolute inset-0 bg-black">
         <PostTile post={v.post} className="absolute inset-0 rounded-none" />
         <In d={0.3} className="absolute left-3 top-10"><Tag>Reel d’essai · montré aux non-abonnés</Tag></In>
         {[0, 1, 2, 3, 4].map((i) => (
           <motion.span key={i} initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.8 + i * 0.35 }} style={{ left: `${[8, 70, 14, 66, 40][i]}%`, top: `${[30, 38, 55, 62, 76][i]}%` }} className="absolute flex flex-col items-center">
-            <span className="h-9 w-9 rounded-full bg-gradient-to-br from-neutral-300 to-neutral-500 ring-2 ring-white" />
+            <span className="rounded-full ring-2 ring-white"><Avatar name={['paul', 'lea', 'marc', 'sarah', 'hugo'][i]} size={36} /></span>
             <span className="mt-0.5 rounded bg-black/70 px-1 text-[9px] font-bold text-white">Pas abonné</span>
           </motion.span>
         ))}
       </div>
     )
-    case 'link': return (
-      <div className="absolute inset-0 bg-[#f4f4f2] px-3 pt-10 text-black">
-        <div className="rounded-xl bg-white p-3 shadow-md">
-          <div className="flex items-center gap-2"><Me p={p} size={28} /><p className="text-[12px] font-bold">{p.name || p.handle}</p></div>
-          <PostTile post={v.post} className="mt-2 h-[200px] w-full" />
-          <p className="mt-2 line-clamp-2 text-[11.5px]">{cap(v.post.caption, 80)}</p>
-          <In d={0.6} className="mt-2 flex items-center gap-1.5 text-[12px] font-bold text-[#0a66c2]"><Link2 className="h-3.5 w-3.5" />graab.me/{slugOf(p.handle)} <span className="rounded bg-[#dafc68] px-1.5 text-[10px] text-black">suivi</span></In>
-        </div>
-        <In d={1.2} className="mt-3 rounded-xl bg-black p-3 text-white"><p className="text-[11.5px] font-bold">Chaque clic est compté</p><p className="mt-0.5 text-[11px] text-white/70">Tu vois quel post t’amène des rendez-vous et des ventes.</p></In>
-      </div>
-    )
-    case 'welcome': return (
-      <div className="absolute inset-0 flex flex-col bg-white text-black">
-        <div className="flex items-center gap-2 border-b border-neutral-200 px-3 pb-2.5 pt-10"><ChevronLeft size={18} /><span className="h-7 w-7 rounded-full bg-gradient-to-br from-neutral-300 to-neutral-500" /><div><p className="text-[12.5px] font-semibold leading-none">Nouvel abonné</p><p className="mt-0.5 text-[9.5px] text-neutral-500">vient de s’abonner à @{p.handle}</p></div></div>
-        <div className="flex-1 space-y-2 p-3">
-          <In d={0.2} className="mx-auto w-fit rounded-full bg-neutral-100 px-2.5 py-1 text-[10px] text-neutral-500">{v.gained ? `+${fmtViews(v.gained)} nouveaux abonnés depuis ta dernière visite` : `${fmtViews(v.followers)} abonnés`}</In>
-          <In d={0.6} className="ml-auto flex max-w-[85%] items-end gap-1.5"><p className="rounded-[18px] rounded-br-md bg-[#3797f0] px-3 py-2 text-[12px] leading-snug text-white">Salut, merci pour le follow ! Tu es là pour quoi : du contenu gratuit, ou te faire aider ?</p><Me p={p} size={20} /></In>
-          <In d={1.8} className="max-w-[80%] rounded-[18px] rounded-bl-md bg-[#efefef] px-3 py-2 text-[12px] leading-snug">Me faire aider, j’ai un projet</In>
-          <In d={2.4} className="mx-auto w-fit"><Tag>Nouveau lead</Tag></In>
-        </div>
-        <p className="pb-3 text-center text-[10px] text-neutral-400">Exemple de message, écrit avec toi dans Empire</p>
-      </div>
-    )
+    case 'link': return <LinkScreen post={v.post} p={p} />
+    case 'welcome': return <WelcomeScreen v={v} p={p} />
     case 'keyword': return (
       <div className="absolute inset-0 flex flex-col bg-white text-black">
         <PostTile post={v.post} className="mt-8 h-[230px] w-full rounded-none" />
         <div className="space-y-2 p-3">
           <p className="flex items-center gap-1 text-[11px] font-bold"><Heart className="h-3.5 w-3.5" /><MessageCircle className="h-3.5 w-3.5" /> {fmtViews(v.comments)} commentaires</p>
-          <In d={0.5} className="flex items-center gap-2"><span className="h-6 w-6 rounded-full bg-neutral-300" /><p className="text-[12px]"><b>un abonné</b> commente ton mot</p></In>
+          <In d={0.5} className="flex items-center gap-2"><Avatar name="theo" size={24} /><p className="text-[12px]"><b>theo.martin</b> commente ton mot</p></In>
           <In d={1.3} className="ml-auto flex max-w-[85%] items-end gap-1.5"><p className="rounded-[18px] rounded-br-md bg-[#3797f0] px-3 py-2 text-[12px] text-white">Voici ta ressource, comme promis</p><Me p={p} size={20} /></In>
           <In d={1.9} className="text-center text-[10.5px] text-neutral-500">Envoyé en DM, tout seul, à chaque commentaire</In>
         </div>
       </div>
     )
-    case 'sales': return (
-      <div className="absolute inset-0 bg-white px-2 pt-10 text-black">
-        <div className="flex items-center gap-2 px-1"><Me p={p} size={34} /><div><p className="text-[12px] font-bold">@{p.handle}</p><p className="text-[10px] text-neutral-500">{p.followers != null ? `${fmtViews(p.followers)} abonnés` : ''}</p></div></div>
-        <div className="mt-3 grid grid-cols-3 gap-0.5">
-          <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 220, damping: 18 }} className="flex aspect-[3/4] flex-col items-center justify-center bg-black p-1 text-center ring-2 ring-[#dafc68]"><p className="text-[10px] font-extrabold text-[#dafc68]">POST DE VENTE</p><p className="mt-1 text-[9px] text-white">Ton offre, chaque semaine</p></motion.div>
-          {v.posts.slice(0, 8).map((x) => <Pic key={x.id} src={x.thumb} className="aspect-[3/4] w-full" />)}
-        </div>
-        <p className="mt-3 text-center text-[11px] text-neutral-500">Story, carrousel ou reel de vente, republiés tout seuls</p>
-      </div>
-    )
+    case 'sales': return <SalesScreen v={v} p={p} />
     case 'mail': return (
       <div className="absolute inset-0 bg-white px-3 pt-10 text-black">
         <p className="text-[10.5px] text-neutral-500">Newsletter · de {p.name || p.handle}</p>
