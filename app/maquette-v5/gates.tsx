@@ -53,6 +53,12 @@ export const euro = (n: number) => `${n.toLocaleString('fr-FR').replace(/ /g, 
  * l'une part pendant que l'autre arrive, et deux fonds en fondu laissaient voir la page derrière.
  */
 export function Modal({ onClose, children, wide = false, steady = false }: { onClose: () => void; children: ReactNode; wide?: boolean | 'xl'; steady?: boolean }) {
+  // Échap ferme toujours la fenêtre : jamais coincé dedans (Loom de Kevin, « je ne peux pas fermer »).
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
   return (
     <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" initial={{ opacity: steady ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ duration: 0.3, ease }} className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl sm:p-8 ${wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-md'}`}>
