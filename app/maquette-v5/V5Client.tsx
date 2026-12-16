@@ -16,7 +16,10 @@ import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, TrialGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+
+/** Un seul prix sur le site : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € » (Kevin, 16 décembre 2026). false remet la grille des 3 offres. */
+const SINGLE_PRICE = true
 import { FilmSheet, type FilmAsk } from './film'
 import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, toolAction, type ActionKey, type OfferId } from './offers'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
@@ -1533,6 +1536,7 @@ function Shell() {
         {unlock && (() => {
           const ctx = contextOffer(profile)
           const rec = unlock.offer ?? (unlock.action ? maxOffer(ACTION_FEATURE[unlock.action].offer, ctx.offer) : ctx.offer)
+          if (SINGLE_PRICE) return <TrialGate key="unlock" ask={{ label: unlock.label }} handle={profile?.handle ?? account?.handle} email={savedEmail()} take={unlock.take} onClose={() => setUnlock(null)} />
           return <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={rec} why={rec === ctx.offer ? ctx.why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} take={unlock.take} onClose={() => setUnlock(null)} />
         })()}
       </AnimatePresence>

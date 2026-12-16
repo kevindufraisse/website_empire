@@ -710,7 +710,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
             : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-empire text-xl font-bold uppercase text-black">{a.handle[0]}</span>}
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2rem]">{cards.length} choses à faire avec ton contenu, dès aujourd’hui.</h2>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2rem]">Tiens{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-empire">Je t’ai trouvé {cards.length} choses à faire</span> avec ton contenu.</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus · {a.competitors.length} concurrents trouvés{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>

@@ -232,6 +232,44 @@ export function BetaGate({ onClose }: { onClose: () => void }) {
   )
 }
 
+/**
+ * Un seul prix (Kevin, 16 décembre 2026) : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € ». Pas de grille de plans.
+ * Ensuite il reste sur Idées en vues à 49 €/mois. Le paiement passe par l'offre Idées en vues existante : le prix réel
+ * du premier mois (aujourd'hui 29 € dans siteOffersV2) reste à passer à 49 € côté app avant la mise en ligne.
+ */
+export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | null; handle?: string | null; email?: string; take?: string; onClose: () => void }) {
+  const [paying, setPaying] = useState(false)
+  const [err, setErr] = useState('')
+  const pay = async () => {
+    setPaying(true); setErr('')
+    const e = await startOfferCheckout({ offer: 'idees', email, handle, take })
+    if (e) { setErr(e); setPaying(false) }
+  }
+  return (
+    <Modal onClose={onClose} steady>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.14),transparent_70%)]" />
+      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }} className="relative">
+        <Eyebrow>{ask ? <>Pour {ask.label}</> : 'Ton Empire est prêt'}</Eyebrow>
+        <div className="offer-glow mt-4">
+          <div className="bg-[#0f1114] p-5 sm:p-6">
+            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">Tout Empire pendant 7 jours</p>
+            <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.6rem] font-extrabold leading-none tracking-[-0.04em] text-white">49 €</span><s className="text-lg text-neutral-500">499 €</s></p>
+            <ul className="mt-4 grid gap-2 text-[14px] text-neutral-200">
+              {['Tout ce que tu as vu dans ton analyse, débloqué tout de suite', 'Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus', 'Sans engagement, résiliable quand tu veux'].map((x) => (
+                <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-empire" />{x}</li>
+              ))}
+            </ul>
+            <button type="button" onClick={pay} disabled={paying} className="offer-shine offer-pulse mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3.5 text-[15px] font-extrabold text-black transition hover:brightness-110 disabled:opacity-70">
+              {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Débloquer pour 49 € <ArrowRight className="h-4 w-4" />
+            </button>
+            {err && <p className="mt-2 text-[13px] text-red-400">{err}</p>}
+          </div>
+        </div>
+      </motion.div>
+    </Modal>
+  )
+}
+
 /* Les 3 offres (Idées en vues, Vues en abonnés, Abonnés en clients) : la fenêtre qui s'ouvre quand il débloque ses recommandations. */
 export type Checkout = { offer: OfferId; tier?: ClientsTier; email?: string; handle?: string | null; gift?: boolean; loom?: boolean; take?: string }
 export async function startOfferCheckout(c: Checkout): Promise<string | null> {

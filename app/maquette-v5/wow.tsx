@@ -424,12 +424,14 @@ function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: 
   const seen = useInView(ref, { amount: 0.35 })
   const hide = locked && i > 0
   return (
-    <motion.article ref={ref} initial={{ opacity: 0, y: 26 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.55, ease }}
-      className={`relative overflow-hidden rounded-[30px] border p-5 sm:p-7 ${i === 0 ? 'border-empire/40 bg-[radial-gradient(90%_120%_at_0%_0%,rgba(218,252,104,0.14),transparent_60%),#121214]' : 'border-white/[0.08] bg-[#121214]'}`}>
+    <motion.div initial={{ opacity: 0, y: 26 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.55, ease, delay: Math.min(i, 3) * 0.08 }}
+      className={i === 0 ? 'offer-glow' : ''} style={i === 0 ? { borderRadius: 30 } : undefined}>
+    <article ref={ref}
+      className={`relative overflow-hidden rounded-[30px] p-5 sm:p-7 ${i === 0 ? 'bg-[radial-gradient(90%_120%_at_0%_0%,rgba(218,252,104,0.14),transparent_60%),#0f1114]' : 'border border-white/[0.08] bg-[#0f1114]'}`}>
       <div className={`grid items-center gap-6 ${c.wide ? '' : 'md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'}`}>
         <div className="min-w-0">
           <p className="flex items-center gap-2.5 text-[12.5px] font-semibold text-neutral-500">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-[12px] font-black text-black">{i + 1}</span>{c.tag}
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-[12px] font-black text-black">{i + 1}</span>{i === 0 ? <span className="text-empire">À faire en premier</span> : null}
           </p>
           <h3 className="mt-3 text-balance text-[1.6rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-[2rem]">{c.title}</h3>
           <div className={`mt-5 flex flex-wrap items-center gap-2 ${hide ? 'pointer-events-none opacity-30' : ''}`}>
@@ -457,7 +459,8 @@ function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: 
           </div>
         </div>
       </div>
-    </motion.article>
+    </article>
+    </motion.div>
   )
 }
 
