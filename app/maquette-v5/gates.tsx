@@ -11,7 +11,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Gift, Loader2, Lock, Video, X } from 'lucide-react'
 import { TRIAL_URL } from '@/lib/startTrial'
 import { withAmplitudeDeviceId } from '@/lib/amplitude'
-import { GIFTS, OFFERS, fmtLeft, giftDeadline, offerById, type ClientsTier, type GiftOffer, type OfferId } from './offers'
+import { ACTION_FEATURE, CHANGES, GIFTS, OFFERS, actionIn, fmtLeft, giftDeadline, offerById, type ActionKey, type ClientsTier, type GiftOffer, type OfferId } from './offers'
 
 const ease = [0.22, 1, 0.36, 1] as const
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
@@ -281,83 +281,93 @@ function OfferPrice({ id, tier, big }: { id: OfferId; tier: ClientsTier; big: bo
 }
 
 /**
- * Après l'email : l'offre qui contient ce qu'il vient de demander, en grand, et les deux autres en gris à côté pour comparer.
- * Chaque offre ne liste que ce qu'elle ajoute (« Tout X, plus »). Jamais de crédits : ils vivent dans l'app.
+ * Il clique une recommandation : les 3 offres côte à côte, comme chez Gump. L'action qu'il a cliquée est cochée dans
+ * les offres qui la contiennent et grisée dans les autres ; l'offre conseillée pour son compte est mise en avant.
+ * Il paie pour qu'Empire fasse l'action, pas pour lire la recommandation. Jamais de crédits : ils vivent dans l'app.
  */
-export function OfferGate({ ask, initial, why, handle, email, onClose }: { ask: Ask | null; initial: OfferId; why?: string; handle?: string | null; email?: string; onClose: () => void }) {
-  const [id, setId] = useState<OfferId>(initial)
+export function OfferGate({ ask, action, recommended, why, handle, email, onClose }: { ask: Ask | null; action?: ActionKey; recommended: OfferId; why?: string; handle?: string | null; email?: string; onClose: () => void }) {
   const [tier, setTier] = useState<ClientsTier>(499)
-  const [paying, setPaying] = useState(false)
-  const [err, setErr] = useState('')
+  const [paying, setPaying] = useState<OfferId | null>(null)
+  const [err, setErr] = useState<{ id: OfferId; msg: string } | null>(null)
   const now = useNow()
-  const o = offerById(id)
-  const others = OFFERS.filter((x) => x.id !== id)
   const giftLive = (k: GiftOffer) => !!handle && giftDeadline(handle, k) > now
-  const pay = async () => {
-    setPaying(true); setErr('')
+  const hit = action ? ACTION_FEATURE[action] : null
+  const pay = async (id: OfferId) => {
+    setPaying(id); setErr(null)
     const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined, email, handle, gift: id === 'vues' && giftLive('vues'), loom: id === 'clients' && giftLive('clients') })
-    if (e) { setErr(e); setPaying(false) }
+    if (e) { setErr({ id, msg: e }); setPaying(null) }
   }
+  // Sur téléphone, l'offre conseillée vient en premier ; sur ordinateur, les 3 restent dans l'ordre pour comparer.
+  const order = (id: OfferId) => (id === recommended ? 'order-first lg:order-none' : '')
   return (
-    <Modal onClose={onClose} wide>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.14),transparent_70%)]" />
+    <Modal onClose={onClose} wide="xl">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.12),transparent_70%)]" />
       <div className="relative">
-        <Eyebrow>Ton offre</Eyebrow>
+        <Eyebrow>Empire le fait pour toi</Eyebrow>
         <h2 className={`${display} mt-2 text-2xl sm:text-[2rem]`}>
-          {ask ? <>Pour lancer <span className="text-empire">{ask.label}</span>{handle ? <> sur @{handle}</> : null}</> : 'Choisis ton offre'}
+          {ask ? <>Pour <span className="text-empire">{ask.label}</span>{handle ? <> sur @{handle}</> : null}</> : 'Choisis ton offre'}
         </h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-[1.45fr_1fr]">
-          <AnimatePresence mode="wait">
-            <motion.div key={id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease }} className="offer-glow">
-              <div className="overflow-hidden bg-[#0d0f12]">
-                <div className="offer-hero px-5 pb-5 pt-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-2xl font-semibold tracking-tight">{o.name}</p>
-                      <p className="text-sm text-white/80">{o.tagline}</p>
+        {hit && <p className="mt-2 text-sm text-neutral-400">Coché dans les offres qui le font. Grisé dans celles qui ne le font pas.</p>}
+        <div className="mt-6 grid items-stretch gap-4 lg:grid-cols-3">
+          {OFFERS.map((o, i) => {
+            const st = action ? actionIn(o.id, action) : null
+            const best = o.id === recommended
+            const off = st && !st.ok
+            return (
+              <motion.div key={o.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease, delay: i * 0.06 }}
+                className={`${order(o.id)} ${best ? 'offer-glow' : 'rounded-2xl border border-white/10'} ${off ? 'opacity-55' : ''}`}>
+                <div className={`flex h-full flex-col overflow-hidden ${best ? 'bg-[#0d0f12]' : 'rounded-2xl bg-white/[0.02]'}`}>
+                  <div className={`${best ? 'offer-hero' : ''} px-5 pb-4 pt-5`}>
+                    <div className="flex min-h-[28px] items-start justify-between gap-2">
+                      {best ? <span className="rounded-full bg-empire px-2.5 py-1 text-[11px] font-extrabold text-black">Conseillé pour toi</span> : <span />}
+                      {o.tiers && (
+                        <div role="radiogroup" aria-label={`Niveau d’${o.name}`} className="inline-flex shrink-0 rounded-full border border-white/15 bg-black/60 p-0.5 text-xs font-bold">
+                          {o.tiers.map((t) => <button key={t} type="button" role="radio" aria-checked={tier === t} onClick={() => setTier(t)} className={`min-h-[28px] rounded-full px-2.5 ${tier === t ? 'bg-white/20 text-white' : 'text-white/60'}`}>{t} €</button>)}
+                        </div>
+                      )}
                     </div>
-                    {o.tiers ? (
-                      <div role="radiogroup" aria-label={`Niveau d’${o.name}`} className="inline-flex shrink-0 rounded-full border border-white/15 bg-black/60 p-0.5 text-xs font-bold">
-                        {o.tiers.map((t) => <button key={t} type="button" role="radio" aria-checked={tier === t} onClick={() => setTier(t)} className={`min-h-[32px] rounded-full px-3 ${tier === t ? 'bg-white/20 text-white' : 'text-white/60'}`}>{t} €</button>)}
-                      </div>
-                    ) : id === initial ? <span className="shrink-0 rounded-full border border-white/60 px-2.5 py-1 text-[11px] font-bold text-white">Conseillé pour toi</span> : null}
+                    <p className="mt-3 text-xl font-semibold tracking-tight">{o.name}</p>
+                    <p className="text-[13px] text-white/70">{o.tagline}</p>
+                    <div className="mt-4"><OfferPrice id={o.id} tier={tier} big={false} /></div>
                   </div>
-                  <div className="mt-5"><OfferPrice id={id} tier={tier} big /></div>
-                  {why && id === initial && <p className="mt-4 rounded-xl bg-black/35 px-3 py-2.5 text-[13px] leading-snug text-white/90"><b className="text-white">Pourquoi pour toi :</b> {why}</p>}
+                  <div className="flex flex-1 flex-col px-5 pb-5">
+                    {st && (
+                      <div className={`mt-1 flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-snug ${st.ok ? 'border border-empire/45 bg-empire/[0.1] text-white' : 'border border-white/10 bg-white/[0.03] text-neutral-500'}`}>
+                        {st.ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-empire" strokeWidth={3} /> : <X className="mt-0.5 h-4 w-4 shrink-0" />}
+                        <span>{st.ok ? <><b>Inclus</b> · {st.label}{st.value ? <> : <b className="text-empire">{st.value}</b></> : null}</> : <>Pas dans cette offre{st.value ? <> ({st.label} : {st.value})</> : null}</>}</span>
+                      </div>
+                    )}
+                    {best && why && <p className="mt-3 text-[12.5px] leading-snug text-white/80"><b className="text-white">Pourquoi pour toi :</b> {why}</p>}
+                    {handle && o.id !== 'idees' && <GiftStrip offer={o.id} handle={handle} now={now} />}
+                    <motion.button type="button" onClick={() => pay(o.id)} disabled={!!paying} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
+                      className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-extrabold transition disabled:opacity-70 ${best ? 'offer-shine bg-empire text-black shadow-[0_0_40px_rgba(218,252,104,0.3)] hover:brightness-110' : 'border border-white/20 bg-white/[0.06] text-white hover:bg-white/[0.12]'}`}>
+                      {paying === o.id ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {o.name} <ArrowRight className="h-4 w-4" /></>}
+                    </motion.button>
+                    {err?.id === o.id && <p className="mt-2 text-center text-sm text-red-400">{err.msg}</p>}
+                    <p className="mt-5 text-xs font-bold text-empire">{o.heading}</p>
+                    <ul className="mt-1">
+                      {o.rows.map((r) => {
+                        const mine = hit?.row === r.label
+                        return (
+                          <li key={r.label} className={`flex items-start gap-2.5 border-b border-dashed border-white/[0.07] py-2 last:border-0 ${mine ? '-mx-2 rounded-lg border-transparent bg-empire/[0.12] px-2' : ''}`}>
+                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-empire" strokeWidth={3} />
+                            <span className="min-w-0"><span className={`block text-[13px] font-semibold ${mine ? 'text-empire' : 'text-white'}`}>{r.label}</span><span className="block text-[11.5px] leading-snug text-neutral-400">{r.desc}</span></span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                    <div className="mt-3 space-y-1 border-t border-white/[0.07] pt-3">
+                      {CHANGES.map((c) => (
+                        <p key={c.label} className={`flex justify-between gap-2 text-[12px] ${hit?.change === c.label ? 'font-bold text-empire' : 'text-neutral-400'}`}><span>{c.label}</span><span className="text-right text-white">{c.values[i]}</span></p>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div className="px-5 pb-5">
-                  {handle && id === 'idees' && <p className="mt-4 text-[13px] text-neutral-500">Ton cadeau n’est pas inclus</p>}
-                  {handle && id !== 'idees' && <GiftStrip offer={id} handle={handle} now={now} />}
-                  <motion.button type="button" onClick={pay} disabled={paying} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}
-                    className="offer-shine mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3.5 text-base font-extrabold text-black shadow-[0_0_40px_rgba(218,252,104,0.3)] hover:brightness-110 disabled:opacity-70">
-                    {paying ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {o.name} <ArrowRight className="h-4 w-4" /></>}
-                  </motion.button>
-                  {err && <p className="mt-2 text-center text-sm text-red-400">{err}</p>}
-                  <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-neutral-500"><Lock className="h-3 w-3" /> Paiement sécurisé par Stripe · sans engagement</p>
-                  <p className="mt-5 text-xs font-bold text-empire">{o.heading}</p>
-                  <ul className="mt-1">
-                    {o.rows.map((r, k) => (
-                      <motion.li key={r.label} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + k * 0.05 }} className="flex items-center gap-3 border-b border-dashed border-white/[0.07] py-2.5 last:border-0">
-                        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white">{r.label}</span><span className="block text-xs text-neutral-400">{r.desc}</span></span>
-                        <Check className="h-4 w-4 shrink-0 text-empire" strokeWidth={3} />
-                      </motion.li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-          <div className="flex flex-col gap-3">
-            {others.map((x) => (
-              <button key={x.id} type="button" onClick={() => setId(x.id)} className="group rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-left opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0">
-                <p className="text-sm font-semibold">{x.name}</p>
-                <p className="text-xs text-neutral-500">{x.tagline}</p>
-                <div className="mt-3"><OfferPrice id={x.id} tier={tier} big={false} /></div>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-neutral-300 group-hover:text-white">Voir cette offre <ArrowRight className="h-3 w-3" /></span>
-              </button>
-            ))}
-          </div>
+              </motion.div>
+            )
+          })}
         </div>
+        <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-neutral-500"><Lock className="h-3 w-3" /> Paiement sécurisé par Stripe · sans engagement</p>
       </div>
     </Modal>
   )

@@ -17,7 +17,7 @@ import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
-import { contextOffer, savedEmail, type OfferId } from './offers'
+import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, type ActionKey } from './offers'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
@@ -1210,7 +1210,7 @@ function Shell() {
   // Son mois de contenus, ouvert depuis le récap en direct.
   const [month, setMonth] = useState(false)
   // Les recommandations de son analyse, à débloquer : la fenêtre des 3 offres.
-  const [unlock, setUnlock] = useState<{ label: string; offer: OfferId } | null>(null)
+  const [unlock, setUnlock] = useState<{ label: string; action: ActionKey } | null>(null)
 
   const [ask, setAsk] = useState<Ask | null>(null)
   const [plan, setPlan] = useState<Plan5Id>('growth')
@@ -1421,7 +1421,6 @@ function Shell() {
       <div id="top" />
       <Hero {...acc} />
       <div className="px-4 pb-12 sm:px-6 md:pb-16"><Rise className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></Rise></div>
-      <MonthBeforeAfter />
       <Scene jump={jump} onTry={(id, beta) => {
         toolBeta.current = beta
         if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Top des posts Empire' }); return }
@@ -1430,6 +1429,8 @@ function Shell() {
         if (!account) { const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id); setGate({ id, label: l?.label || 'Empire', Icon: l?.icon || Sparkles }); return }
         setTool(id)
       }} />
+      {/* Le calendrier du mois tout en bas, en dernière chance avant de donner son compte : en haut, il ralentissait l'arrivée. */}
+      <MonthBeforeAfter />
       <Final {...acc} />
       <AnimatePresence>
         {gate && (
@@ -1450,8 +1451,8 @@ function Shell() {
         />
       )}
       <AnimatePresence>
-        {month && profile && !step && !unlock && <AnalysisSheet key="analysis" profile={profile} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, offer) => setUnlock({ label, offer })} onClose={() => setMonth(false)} />}
-        {unlock && <OfferGate key="unlock" ask={{ label: unlock.label }} initial={unlock.offer} why={unlock.offer === contextOffer(profile).offer ? contextOffer(profile).why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} onClose={() => setUnlock(null)} />}
+        {month && profile && !step && !unlock && <AnalysisSheet key="analysis" profile={profile} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action) => setUnlock({ label, action })} onClose={() => setMonth(false)} />}
+        {unlock && <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={maxOffer(ACTION_FEATURE[unlock.action].offer, contextOffer(profile).offer)} why={maxOffer(ACTION_FEATURE[unlock.action].offer, contextOffer(profile).offer) === contextOffer(profile).offer ? contextOffer(profile).why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} onClose={() => setUnlock(null)} />}
       </AnimatePresence>
       <AnimatePresence>
         {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={() => setStep('pay')} />}

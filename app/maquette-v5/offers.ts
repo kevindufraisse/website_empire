@@ -40,6 +40,7 @@ export const OFFERS: readonly Offer[] = [
       { label: 'Clipping par ton équipe', desc: 'Elle repartage tes posts automatiquement' },
       { label: 'Shooting photo IA', desc: 'Des photos pro de toi, sans photographe' },
       { label: 'Live chaque semaine', desc: 'Et la communauté WhatsApp' },
+      { label: 'API Empire', desc: 'Connecte Empire à tes outils' },
     ],
   },
   {
@@ -149,4 +150,35 @@ export function savedEmail(): string {
 }
 export function saveEmail(e: string) {
   try { localStorage.setItem(EMAIL_KEY, e) } catch { /* l'email vaut pour cette visite */ }
+}
+
+/** Les actions de l'analyse : chacune est une ligne d'une offre (ou de la bande « Ce qui change »). */
+export type ActionKey = 'copy' | 'clone' | 'format' | 'reaction' | 'watch' | 'cascade' | 'repost' | 'trial' | 'nets' | 'welcome' | 'keyword' | 'sales' | 'mail' | 'long' | 'link'
+export const ACTION_FEATURE: Record<ActionKey, { offer: OfferId; row?: string; change?: string }> = {
+  copy: { offer: 'idees', row: 'Copier un reel viral' },
+  clone: { offer: 'idees', row: 'Clone IA' },
+  format: { offer: 'idees', row: 'Tes idées en formats viraux' },
+  reaction: { offer: 'idees', row: 'Tes idées en formats viraux' },
+  watch: { offer: 'idees', row: 'Ce qui marche dans ta niche' },
+  cascade: { offer: 'vues', row: 'Contenus en cascade' },
+  repost: { offer: 'vues', row: 'Repartage automatique' },
+  trial: { offer: 'vues', row: 'Reels d’essai automatiques' },
+  nets: { offer: 'vues', change: 'Publication automatique' },
+  welcome: { offer: 'clients', row: 'Message automatique aux abonnés' },
+  keyword: { offer: 'clients', row: 'Commentaire vers DM' },
+  sales: { offer: 'clients', row: 'Posts de vente automatiques' },
+  mail: { offer: 'clients', row: 'Newsletter de vente' },
+  long: { offer: 'clients', row: 'Tes vidéos longues en formats viraux' },
+  link: { offer: 'vues', change: 'Liens suivis' },
+}
+const OFFER_INDEX: Record<OfferId, number> = { idees: 0, vues: 1, clients: 2 }
+/** L'action dans une offre : incluse ou non, et sa valeur quand elle change d'une offre à l'autre (« 1 réseau », « 7 réseaux »). */
+export function actionIn(offer: OfferId, action: ActionKey): { ok: boolean; label: string; value?: string } {
+  const f = ACTION_FEATURE[action]
+  const ok = RANK[offer] >= RANK[f.offer]
+  if (f.change) {
+    const c = CHANGES.find((x) => x.label === f.change)!
+    return { ok, label: c.label, value: c.values[OFFER_INDEX[offer]] }
+  }
+  return { ok, label: f.row! }
 }
