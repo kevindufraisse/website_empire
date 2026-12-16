@@ -304,7 +304,7 @@ function WelcomeOfferCard({ offer, onTake }: { offer: WelcomeOffer; onTake: () =
  * Une fois le compte donné : une ligne, qui dit clairement qu'il est connecté. Les autres réseaux tiennent dans un petit bouton.
  * Le bouton « Voir sur mon compte » n'est qu'en bas de page : en haut, c'est le scan qui mène à la suite.
  */
-function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, onExample, seeButton = false }: { account: Account; profile: Profile | null; loading: boolean; onChange: () => void; onMore: () => void; onSee: () => void; onExample?: () => void; seeButton?: boolean }) {
+function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, seeButton = false }: { account: Account; profile: Profile | null; loading: boolean; onChange: () => void; onMore: () => void; onSee: () => void; seeButton?: boolean }) {
   const others = ACC_NETS.filter((x) => x.n !== account.net)
   const ins = useInsight()
   const comp = useCompetitors()
@@ -356,7 +356,6 @@ function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, onE
       </div>
       {fix && comp.askNiche && <NicheAsk className="mt-2.5" onAsk={(n) => { comp.askNiche?.(n); setFix(false) }} />}
       {/* Compte illisible : il peut toujours regarder sur un exemple, comme avant de l'avoir tapé. */}
-      {!loading && !profile && onExample && <p className="mt-2.5 text-center text-sm text-neutral-500"><button type="button" onClick={onExample} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">je n’ai pas encore de compte</button></p>}
       {seeButton && <button type="button" onClick={onSee} className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110">Voir sur mon compte <ArrowRight className="h-4 w-4" /></button>}
     </motion.div>
   )
@@ -647,7 +646,7 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
         <HeroH1 />
         <HeroSub />
         <div id="scan-anchor" className="mt-9 flex w-full scroll-mt-24 flex-col items-center">
-          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} onExample={() => onGo(null)} /> : <><AccountField onGo={onGo} /><ReelWall /></>}
+          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AccountField onGo={onGo} /><ReelWall /></>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
           {account && (profile || profileLoading) && onMonth && <LiveReveal profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
           {scan && comp && onFormats && onWatch && <ScanReveal key={`${scan.profile.handle}-${scan.example ? 'ex' : 'me'}`} scan={scan} comp={comp} onFormats={onFormats} onWatch={onWatch} failedNet={account?.net} />}
@@ -1143,7 +1142,7 @@ function Final({ account, profile, profileLoading, onGo, onChange, onMore, onSee
         </Rise>
         <Rise className="relative mt-10 flex w-full justify-center">
           <span aria-hidden className="pointer-events-none absolute -inset-x-10 -inset-y-16 -z-10 blur-2xl" style={{ background: 'radial-gradient(closest-side, rgba(218,252,104,0.22), transparent)' }} />
-          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} onExample={() => onGo(null)} seeButton /> : <AccountField onGo={onGo} big />}
+          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} seeButton /> : <AccountField onGo={onGo} big />}
         </Rise>
       </div>
     </section>
