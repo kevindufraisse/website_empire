@@ -17,7 +17,7 @@ import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
-import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, type ActionKey } from './offers'
+import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, toolAction, type ActionKey } from './offers'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
@@ -493,6 +493,29 @@ function StickyAccountBar({ onGo }: { onGo: (a: Account) => void }) {
             </form>
             <button type="button" onClick={close} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-neutral-400 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
           </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** Son compte est lu : pendant qu'il scrolle, un bouton en bas le ramène à son analyse. */
+function StickyAnalysisBar({ handle, photo, onSee }: { handle: string; photo?: string | null; onSee: () => void }) {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const on = () => setShow(window.scrollY > 600)
+    on(); window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div key="sticky-analysis" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25, ease }} className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:pb-5">
+          <button type="button" onClick={onSee} className="mx-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-empire/50 bg-[#101012]/95 p-1.5 pl-2 text-left shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+            {photo ? <img src={photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-empire text-sm font-bold uppercase text-black">{handle[0]}</span>}
+            <span className="min-w-0 flex-1 truncate text-sm text-neutral-300">L’analyse de <b className="text-white">@{handle}</b> est prête</span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-empire px-3.5 py-2 text-sm font-bold text-black">Voir mon analyse <ArrowRight className="h-4 w-4" /></span>
+          </button>
         </motion.div>
       )}
     </AnimatePresence>
@@ -1210,7 +1233,7 @@ function Shell() {
   // Son mois de contenus, ouvert depuis le récap en direct.
   const [month, setMonth] = useState(false)
   // Les recommandations de son analyse, à débloquer : la fenêtre des 3 offres.
-  const [unlock, setUnlock] = useState<{ label: string; action: ActionKey } | null>(null)
+  const [unlock, setUnlock] = useState<{ label: string; action?: ActionKey } | null>(null)
 
   const [ask, setAsk] = useState<Ask | null>(null)
   const [plan, setPlan] = useState<Plan5Id>('growth')
@@ -1352,8 +1375,11 @@ function Shell() {
   /** Lancer quelque chose : voir était gratuit, obtenir demande un compte, garder demande une formule. Déjà payé : c'est lancé tout de suite. */
   const launch: Launch = (what) => {
     setAsk({ ...what, handle: account?.handle ?? null })
-    // L'email, puis direction l'onboarding de l'app : le compte et le paiement se font dans Empire.
-    setStep(paid ? 'launched' : 'signup')
+    if (paid) { setStep('launched'); return }
+    // Pas d'email redemandé : il paie pour qu'Empire le fasse, dans les 3 offres côte à côte.
+    const action = toolAction(tool)
+    setTool(null)
+    setUnlock({ label: what.label.charAt(0).toLowerCase() + what.label.slice(1), action })
   }
   const more = () => launch({ label: 'tes autres réseaux' })
   const takeOffer = () => { setPlan('growth'); launch({ label: 'Empire Growth' }) }
@@ -1385,6 +1411,11 @@ function Shell() {
     window.addEventListener(OPEN_TOOL_EVENT, on)
     return () => window.removeEventListener(OPEN_TOOL_EVENT, on)
   }, [])
+  // Dans l'analyse, chaque recommandation montre l'animation et le texte de sa fonctionnalité sur le site.
+  const featureView = (id: string) => {
+    const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id)
+    return l ? { usage: l.usage, phone: <FeaturePhone line={l} scale={0.56} /> } : null
+  }
   const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: takeOffer, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') }, tagline: quick.value?.tagline || quick.value?.niche, onMonth: () => setMonth(true) }
   useEffect(() => { document.body.style.overflow = step || tool || month ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool, month])
   const [jump, setJump] = useState<Jump | null>(null)
@@ -1451,8 +1482,12 @@ function Shell() {
         />
       )}
       <AnimatePresence>
-        {month && profile && !step && !unlock && <AnalysisSheet key="analysis" profile={profile} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action) => setUnlock({ label, action })} onClose={() => setMonth(false)} />}
-        {unlock && <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={maxOffer(ACTION_FEATURE[unlock.action].offer, contextOffer(profile).offer)} why={maxOffer(ACTION_FEATURE[unlock.action].offer, contextOffer(profile).offer) === contextOffer(profile).offer ? contextOffer(profile).why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} onClose={() => setUnlock(null)} />}
+        {month && profile && !step && !unlock && <AnalysisSheet key="analysis" profile={profile} feature={featureView} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action) => setUnlock({ label, action })} onClose={() => setMonth(false)} />}
+        {unlock && (() => {
+          const ctx = contextOffer(profile)
+          const rec = unlock.action ? maxOffer(ACTION_FEATURE[unlock.action].offer, ctx.offer) : ctx.offer
+          return <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={rec} why={rec === ctx.offer ? ctx.why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} onClose={() => setUnlock(null)} />
+        })()}
       </AnimatePresence>
       <AnimatePresence>
         {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={() => setStep('pay')} />}
@@ -1461,6 +1496,7 @@ function Shell() {
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>
       {!account && !tool && !step && !gate && <StickyAccountBar onGo={(a) => go(a)} />}
+      {account && profile && !month && !tool && !step && !gate && !unlock && <StickyAnalysisBar handle={profile.handle} photo={profile.photo} onSee={() => setMonth(true)} />}
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>

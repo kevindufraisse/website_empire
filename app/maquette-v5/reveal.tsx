@@ -12,7 +12,7 @@ import { ArrowDown, ArrowRight, Check } from 'lucide-react'
 import { Modal } from './gates'
 import { ACTION_FEATURE, SELLS, giftStart, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
 import { median } from './insight'
-import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile } from './profile'
+import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Remake } from './profile'
 
 const ease = [0.22, 1, 0.36, 1] as const
 
@@ -345,32 +345,36 @@ const FORMAT_HOW: Record<string, string> = {
   pourcontre: 'Chaque élément va dans « pour » ou « contre ».',
   questions: 'Une fausse FAQ, comme le sticker « Pose-moi une question » d’Instagram.',
 }
-const FORMAT_CTA: Record<string, string> = { classement: 'Faire ce classement', devine: 'Faire ce devine', pourcontre: 'Faire ce pour ou contre', questions: 'Faire cette FAQ' }
 const NET_NAME: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn' }
 
-/** Une recommandation : ce qu'on a vu (sur son compte ou chez un concurrent), ce qu'il doit faire, et ce qu'Empire fait si on clique. */
-type Reco = {
+/** Un bouton d'une recommandation : ce qu'Empire fait, en clair, et l'action qu'il paie. */
+type Option = { label: string; desc: string; action: ActionKey }
+/**
+ * Une recommandation : ce qu'on a vu sur son compte ou chez un concurrent (avec la vraie image et le vrai chiffre),
+ * ce qu'on lui conseille, ce qu'Empire fait (le texte de la fonctionnalité sur le site), et l'animation du site à côté.
+ */
+type Block = {
   key: string
-  action: ActionKey
-  tag: string
-  thumb?: string | null
-  thumbViews?: number
+  offer: OfferId
+  /** La fonctionnalité du site : son animation et son texte « comment ça marche ». */
+  line: string
+  seen: { thumb?: string | null; views?: number; tag: string; text: string; people?: { handle: string; photo?: string | null }[] }
   title: string
-  text: string
-  /** Ce qu'Empire a déjà préparé pour lui : un titre, des éléments, une première phrase. */
   detail?: { label: string; value: string }[]
-  cta: string
+  formats?: Remake[]
+  options: Option[]
 }
 
 const followersKey = (h: string) => `empire_followers_${h.toLowerCase()}`
 const quote = (s?: string, n = 60) => `« ${shortCaption(s, n) || 'ton post'} »`
+/** Un reel qui demande de commenter un mot : un post « lead magnet ». */
+const ASKS_COMMENT = /\bcommente|comment\s+["“«]?[A-Z]{3,}|écris\s+["“«]?[A-Z]{3,}/i
 
-/** Une recommandation par fonctionnalité, seulement quand ses vraies données la justifient. */
-function useRecos(profile: Profile): Reco[] {
+/** Les recommandations, une par fonctionnalité, seulement quand ses vraies données la justifient. */
+function useBlocks(profile: Profile): Block[] {
   const comp = useCompetitors()
   const ins = useInsight()
   // Ses abonnés à sa visite précédente, sur cet appareil : le seul « nouveaux abonnés » qu'on peut dire vrai.
-  // Lu avant d'écrire : le relevé du jour ne doit jamais effacer celui de la visite d'avant.
   const [prev] = useState<{ n: number; at: number } | null>(() => {
     try { return JSON.parse(localStorage.getItem(followersKey(profile.handle)) || 'null') } catch { return null }
   })
@@ -383,139 +387,195 @@ function useRecos(profile: Profile): Reco[] {
     } catch { /* rien à comparer */ }
   }, [profile.handle, profile.followers])
   return useMemo(() => {
-    const out: Reco[] = []
+    const out: Block[] = []
     const posts = profile.posts
     const net = NET_NAME[profile.net] || 'ton réseau'
     const top = [...posts].filter((p) => p.views > 0).sort((x, y) => y.views - x.views)[0]
     const reels = comp.list.flatMap((c) => (c.best ? [c.best] : [])).filter((r) => r.views > 0).sort((x, y) => y.views - x.views)
     const who = (r: { author?: string }) => `@${r.author || 'un concurrent'}`
+    const subject = ins.value?.subject
 
     // Idées en vues
     const r0 = reels[0]
     if (r0) {
-      out.push({ key: 'copy', action: 'copy', tag: `Chez ${who(r0)}`, thumb: r0.thumb, thumbViews: r0.views, cta: 'Refaire ce reel',
-        title: `Refais ce reel de ${who(r0)}`, text: `Il a fait ${fmtViews(r0.views)} vues. Empire écrit ton script à partir de ce qu’il dit, avec tes mots, et le monte.` })
-      out.push({ key: 'clone', action: 'clone', tag: `Chez ${who(r0)}`, thumb: r0.thumb, thumbViews: r0.views, cta: 'Le cloner avec mon visage',
-        title: 'Publie-le avec ton visage', text: 'Le même reel, avec ton visage et ta voix, sans te filmer.' })
+      out.push({ key: 'remake', offer: 'idees', line: 'copy', title: 'Ce reel a percé dans ta niche. Refais-le à ta façon.',
+        seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)}`, text: `${quote(r0.caption, 70)} a fait ${fmtViews(r0.views)} vues.` },
+        options: [
+          { label: 'Le copier', desc: 'Tu te filmes. Empire écrit ton script à partir de ce qu’il dit, avec tes mots, et monte ta vidéo.', action: 'copy' },
+          { label: 'Le cloner', desc: 'Ton visage et ta voix sur ce reel, sans te filmer.', action: 'clone' },
+          { label: 'Réagir dessus', desc: 'Tu réagis face caméra, Empire monte les deux ensemble.', action: 'reaction' },
+        ] })
     }
-    for (const rm of ins.value?.remakes ?? []) {
-      if (!FORMAT_HOW[rm.format]) continue
-      const detail = [{ label: 'Titre', value: `« ${rm.title} »` }]
-      if (rm.items?.length) detail.push({ label: rm.format === 'questions' ? 'Les questions' : 'Les éléments', value: rm.items.join(' · ') })
-      if (rm.hook) detail.push({ label: 'Ta première phrase', value: `« ${rm.hook} »` })
-      out.push({ key: `format-${rm.format}`, action: 'format', tag: top ? `Ton post · ${fmtViews(top.views)} vues` : 'Ton post', thumb: top?.thumb, thumbViews: top?.views, cta: FORMAT_CTA[rm.format],
-        title: `Refais ${quote(top?.caption, 40)} en ${FORMAT_NAMES[rm.format]}`, text: FORMAT_HOW[rm.format], detail })
-    }
-    const r1 = reels[1] || r0
-    if (r1) {
-      out.push({ key: 'reaction', action: 'reaction', tag: `Chez ${who(r1)}`, thumb: r1.thumb, thumbViews: r1.views, cta: 'Faire ma réaction',
-        title: `Fais une réaction à ce reel de ${who(r1)}`, text: `Il a fait ${fmtViews(r1.views)} vues. Tu réagis dessus face caméra, Empire monte les deux ensemble.` })
+    const remakes = (ins.value?.remakes ?? []).filter((r) => FORMAT_HOW[r.format])
+    if (top && remakes.length) {
+      out.push({ key: 'formats', offer: 'idees', line: 'formats', title: `Il a marché. Refais-le dans les formats qui percent.`,
+        seen: { thumb: top.thumb, views: top.views, tag: 'Ton post le plus vu', text: `${quote(top.caption, 70)} a fait ${fmtViews(top.views)} vues${subject ? `. Le sujet : ${subject}` : ''}.` },
+        formats: remakes,
+        options: [{ label: 'Refaire mon post dans ces formats', desc: 'Empire écrit le script de chaque format et monte la vidéo.', action: 'format' }] })
     }
     if (comp.list.length >= 2) {
-      const names = comp.list.slice(0, 3).map((c) => `@${c.handle}`).join(', ')
-      out.push({ key: 'watch', action: 'watch', tag: 'Dans ta niche', cta: 'Suivre ces comptes',
-        title: `${names} percent dans ta niche`, text: 'Chaque matin, vois leurs posts qui ont le plus de vues, et refais ceux qui marchent.' })
+      const people = comp.list.slice(0, 4).map((c) => ({ handle: c.handle, photo: c.photo }))
+      out.push({ key: 'watch', offer: 'idees', line: 'watch', title: 'Sache chaque matin ce qui marche chez eux.',
+        seen: { tag: 'Dans ta niche', text: `${people.map((p) => `@${p.handle}`).join(', ')} percent en ce moment.`, people },
+        options: [{ label: 'Suivre ces comptes', desc: 'Chaque matin, leurs posts qui ont le plus de vues, prêts à refaire.', action: 'watch' }] })
     }
 
     // Vues en abonnés
-    const src = profile.net === 'linkedin' ? null : top
-    if (src) {
-      out.push({ key: 'cascade', action: 'cascade', tag: `Ton post · ${fmtViews(src.views)} vues`, thumb: src.thumb, thumbViews: src.views, cta: 'Écrire ce post LinkedIn',
-        title: `Fais un post LinkedIn de ${quote(src.caption, 40)}`, text: 'Empire écrit le post à partir de ta vidéo, avec tes mots, et le publie.' })
-    } else if (top) {
-      out.push({ key: 'cascade', action: 'cascade', tag: `Ton post · ${fmtViews(top.views)} vues`, thumb: top.thumb, thumbViews: top.views, cta: 'En faire une vidéo',
-        title: `Fais une vidéo de ${quote(top.caption, 40)}`, text: 'Ton post LinkedIn devient une vidéo, publiée sur tes autres réseaux.' })
+    if (top) {
+      out.push({ key: 'nets', offer: 'vues', line: 'nets', title: `Ton post ne vit que sur ${net}. Fais-le vivre partout.`,
+        seen: { thumb: top.thumb, views: top.views, tag: 'Ton post le plus vu', text: `${quote(top.caption, 70)} n’a été publié que sur ${net}.` },
+        options: [
+          { label: 'Publier sur 7 réseaux', desc: 'Instagram, TikTok, YouTube et plus, sans rien refaire.', action: 'nets' },
+          profile.net === 'linkedin'
+            ? { label: 'En faire une vidéo', desc: 'Ton post devient une vidéo, publiée sur tes autres réseaux.', action: 'cascade' }
+            : { label: 'En faire un post LinkedIn', desc: 'Empire écrit le post à partir de ta vidéo, avec tes mots.', action: 'cascade' },
+        ] })
     }
-    const big = posts.filter((p) => p.views >= 10_000)
+    const big = posts.filter((p) => p.views >= 10_000).sort((x, y) => y.views - x.views)
     if (big.length) {
-      out.push({ key: 'repost', action: 'repost', tag: 'Tes posts qui ont marché', thumb: big[0].thumb, thumbViews: big[0].views, cta: big.length > 1 ? 'Les republier' : 'Le republier',
-        title: big.length > 1 ? `Tes ${big.length} posts à plus de 10 000 vues peuvent repartir` : 'Ton post à plus de 10 000 vues peut repartir',
-        text: 'Empire les republie tout seul, pour aller chercher de nouvelles vues.' })
+      out.push({ key: 'repost', offer: 'vues', line: 'repost', title: big.length > 1 ? `Tes ${big.length} posts à plus de 10 000 vues peuvent repartir.` : 'Ton post à plus de 10 000 vues peut repartir.',
+        seen: { thumb: big[0].thumb, views: big[0].views, tag: 'Tes posts qui ont marché', text: `${big.length > 1 ? `${big.length} de tes ${posts.length} derniers posts` : `1 de tes ${posts.length} derniers posts`} ${big.length > 1 ? 'ont' : 'a'} dépassé 10 000 vues.` },
+        options: [{ label: big.length > 1 ? 'Les republier' : 'Le republier', desc: 'Empire les republie tout seul, pour aller chercher de nouvelles vues.', action: 'repost' }] })
     }
     if (profile.net === 'instagram' && top) {
-      out.push({ key: 'trial', action: 'trial', tag: 'Ceux qui ne te suivent pas', thumb: top.thumb, thumbViews: top.views, cta: 'Lancer en reel d’essai',
-        title: 'Montre tes reels à des gens qui ne te suivent pas encore', text: 'Empire publie tes reels en « reel d’essai » Instagram : ils sont montrés uniquement à des non-abonnés.' })
+      out.push({ key: 'trial', offer: 'vues', line: 'trial', title: 'Montre tes reels à des gens qui ne te suivent pas encore.',
+        seen: { thumb: top.thumb, views: top.views, tag: 'Tes reels', text: `Tes reels partent d’abord chez tes ${profile.followers != null ? fmtViews(profile.followers) + ' ' : ''}abonnés.` },
+        options: [{ label: 'Lancer en reel d’essai', desc: 'Empire les publie en « reel d’essai » Instagram : montrés uniquement à des non-abonnés.', action: 'trial' }] })
     }
-    out.push({ key: 'nets', action: 'nets', tag: 'Tes réseaux', cta: 'Publier sur 7 réseaux',
-      title: `Tes posts ne vivent que sur ${net}`, text: 'Empire publie chacun sur 7 réseaux : Instagram, TikTok, YouTube et plus.' })
     const sells = posts.filter((p) => SELLS.test(p.caption || '')).length
     if (posts.length >= 3 && sells === 0 && !/https?:\/\//i.test(profile.bio || '')) {
-      out.push({ key: 'link', action: 'link', tag: 'Ce qui manque', cta: 'Créer mon lien de vente',
-        title: 'Aucun lien dans tes posts', text: `Aucun de tes ${posts.length} derniers posts ne renvoie vers ce que tu vends. Crée ton lien de vente : Empire te dit quel post te rapporte des clients.` })
+      out.push({ key: 'link', offer: 'vues', line: 'link', title: 'Sache quel post te rapporte des clients.',
+        seen: { tag: 'Ce qui manque', text: `Aucun de tes ${posts.length} derniers posts ne renvoie vers ce que tu vends.` },
+        options: [{ label: 'Créer mon lien suivi', desc: 'Un lien suivi dans tes posts : tu vois lequel t’amène des clients.', action: 'link' }] })
     }
 
     // Abonnés en clients
     if (profile.followers != null) {
       const gained = prev && profile.followers > prev.n ? profile.followers - prev.n : 0
-      out.push({ key: 'welcome', action: 'welcome', tag: 'Tes abonnés', cta: 'Accueillir mes abonnés',
-        title: gained ? `Tu as eu ${fmtViews(gained)} nouveaux abonnés : dis-leur bonjour` : `Dis bonjour à chaque nouvel abonné de tes ${fmtViews(profile.followers)}`,
-        text: gained
-          ? `Depuis ta dernière visite, le ${new Date(prev!.at).toLocaleDateString('fr-FR')}. Empire leur envoie un message automatique, leur réponse devient un lead.`
-          : 'Empire envoie un message automatique à chaque nouveau, sa réponse devient un lead.' })
+      out.push({ key: 'welcome', offer: 'clients', line: 'welcome', title: 'Dis bonjour à chaque nouvel abonné. Sa réponse devient un lead.',
+        seen: { tag: 'Tes abonnés', text: gained
+          ? `${fmtViews(gained)} nouveaux abonnés depuis ta dernière visite, le ${new Date(prev!.at).toLocaleDateString('fr-FR')}.`
+          : `Tu as ${fmtViews(profile.followers)} abonnés. Chaque nouveau arrive sans un mot de toi.` },
+        options: [{ label: 'Accueillir mes abonnés', desc: 'Empire envoie un message automatique à chaque nouvel abonné.', action: 'welcome' }] })
     }
+    const magnet = comp.list.flatMap((c) => c.reels || []).find((r) => ASKS_COMMENT.test(r.caption || ''))
     const talk = [...posts].sort((x, y) => (y.comments || 0) - (x.comments || 0))[0]
     if (talk && (talk.comments || 0) >= 10) {
-      out.push({ key: 'keyword', action: 'keyword', tag: `Ton post · ${fmtViews(talk.comments || 0)} commentaires`, thumb: talk.thumb, thumbViews: talk.views, cta: 'Choisir mon mot-clé',
-        title: `${quote(talk.caption, 40)} a ${fmtViews(talk.comments || 0)} commentaires`, text: 'Ajoute un mot à commenter : chaque personne qui le commente reçoit ta ressource en DM.' })
+      out.push({ key: 'keyword', offer: 'clients', line: 'keyword', title: 'Ceux qui commentent sont prêts à recevoir ta ressource.',
+        seen: { thumb: talk.thumb, views: talk.views, tag: `Ton post · ${fmtViews(talk.comments || 0)} commentaires`, text: `${quote(talk.caption, 70)} a eu ${fmtViews(talk.comments || 0)} commentaires.` },
+        options: [{ label: 'Choisir mon mot-clé', desc: 'Un mot à commenter : chaque personne qui le commente reçoit ta ressource en DM.', action: 'keyword' }] })
+    } else if (magnet) {
+      out.push({ key: 'keyword', offer: 'clients', line: 'keyword', title: 'Ton concurrent fait commenter un mot. Fais pareil avec ta ressource.',
+        seen: { thumb: magnet.thumb, views: magnet.views, tag: `Chez ${who(magnet)}`, text: `${quote(magnet.caption, 70)} : il demande de commenter pour recevoir sa ressource.` },
+        options: [{ label: 'Choisir mon mot-clé', desc: 'Un mot à commenter : chaque personne qui le commente reçoit ta ressource en DM.', action: 'keyword' }] })
     }
     if (posts.length >= 3 && sells === 0) {
-      out.push({ key: 'sales', action: 'sales', tag: 'Ce qui manque', cta: 'Lancer mes posts de vente',
-        title: `Aucun de tes ${posts.length} derniers posts ne vend`, text: 'Empire publie chaque semaine une story, un carrousel ou un reel de vente.' })
+      out.push({ key: 'sales', offer: 'clients', line: 'sales', title: 'Vends chaque semaine, sans y penser.',
+        seen: { tag: 'Ce qui manque', text: `Aucun de tes ${posts.length} derniers posts ne vend.` },
+        options: [{ label: 'Lancer mes posts de vente', desc: 'Empire publie chaque semaine une story, un carrousel ou un reel de vente.', action: 'sales' }] })
     }
     const nl = ins.value?.newsletter
-    if (nl?.subject) {
-      out.push({ key: 'mail', action: 'mail', tag: 'Ton meilleur post', thumb: top?.thumb, thumbViews: top?.views, cta: 'Envoyer cette newsletter',
-        title: 'Ton meilleur post devient une newsletter', text: 'Empire l’écrit avec tes mots, pour ta liste.', detail: [{ label: 'Objet', value: `« ${nl.subject} »` }] })
+    if (nl?.subject && top) {
+      out.push({ key: 'mail', offer: 'clients', line: 'mail', title: 'Ton meilleur post devient une newsletter.',
+        seen: { thumb: top.thumb, views: top.views, tag: 'Ton post le plus vu', text: `${quote(top.caption, 70)}, réécrit pour ta liste.` },
+        detail: [{ label: 'Objet', value: `« ${nl.subject} »` }],
+        options: [{ label: 'Envoyer cette newsletter', desc: 'Empire l’écrit avec tes mots, avec ton lien suivi.', action: 'mail' }] })
     }
     if (profile.net === 'youtube' && top) {
-      out.push({ key: 'long', action: 'long', tag: `Ta vidéo · ${fmtViews(top.views)} vues`, thumb: top.thumb, thumbViews: top.views, cta: 'Découper ma vidéo',
-        title: `Découpe ${quote(top.caption, 40)} en reels`, text: 'Dans les formats qui marchent, publiés sur tes réseaux.' })
+      out.push({ key: 'long', offer: 'clients', line: 'long', title: 'Ta vidéo longue devient des reels.',
+        seen: { thumb: top.thumb, views: top.views, tag: 'Ta vidéo', text: `${quote(top.caption, 70)} a fait ${fmtViews(top.views)} vues.` },
+        options: [{ label: 'Découper ma vidéo', desc: 'Notre équipe la découpe dans les formats qui marchent.', action: 'long' }] })
     }
     return out
   }, [profile, comp.list, ins.value, prev])
 }
 
-const SECTIONS: { id: OfferId; title: string }[] = [
-  { id: 'idees', title: 'Pour faire des vues' },
-  { id: 'vues', title: 'Pour gagner des abonnés' },
-  { id: 'clients', title: 'Pour trouver des clients' },
+const SECTIONS: { id: OfferId; name: string; title: string }[] = [
+  { id: 'idees', name: 'Idées en vues', title: 'Pour faire des vues' },
+  { id: 'vues', name: 'Vues en abonnés', title: 'Pour gagner des abonnés' },
+  { id: 'clients', name: 'Abonnés en clients', title: 'Pour trouver des clients' },
 ]
 
-function RecoCard({ r, i, onGo }: { r: Reco; i: number; onGo: () => void }) {
+/** Ce que la page d'accueil sait montrer d'une fonctionnalité : son texte et son animation. */
+export type FeatureView = (line: string) => { usage: string; phone: ReactNode } | null
+
+/** « Le copier » sur le bouton, « le copier » dans la fenêtre des offres ; « mes » devient « tes ». */
+const toYou = (c: string) => c.toLowerCase().replace(/\bmes\b/g, 'tes').replace(/\bma\b/g, 'ta').replace(/\bmon\b/g, 'ton')
+
+function BlockCard({ b, n, feature, live, onGo }: { b: Block; n: number; feature?: FeatureView; live: boolean; onGo: (o: Option) => void }) {
+  const f = live ? feature?.(b.line) : null
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.1 + i * 0.05 }}
-      className="group flex gap-4 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#16171a] to-[#0e0f11] p-3.5 transition hover:border-empire/50">
-      {r.thumb !== undefined && (
-        <div className="relative h-[124px] w-[76px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10">
-          <Img src={r.thumb} className="h-full w-full" />
-          <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-          {!!r.thumbViews && <span className="absolute bottom-1.5 left-1.5 text-[11px] font-bold text-white">{fmtViews(r.thumbViews)}</span>}
+    <motion.article initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.5, ease }}
+      className="grid gap-5 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#17181b] to-[#0e0f11] p-4 sm:p-6 md:grid-cols-[1fr_auto]">
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">Recommandation {n}</p>
+        {/* Ce qu'on a vu */}
+        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5 pr-4">
+          {b.seen.thumb !== undefined && (
+            <div className="relative h-[84px] w-[56px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10">
+              <Img src={b.seen.thumb} className="h-full w-full" />
+              <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+              {!!b.seen.views && <span className="absolute bottom-1 left-1 text-[10px] font-bold text-white">{fmtViews(b.seen.views)}</span>}
+            </div>
+          )}
+          {b.seen.people && (
+            <div className="flex shrink-0 -space-x-2 pl-1">
+              {b.seen.people.map((p) => p.photo ? <Img key={p.handle} src={p.photo} className="h-10 w-10 rounded-full ring-2 ring-[#16171a]" /> : <span key={p.handle} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xs font-bold uppercase ring-2 ring-[#16171a]">{p.handle[0]}</span>)}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-empire">{b.seen.tag}</p>
+            <p className="mt-0.5 text-[13.5px] leading-snug text-neutral-200">{b.seen.text}</p>
+          </div>
         </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-empire">{r.tag}</p>
-        <p className="mt-1 text-[16px] font-semibold leading-snug text-white">{r.title}</p>
-        <p className="mt-1 text-[13px] leading-snug text-neutral-400">{r.text}</p>
-        {r.detail && (
-          <dl className="mt-2 space-y-1 rounded-xl bg-white/[0.04] px-3 py-2 text-[12.5px] leading-snug">
-            {r.detail.map((d) => <div key={d.label}><dt className="inline text-neutral-500">{d.label} : </dt><dd className="inline text-neutral-100">{d.value}</dd></div>)}
+        {/* Ce qu'on lui conseille */}
+        <h3 className="mt-4 text-balance text-[1.45rem] font-semibold leading-[1.15] tracking-[-0.03em] text-white sm:text-[1.7rem]">{b.title}</h3>
+        {b.detail && (
+          <dl className="mt-3 space-y-1 rounded-xl bg-white/[0.04] px-3 py-2 text-[13px] leading-snug">
+            {b.detail.map((d) => <div key={d.label}><dt className="inline text-neutral-500">{d.label} : </dt><dd className="inline text-neutral-100">{d.value}</dd></div>)}
           </dl>
         )}
-        <div className="mt-auto pt-3">
-          <button type="button" onClick={onGo} className="inline-flex items-center gap-1.5 rounded-xl bg-empire px-3.5 py-2 text-[13px] font-bold text-black transition hover:brightness-110">{r.cta} <ArrowRight className="h-3.5 w-3.5" /></button>
+        {b.formats && (
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            {b.formats.map((r) => (
+              <div key={r.format} className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                <p className="text-[12px] font-bold text-empire">{FORMAT_NAMES[r.format]}</p>
+                <p className="mt-0.5 text-[11.5px] leading-snug text-neutral-500">{FORMAT_HOW[r.format]}</p>
+                <p className="mt-2 text-[13.5px] font-semibold leading-snug text-white">« {r.title} »</p>
+                {!!r.items?.length && <p className="mt-1 text-[12px] leading-snug text-neutral-400">{r.items.join(' · ')}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+        {f?.usage && (
+          <div className="mt-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-neutral-500">Ce qui se passe</p>
+            <p className="mt-1 text-[13.5px] leading-relaxed text-neutral-300">{f.usage}</p>
+          </div>
+        )}
+        {/* Ce qu'Empire fait : un bouton par façon de le faire */}
+        <div className={`mt-5 grid gap-2 ${b.options.length === 2 ? 'sm:grid-cols-2' : b.options.length >= 3 ? 'sm:grid-cols-3' : ''}`}>
+          {b.options.map((o, k) => (
+            <button key={o.label} type="button" onClick={() => onGo(o)}
+              className={`group flex flex-col rounded-2xl p-3.5 text-left transition ${k === 0 ? 'bg-empire text-black hover:brightness-110' : 'border border-white/15 bg-white/[0.05] text-white hover:border-empire/60 hover:bg-white/[0.09]'}`}>
+              <span className="flex items-center gap-1.5 text-[15px] font-extrabold">{o.label} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+              <span className={`mt-1 text-[12.5px] leading-snug ${k === 0 ? 'text-black/70' : 'text-neutral-400'}`}>{o.desc}</span>
+            </button>
+          ))}
         </div>
       </div>
-    </motion.div>
+      {f?.phone && <div className="hidden items-center justify-center md:flex">{f.phone}</div>}
+    </motion.article>
   )
 }
 
 /**
- * Son analyse : son compte et ses concurrents lus, puis une recommandation claire par fonctionnalité d'Empire,
- * tirée de ses vrais chiffres. Les premières tout de suite, le reste contre son email. Chaque bouton ouvre les offres.
+ * Son analyse : son compte et ses concurrents lus, puis une recommandation par fonctionnalité d'Empire, tirée de ses vrais chiffres,
+ * rangée dans l'offre qui la fait. Tout est bloqué tant qu'il n'a pas donné son email. Chaque bouton ouvre les 3 offres.
  */
-export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile: Profile; tagline?: string; onOffer: (label: string, action: ActionKey) => void; onClose: () => void }) {
+export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action: ActionKey) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
-  const recos = useRecos(profile)
+  const blocks = useBlocks(profile)
   const known = useMemo(() => savedEmail(), [])
   const [email, setEmail] = useState(known)
   const [state, setState] = useState<'idle' | 'busy' | 'done'>(known ? 'done' : 'idle')
@@ -531,24 +591,7 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
   const open = state === 'done'
   // Le délai des cadeaux part de sa première analyse, une seule fois par compte.
   useEffect(() => { giftStart(profile.handle) }, [profile.handle])
-  // Les 3 premières tout de suite ; le reste contre son email, flouté en dessous.
-  const free = 3
-  const shown = open ? recos : recos.slice(0, free)
-  const rest = open ? [] : recos.slice(free)
-  // « Refaire mes posts » sur le bouton, « refaire tes posts » dans la fenêtre des offres.
-  const toYou = (c: string) => c.toLowerCase().replace(/\bmes\b/g, 'tes').replace(/\bma\b/g, 'ta').replace(/\bmon\b/g, 'ton')
-  const sections = (list: Reco[], hidden: boolean) => SECTIONS.map((sec) => {
-    const mine = list.filter((r) => ACTION_FEATURE[r.action].offer === sec.id)
-    if (!mine.length) return null
-    return (
-      <section key={sec.id + (hidden ? '-h' : '')} className={hidden ? 'pointer-events-none select-none blur-[6px]' : ''} aria-hidden={hidden || undefined}>
-        <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-neutral-400">{sec.title}</p>
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          {mine.map((r) => <RecoCard key={r.key} r={r} i={recos.indexOf(r)} onGo={() => onOffer(toYou(r.cta), r.action)} />)}
-        </div>
-      </section>
-    )
-  })
+  let n = 0
   return (
     <Modal onClose={onClose} wide="xl">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_30%_0%,rgba(218,252,104,0.18),transparent_70%),radial-gradient(40%_80%_at_90%_0%,rgba(64,200,160,0.14),transparent_70%)]" />
@@ -559,7 +602,7 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
             : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-empire text-xl font-bold uppercase text-black">{a.handle[0]}</span>}
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2.1rem]">{recos.length} choses à faire sur ton compte</h2>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2.1rem]">{blocks.length} choses à faire sur ton compte</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus · {a.competitors.length} concurrents trouvés{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>
@@ -573,21 +616,35 @@ export function AnalysisSheet({ profile, tagline, onOffer, onClose }: { profile:
           <PostsChart views={profile.posts.map((p) => p.views)} mid={a.median} />
         </div>
 
-        <div className="mt-6 space-y-6">
-          {sections(shown, false)}
-          {!open && rest.length > 0 && (
-            <div className="rounded-2xl border border-empire/40 bg-empire/[0.06] p-4 sm:p-5">
-              <p className="text-[15px] font-semibold">Les {rest.length} autres recommandations</p>
-              <p className="mt-0.5 text-[13px] text-neutral-400">Ton email, et tu vois toute ton analyse. Gratuit.</p>
-              <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-3 flex max-w-lg flex-col gap-2 sm:flex-row">
-                <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
-                  className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
-                <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Voir tout <ArrowRight className="h-4 w-4" /></button>
-              </form>
-              {err && <p className="mt-1.5 text-[13px] text-red-400">{err}</p>}
-            </div>
-          )}
-          {rest.length > 0 && sections(rest, !open)}
+        {!open && (
+          <div className="relative z-10 mt-6 rounded-3xl border border-empire/50 bg-[#121410] p-5 shadow-[0_0_60px_rgba(218,252,104,0.12)] sm:p-6">
+            <p className="text-xl font-semibold tracking-[-0.02em]">Tes {blocks.length} recommandations sont prêtes</p>
+            <p className="mt-1 text-[14px] text-neutral-400">Ce que tu peux refaire chez tes concurrents, tes posts à relancer, et comment trouver des clients avec tes abonnés. Ton email, et tu vois tout. Gratuit.</p>
+            <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-4 flex max-w-lg flex-col gap-2 sm:flex-row">
+              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
+                className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
+              <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Voir mon analyse <ArrowRight className="h-4 w-4" /></button>
+            </form>
+            {err && <p className="mt-1.5 text-[13px] text-red-400">{err}</p>}
+          </div>
+        )}
+
+        <div className={`mt-8 space-y-10 ${open ? '' : 'pointer-events-none max-h-[520px] select-none overflow-hidden blur-[7px] [mask-image:linear-gradient(to_bottom,black_40%,transparent)]'}`} aria-hidden={!open || undefined}>
+          {SECTIONS.map((sec) => {
+            const mine = blocks.filter((b) => b.offer === sec.id)
+            if (!mine.length) return null
+            return (
+              <section key={sec.id}>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-white/10 pb-3">
+                  <span className="rounded-full bg-empire/15 px-3 py-1 text-[12px] font-bold text-empire">{sec.name}</span>
+                  <h3 className="text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">{sec.title}</h3>
+                </div>
+                <div className="mt-4 space-y-4">
+                  {mine.map((b) => <BlockCard key={b.key} b={b} n={++n} feature={feature} live={open} onGo={(o) => onOffer(toYou(o.label), o.action)} />)}
+                </div>
+              </section>
+            )
+          })}
         </div>
       </div>
     </Modal>

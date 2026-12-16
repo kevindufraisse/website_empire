@@ -153,7 +153,7 @@ export function saveEmail(e: string) {
 }
 
 /** Les actions de l'analyse : chacune est une ligne d'une offre (ou de la bande « Ce qui change »). */
-export type ActionKey = 'copy' | 'clone' | 'format' | 'reaction' | 'watch' | 'cascade' | 'repost' | 'trial' | 'nets' | 'welcome' | 'keyword' | 'sales' | 'mail' | 'long' | 'link'
+export type ActionKey = 'copy' | 'clone' | 'format' | 'reaction' | 'watch' | 'cascade' | 'repost' | 'trial' | 'nets' | 'welcome' | 'keyword' | 'sales' | 'mail' | 'long' | 'link' | 'shoot' | 'api'
 export const ACTION_FEATURE: Record<ActionKey, { offer: OfferId; row?: string; change?: string }> = {
   copy: { offer: 'idees', row: 'Copier un reel viral' },
   clone: { offer: 'idees', row: 'Clone IA' },
@@ -170,6 +170,15 @@ export const ACTION_FEATURE: Record<ActionKey, { offer: OfferId; row?: string; c
   mail: { offer: 'clients', row: 'Newsletter de vente' },
   long: { offer: 'clients', row: 'Tes vidéos longues en formats viraux' },
   link: { offer: 'vues', change: 'Liens suivis' },
+  shoot: { offer: 'vues', row: 'Shooting photo IA' },
+  api: { offer: 'vues', row: 'API Empire' },
+}
+/** L'outil ouvert sur la page d'accueil (son id), et l'action qu'il lance dans les offres. */
+const TOOL_ACTION: Record<string, ActionKey> = { formats: 'format', salesrepost: 'sales', mcp: 'api' }
+export const toolAction = (id?: string | null): ActionKey | undefined => {
+  if (!id) return undefined
+  const k = TOOL_ACTION[id] || id
+  return k in ACTION_FEATURE ? (k as ActionKey) : undefined
 }
 const OFFER_INDEX: Record<OfferId, number> = { idees: 0, vues: 1, clients: 2 }
 /** L'action dans une offre : incluse ou non, et sa valeur quand elle change d'une offre à l'autre (« 1 réseau », « 7 réseaux »). */
