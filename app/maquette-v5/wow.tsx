@@ -383,15 +383,43 @@ function FollowBtn({ handle }: { handle: string }) {
 
 const TAG = { idees: 'Idées en vues', vues: 'Vues en abonnés', clients: 'Abonnés en clients' }
 
-export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
-  const comp = useCompetitors()
+/** Ce que les cartes montrent, choisi une seule fois : les cartes du site et le résumé envoyé à l'app partent de là. */
+function pickWow(profile: Profile, blocks: WowBlock[], compList: ReturnType<typeof useCompetitors>['list']) {
   const posts = [...profile.posts].filter((p) => p.views > 0).sort((a, b) => b.views - a.views)
   const top = posts[0]
   const video = profile.posts.find((p) => p.video)?.video || null
-  const photo = profile.photo
   const vis = <K extends Visual['kind']>(k: K) => blocks.map((b) => b.visual).find((v): v is Extract<Visual, { kind: K }> => v?.kind === k)
   const remake = vis('remake')
   const remakes = blocks.find((b) => b.key === 'formats')?.formats || []
+  const remakeText = remake ? (remake.about || shortCaption(remake.reel.caption, 160) || `Le reel de @${remake.reel.author}`) : ''
+  const seen = new Set<string>([remake?.reel.url || ''])
+  const ideas = compList.filter((c) => c.best?.thumb && !seen.has(c.best.url)).slice(0, 6)
+  return { top, video, remake, remakes, remakeText, ideas }
+}
+
+/** Le résumé de l'analyse pour son compte Empire : l'Accueil de l'app remontre les mêmes cartes. Liens rendus absolus. */
+export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
+  const comp = useCompetitors()
+  return () => {
+    const { top, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
+    const abs = (u?: string | null) => { if (!u) return null; try { return new URL(u, window.location.origin).href } catch { return null } }
+    let follow: string[] = []
+    try { follow = JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]') } catch {}
+    return {
+      net: profile.net, firstName: profile.firstName, photo: abs(profile.photo), followers: profile.followers,
+      top: top ? { thumb: abs(top.thumb), views: top.views, video: abs(top.video) } : null,
+      copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
+      formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6) })),
+      watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video) })) : [],
+      follow,
+    }
+  }
+}
+
+export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
+  const comp = useCompetitors()
+  const { top, video, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
+  const photo = profile.photo
   const out: Card[] = []
 
   if (top) out.push({
@@ -404,7 +432,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
 
   if (remake) {
     const r = remake.reel
-    const text = remake.about || shortCaption(r.caption, 160) || `Le reel de @${r.author}`
+    const text = remakeText
     const film: FilmAsk = { kind: 'copy', title: `Refais le reel de @${r.author}`, intro: 'Son texte, à redire avec tes mots :', transcriptOf: r.url, script: [text], handle: profile.handle }
     out.push({
       key: 'copy', tag: TAG.idees,
@@ -436,8 +464,6 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   }
 
   // Ce que ses concurrents ont posté de plus vu : à reprendre, chacun avec ce qu'il peut en faire.
-  const seen = new Set<string>([remake?.reel.url || ''])
-  const ideas = comp.list.filter((c) => c.best?.thumb && !seen.has(c.best.url)).slice(0, 6)
   if (ideas.length >= 2) {
     const what = ['En post LinkedIn', 'En tier list', 'Refait avec ta tête', 'En faux Q&A', 'En pour ou contre', 'En réaction']
     out.push({

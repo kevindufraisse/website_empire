@@ -11,7 +11,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, Check, Loader2, Smartphone } from 'lucide-react'
 import { Modal } from './gates'
 import { SELLS, contextOffer, giftStart, offerById, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
-import { WowList, useWowCards } from './wow'
+import { WowList, useWowCards, useWowSnapshot } from './wow'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { type FilmAsk } from './film'
 import { median } from './insight'
@@ -676,6 +676,10 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
   const a = useAnalysis(profile, tagline)
   const blocks = useBlocks(profile, tagline)
   const cards = useWowCards(profile, blocks)
+  const snapshot = useWowSnapshot(profile, blocks)
+  // Lu au moment de l'envoi : le reel à refaire et les concurrents arrivent parfois quelques secondes après l'analyse.
+  const snapRef = useRef(snapshot)
+  snapRef.current = snapshot
   const keep = useKeepScroll(profile.handle)
   const known = useMemo(() => savedEmail(), [])
   const [email, setEmail] = useState(known)
@@ -698,7 +702,16 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
     if (!OPEN_IN_APP) { setState('done'); return }
     // L'email crée son compte et l'ouvre dans l'app, connecté. Si l'app ne répond pas, l'analyse s'ouvre ici comme avant.
     setState('going')
-    fetch('/api/maquette/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), handle: a.handle }) })
+    const ready = async () => {
+      for (let i = 0; i < 16; i++) {
+        const s = snapRef.current()
+        if (s.copy && s.watch.length) return s
+        await new Promise((r) => setTimeout(r, 500))
+      }
+      return snapRef.current()
+    }
+    ready()
+      .then((analysis) => fetch('/api/maquette/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), handle: a.handle, analysis }) }))
       .then((r) => r.json())
       .then((j: { url?: string; exists?: boolean; login?: string }) => {
         if (j.url) { window.location.href = j.url; return }

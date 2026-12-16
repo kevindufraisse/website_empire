@@ -11,7 +11,7 @@ const EMPIRE_API = (process.env.EMPIRE_API_URL || 'https://empire-tracking.onren
 const EMAIL_RX = /^[^\s@]{1,64}@[^\s@]{1,190}\.[A-Za-z]{2,24}$/
 
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => ({}))) as { email?: unknown; handle?: unknown }
+  const body = (await req.json().catch(() => ({}))) as { email?: unknown; handle?: unknown; analysis?: unknown }
   const email = String(body.email || '').trim().toLowerCase()
   const handle = String(body.handle || '').replace(/^@/, '').replace(/[^\w.-]/g, '').slice(0, 40)
   if (!EMAIL_RX.test(email)) return NextResponse.json({ ok: false, reason: 'bad_email' }, { status: 400 })
@@ -20,7 +20,8 @@ export async function POST(req: NextRequest) {
     const r = await fetch(`${EMPIRE_API}/api/public/site-account`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(ip ? { 'x-forwarded-for': ip } : {}) },
-      body: JSON.stringify({ email, handle }),
+      // Le résumé est nettoyé et borné par l'app (siteAccount.cjs) ; ici on refuse juste l'énorme.
+      body: JSON.stringify({ email, handle, analysis: JSON.stringify(body.analysis ?? null).length < 80_000 ? body.analysis : null }),
       signal: AbortSignal.timeout(12_000),
       cache: 'no-store',
     })
