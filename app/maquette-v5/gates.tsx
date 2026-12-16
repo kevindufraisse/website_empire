@@ -281,24 +281,23 @@ function GiftLine({ offer, handle, now }: { offer: GiftOffer; handle: string; no
 }
 
 /**
- * Il clique une recommandation : les 3 offres côte à côte, comme chez Gump. En haut, de quoi choisir sans scroller
- * (prix, l'action cliquée incluse ou non, le cadeau, le bouton). En dessous, tout ce qui est inclus, ligne par ligne,
- * rangé par offre, l'action cliquée surlignée. Il paie pour qu'Empire fasse l'action. Jamais de crédits : ils vivent dans l'app.
+ * Il clique une recommandation : un vrai pricing, les 3 offres sur une ligne. Chaque colonne dit son prix et tout ce
+ * qu'elle donne (« Tout Idées en vues, plus… »), ce qui change d'une offre à l'autre compris. L'action cliquée est
+ * surlignée là où elle est, grisée ailleurs. Un seul cadeau, sur l'offre qu'on lui conseille. Jamais de crédits.
  */
 export function OfferGate({ ask, action, recommended, why, handle, email, onClose }: { ask: Ask | null; action?: ActionKey; recommended: OfferId; why?: string; handle?: string | null; email?: string; onClose: () => void }) {
   const [tier, setTier] = useState<ClientsTier>(499)
   const [paying, setPaying] = useState<OfferId | null>(null)
   const [err, setErr] = useState<{ id: OfferId; msg: string } | null>(null)
   const now = useNow()
-  const giftLive = (k: GiftOffer) => !!handle && giftDeadline(handle, k) > now
   const hit = action ? ACTION_FEATURE[action] : null
+  // Le seul cadeau : celui de l'offre conseillée, tant que son délai court.
+  const gift: GiftOffer | null = recommended !== 'idees' && !!handle && giftDeadline(handle, recommended) > now ? recommended : null
   const pay = async (id: OfferId) => {
     setPaying(id); setErr(null)
-    const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined, email, handle, gift: id === 'vues' && giftLive('vues'), loom: id === 'clients' && giftLive('clients') })
+    const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined, email, handle, gift: id === 'vues' && gift === 'vues', loom: id === 'clients' && gift === 'clients' })
     if (e) { setErr({ id, msg: e }); setPaying(null) }
   }
-  const rank = (id: OfferId) => OFFERS.findIndex((o) => o.id === id)
-  const col = (i: number) => (OFFERS[i].id === recommended ? 'bg-empire/[0.07]' : '')
   return (
     <Modal onClose={onClose} wide="xl">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.12),transparent_70%)]" />
@@ -307,23 +306,25 @@ export function OfferGate({ ask, action, recommended, why, handle, email, onClos
         <h2 className={`${display} mt-2 text-2xl sm:text-[2rem]`}>
           {ask ? <>Pour <span className="text-empire">{ask.label}</span>{handle ? <> sur @{handle}</> : null}</> : 'Choisis ton offre'}
         </h2>
-        {why && <p className="mt-2 max-w-3xl text-sm text-neutral-400"><b className="text-white">Conseillé pour toi :</b> {offerById(recommended).name}. {why}</p>}
+        {why && <p className="mt-2 max-w-3xl text-sm text-neutral-400"><b className="text-white">On te conseille {offerById(recommended).name} :</b> {why}</p>}
 
-        {/* 1. Choisir : tout tient dans l'écran */}
         <div className="mt-5 grid items-stretch gap-3 lg:grid-cols-3">
           {OFFERS.map((o, i) => {
             const st = action ? actionIn(o.id, action) : null
             const best = o.id === recommended
+            const prev = i > 0 ? OFFERS[i - 1] : null
+            // L'action vient d'une offre d'avant : elle est dans « Tout X, plus ».
+            const inherited = !!hit?.row && !!prev && OFFERS.findIndex((x) => x.id === hit.offer) < i
             return (
               <motion.div key={o.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease, delay: i * 0.06 }}
-                className={`${best ? 'order-first lg:order-none offer-glow' : 'rounded-2xl border border-white/10'} ${st && !st.ok ? 'opacity-60' : ''}`}>
-                <div className={`flex h-full flex-col p-4 ${best ? 'offer-hero bg-[#0d0f12]' : 'rounded-2xl bg-white/[0.02]'}`}>
-                  <div className="flex min-h-[26px] items-center justify-between gap-2">
+                className={`${best ? 'order-first lg:order-none offer-glow' : 'rounded-2xl border border-white/10'}`}>
+                <div className={`flex h-full flex-col p-4 sm:p-5 ${best ? 'bg-[#0d0f12]' : 'rounded-2xl bg-white/[0.02]'} ${st && !st.ok ? 'opacity-55' : ''}`}>
+                  <div className="flex min-h-[24px] items-center justify-between gap-2">
                     <p className="text-lg font-semibold tracking-tight">{o.name}</p>
-                    {best && <span className="shrink-0 rounded-full bg-empire px-2 py-0.5 text-[10.5px] font-extrabold text-black">Conseillé</span>}
+                    {best && <span className="shrink-0 rounded-full bg-empire px-2 py-0.5 text-[10.5px] font-extrabold text-black">Conseillé pour toi</span>}
                   </div>
-                  <p className="text-[12.5px] text-white/65">{o.tagline}</p>
-                  <div className="mt-3 flex items-end justify-between gap-2">
+                  <p className="text-[12.5px] text-white/60">{o.tagline}</p>
+                  <div className="mt-3 flex min-h-[64px] items-end justify-between gap-2">
                     <OfferPrice id={o.id} tier={tier} big={false} />
                     {o.tiers && (
                       <div role="radiogroup" aria-label={`Niveau d’${o.name}`} className="inline-flex shrink-0 rounded-full border border-white/15 bg-black/60 p-0.5 text-[11px] font-bold">
@@ -331,61 +332,45 @@ export function OfferGate({ ask, action, recommended, why, handle, email, onClos
                       </div>
                     )}
                   </div>
-                  {st && (
-                    <p className={`mt-3 flex items-start gap-2 rounded-lg px-2.5 py-2 text-[12.5px] leading-snug ${st.ok ? 'border border-empire/45 bg-empire/[0.1] text-white' : 'border border-white/10 bg-white/[0.03] text-neutral-500'}`}>
-                      {st.ok ? <Check className="mt-px h-3.5 w-3.5 shrink-0 text-empire" strokeWidth={3} /> : <X className="mt-px h-3.5 w-3.5 shrink-0" />}
-                      <span>{st.ok ? <><b>Inclus</b> · {st.label}{st.value ? <> : <b className="text-empire">{st.value}</b></> : null}</> : <>Pas dans cette offre{st.value ? <> ({st.label} : {st.value})</> : null}</>}</span>
-                    </p>
-                  )}
-                  {handle && o.id !== 'idees' && <GiftLine offer={o.id} handle={handle} now={now} />}
-                  <div className="mt-auto pt-3">
-                    <motion.button type="button" onClick={() => pay(o.id)} disabled={!!paying} whileTap={{ scale: 0.99 }}
-                      className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-extrabold transition disabled:opacity-70 ${best ? 'offer-shine bg-empire text-black shadow-[0_0_40px_rgba(218,252,104,0.3)] hover:brightness-110' : 'border border-white/20 bg-white/[0.06] text-white hover:bg-white/[0.12]'}`}>
-                      {paying === o.id ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {o.name} <ArrowRight className="h-4 w-4" /></>}
-                    </motion.button>
-                    {err?.id === o.id && <p className="mt-2 text-center text-sm text-red-400">{err.msg}</p>}
-                  </div>
+                  <motion.button type="button" onClick={() => pay(o.id)} disabled={!!paying} whileTap={{ scale: 0.99 }}
+                    className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-extrabold transition disabled:opacity-70 ${best ? 'offer-shine bg-empire text-black shadow-[0_0_40px_rgba(218,252,104,0.3)] hover:brightness-110' : 'border border-white/20 bg-white/[0.06] text-white hover:bg-white/[0.12]'}`}>
+                    {paying === o.id ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {o.name} <ArrowRight className="h-4 w-4" /></>}
+                  </motion.button>
+                  {err?.id === o.id && <p className="mt-2 text-center text-sm text-red-400">{err.msg}</p>}
+                  {best && gift && handle && <GiftLine offer={gift} handle={handle} now={now} />}
+
+                  <ul className="mt-4 space-y-0.5 border-t border-white/10 pt-3 text-[13px]">
+                    {CHANGES.map((c) => {
+                      const mine = hit?.change === c.label
+                      const no = c.values[i] === 'Non'
+                      return (
+                        <li key={c.label} title={c.desc} className={`flex items-center justify-between gap-2 rounded-md py-1 ${mine ? '-mx-2 bg-empire/[0.14] px-2' : ''}`}>
+                          <span className={mine ? 'font-semibold text-empire' : 'text-neutral-300'}>{c.label}</span>
+                          <span className={`shrink-0 font-semibold ${no ? 'text-neutral-600' : 'text-white'}`}>{c.values[i]}</span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <p className="mt-3 text-[11.5px] font-bold uppercase tracking-[0.1em] text-empire">{prev ? `Tout ${prev.name}, plus` : 'Inclus'}</p>
+                  {prev && inherited && <p className="-mx-2 mt-1 rounded-md bg-empire/[0.14] px-2 py-1 text-[13px] font-semibold text-empire">dont {hit!.row}</p>}
+                  <ul className="mt-1 space-y-0.5 text-[13px]">
+                    {o.rows.map((r) => {
+                      const mine = hit?.row === r.label
+                      return (
+                        <li key={r.label} title={r.desc} className={`flex items-start gap-2 rounded-md py-1 ${mine ? '-mx-2 bg-empire/[0.14] px-2' : ''}`}>
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-empire" strokeWidth={3} />
+                          <span className={mine ? 'font-semibold text-empire' : 'text-neutral-200'}>{r.label}</span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {st && !st.ok && <p className="mt-auto pt-3 text-[12px] text-neutral-500">{st.value ? `${st.label} : ${st.value} dans cette offre.` : `${st.label} n’est pas dans cette offre.`}</p>}
                 </div>
               </motion.div>
             )
           })}
         </div>
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-neutral-500"><Lock className="h-3 w-3" /> Paiement sécurisé par Stripe · sans engagement</p>
-
-        {/* 2. Comparer : tout ce qui est inclus, rangé par offre */}
-        <div className="mt-8">
-          <p className="text-lg font-semibold tracking-tight">Tout ce qui est inclus</p>
-          <div className="mt-3 overflow-hidden rounded-2xl border border-white/10">
-            <div className="grid grid-cols-[1fr_repeat(3,minmax(56px,110px))] border-b border-white/10 bg-white/[0.03] text-[11.5px] font-bold sm:text-xs">
-              <span className="px-3 py-2.5 text-neutral-500">Fonctionnalité</span>
-              {OFFERS.map((o, i) => <span key={o.id} className={`px-1 py-2.5 text-center leading-tight ${col(i)} ${o.id === recommended ? 'text-empire' : 'text-neutral-300'}`}>{o.name}</span>)}
-            </div>
-            {CHANGES.map((c) => (
-              <div key={c.label} className={`grid grid-cols-[1fr_repeat(3,minmax(56px,110px))] items-center border-b border-white/[0.06] text-[13px] ${hit?.change === c.label ? 'bg-empire/[0.12]' : ''}`}>
-                <span className="px-3 py-2"><span className={`block font-semibold ${hit?.change === c.label ? 'text-empire' : 'text-white'}`}>{c.label}</span><span className="block text-[11.5px] text-neutral-500">{c.desc}</span></span>
-                {c.values.map((v, i) => <span key={i} className={`self-stretch px-1 py-2 text-center text-[12px] font-semibold text-white ${col(i)} flex items-center justify-center`}>{v}</span>)}
-              </div>
-            ))}
-            {OFFERS.map((sec, si) => (
-              <div key={sec.id}>
-                <p className="border-b border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-empire">À partir de {sec.name}</p>
-                {sec.rows.map((r) => {
-                  const mine = hit?.row === r.label
-                  return (
-                    <div key={r.label} className={`grid grid-cols-[1fr_repeat(3,minmax(56px,110px))] items-center border-b border-white/[0.06] text-[13px] last:border-0 ${mine ? 'bg-empire/[0.12]' : ''}`}>
-                      <span className="px-3 py-2"><span className={`block font-semibold ${mine ? 'text-empire' : 'text-white'}`}>{r.label}</span><span className="block text-[11.5px] text-neutral-500">{r.desc}</span></span>
-                      {OFFERS.map((o, i) => (
-                        <span key={o.id} className={`flex items-center justify-center self-stretch ${col(i)}`}>
-                          {rank(o.id) >= si ? <Check className="h-4 w-4 text-empire" strokeWidth={3} /> : <span className="h-px w-3 bg-white/20" />}
-                        </span>
-                      ))}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-neutral-500"><Lock className="h-3 w-3" /> Paiement sécurisé par Stripe · sans engagement</p>
       </div>
     </Modal>
   )

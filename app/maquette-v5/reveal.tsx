@@ -6,11 +6,12 @@
  *   (son post le plus vu, ce qu'il fait, ses concurrents un par un), puis « ton mois est prêt ».
  * - AnalysisSheet : son analyse (son compte et ses concurrents lus), une recommandation claire par fonctionnalité, toute l'analyse contre son email.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, Check } from 'lucide-react'
 import { Modal } from './gates'
-import { ACTION_FEATURE, SELLS, giftStart, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
+import { SELLS, contextOffer, giftStart, offerById, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
+import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { median } from './insight'
 import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
 
@@ -348,23 +349,27 @@ const FORMAT_HOW: Record<string, string> = {
 const NET_NAME: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn' }
 
 /** Un bouton d'une recommandation : ce qu'Empire fait, en clair, et l'action qu'il paie. */
-type Option = { label: string; desc: string; action: ActionKey }
+type Option = { label: string; desc: string; action: ActionKey; mode?: RemakeMode }
 /**
  * Une recommandation : ce qu'on a vu sur son compte ou chez un concurrent (avec la vraie image et le vrai chiffre),
- * ce qu'on lui conseille, ce qu'Empire fait (le texte de la fonctionnalité sur le site), et l'animation du site à côté.
+ * ce qu'on lui conseille, ce qu'Empire fait, et l'écran fait avec son compte. `prio` la range dans son onglet.
  */
 type Block = {
   key: string
   offer: OfferId
-  /** La fonctionnalité du site : son animation et son texte « comment ça marche ». */
+  prio: number
+  /** La fonctionnalité du site : son texte « comment ça marche ». */
   line: string
-  seen: { thumb?: string | null; views?: number; tag: string; text: string; people?: { handle: string; photo?: string | null }[] }
+  short: string
+  seen: { thumb?: string | null; views?: number; tag: string; text: string }
   title: string
   detail?: { label: string; value: string }[]
   formats?: Remake[]
+  visual?: Visual
   options: Option[]
 }
 
+const firstFollowers = new Map<string, { n: number; at: number } | null>()
 const followersKey = (h: string) => `empire_followers_${h.toLowerCase()}`
 const quote = (s?: string, n = 60) => `« ${shortCaption(s, n) || 'ton post'} »`
 /** Un reel qui demande de commenter un mot : un post « lead magnet ». */
@@ -394,15 +399,20 @@ function usePicks(reels: Reel[], niche: string, audience?: string) {
   return { list, picks: res.picks, loading: false }
 }
 
-/** Les recommandations, une par fonctionnalité, seulement quand ses vraies données la justifient. */
+/** Une recommandation par fonctionnalité, faite avec ses vrais posts, rangée par priorité pour son compte. */
 function useBlocks(profile: Profile, tagline?: string): Block[] {
   const comp = useCompetitors()
   const ins = useInsight()
   const allReels = useMemo(() => comp.list.flatMap((c) => c.reels || []), [comp.list])
   const pk = usePicks(allReels, ins.value?.niche || tagline || '', ins.value?.audience)
   // Ses abonnés à sa visite précédente, sur cet appareil : le seul « nouveaux abonnés » qu'on peut dire vrai.
+  // Lu une seule fois par visite : on le garde en mémoire, sinon il serait écrasé en rouvrant l'analyse.
   const [prev] = useState<{ n: number; at: number } | null>(() => {
-    try { return JSON.parse(localStorage.getItem(followersKey(profile.handle)) || 'null') } catch { return null }
+    const k = profile.handle.toLowerCase()
+    if (!firstFollowers.has(k)) {
+      try { firstFollowers.set(k, JSON.parse(localStorage.getItem(followersKey(profile.handle)) || 'null')) } catch { firstFollowers.set(k, null) }
+    }
+    return firstFollowers.get(k) ?? null
   })
   useEffect(() => {
     if (profile.followers == null) return
@@ -416,144 +426,162 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
     const out: Block[] = []
     const posts = profile.posts
     const net = NET_NAME[profile.net] || 'ton réseau'
-    const top = [...posts].filter((p) => p.views > 0).sort((x, y) => y.views - x.views)[0]
+    const followers = profile.followers ?? 0
+    const byViews = [...posts].filter((p) => p.views > 0).sort((x, y) => y.views - x.views)
+    const top = byViews[0]
     // Les reels dans son sujet, lus par Empire ; si on n'a pas pu trier, les plus vus de ses concurrents ; pendant la lecture, aucun.
     const about = new Map((pk.picks || []).map((p) => [p.url, p.about]))
     const reels = pk.picks ? pk.list.filter((r) => about.has(r.url)) : pk.picks === null ? pk.list : []
-    const said = (r: Reel) => about.get(r.url)
     const who = (r: { author?: string }) => `@${r.author || 'un concurrent'}`
     const subject = ins.value?.subject
 
     // Idées en vues
     const r0 = reels[0]
     if (r0) {
-      out.push({ key: 'remake', offer: 'idees', line: 'copy', title: 'Ce reel a percé dans ta niche. Refais-le à ta façon.',
-        seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)} · ${fmtViews(r0.views)} vues`, text: said(r0) ? `${said(r0)}.` : `${quote(r0.caption, 70)} a fait ${fmtViews(r0.views)} vues.` },
+      out.push({ key: 'remake', offer: 'idees', prio: 100, line: 'copy', short: `Refaire le reel de ${who(r0)}`,
+        title: 'Ce reel perce dans ta niche. Refais-le à ta façon.',
+        seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)} · ${fmtViews(r0.views)} vues`, text: about.get(r0.url) ? `${about.get(r0.url)}.` : `${quote(r0.caption, 70)} a fait ${fmtViews(r0.views)} vues.` },
+        visual: { kind: 'remake', reel: r0, about: about.get(r0.url) },
         options: [
-          { label: 'Le copier', desc: 'Tu te filmes. Empire écrit ton script à partir de ce qu’il dit, avec tes mots, et monte ta vidéo.', action: 'copy' },
-          { label: 'Le cloner', desc: 'Ton visage et ta voix sur ce reel, sans te filmer.', action: 'clone' },
-          { label: 'Réagir dessus', desc: 'Tu réagis face caméra, Empire monte les deux ensemble.', action: 'reaction' },
+          { label: 'Le copier', desc: 'Tu te filmes. Empire écrit ton script à partir du sien et monte ta vidéo.', action: 'copy', mode: 'copy' },
+          { label: 'Le cloner', desc: 'Ton visage et ta voix sur ce reel, sans te filmer.', action: 'clone', mode: 'clone' },
+          { label: 'Réagir dessus', desc: 'Sa vidéo en haut, toi en dessous qui réagis. Empire monte les deux.', action: 'reaction', mode: 'reaction' },
         ] })
-    }
-    else if (pk.loading) {
-      out.push({ key: 'remake-wait', offer: 'idees', line: 'none', title: 'Empire regarde les vidéos de tes concurrents…',
+    } else if (pk.loading) {
+      out.push({ key: 'remake-wait', offer: 'idees', prio: 100, line: 'none', short: 'Les reels de tes concurrents…', title: 'Empire regarde les vidéos de tes concurrents…',
         seen: { tag: 'Dans ta niche', text: 'Il garde seulement celles qui parlent de ton sujet.' }, options: [] })
     }
     const remakes = (ins.value?.remakes ?? []).filter((r) => FORMAT_HOW[r.format])
     if (top && remakes.length) {
-      out.push({ key: 'formats', offer: 'idees', line: 'formats', title: `Il a marché. Refais-le dans les formats qui percent.`,
-        seen: { thumb: top.thumb, views: top.views, tag: 'Ton post le plus vu', text: `${quote(top.caption, 70)} a fait ${fmtViews(top.views)} vues${subject ? `. Le sujet : ${subject}` : ''}.` },
-        formats: remakes,
-        options: [{ label: 'Refaire mon post dans ces formats', desc: 'Empire écrit le script de chaque format et monte la vidéo.', action: 'format' }] })
+      out.push({ key: 'formats', offer: 'idees', prio: 90, line: 'formats', short: 'Ton meilleur post en tier list et 3 autres formats',
+        title: 'Ton meilleur post, refait dans les formats qui percent.',
+        seen: { thumb: top.thumb, views: top.views, tag: `Ton post le plus vu · ${fmtViews(top.views)} vues`, text: `${quote(top.caption, 70)}${subject ? `. Le sujet : ${subject}` : ''}.` },
+        formats: remakes, visual: { kind: 'formats', remakes, post: top },
+        options: [{ label: 'Refaire mon post dans ces formats', desc: 'Empire écrit chaque format pour toi. Tu parles 20 secondes, Empire monte.', action: 'format' }] })
     }
-    if (comp.list.length >= 2) {
-      const people = comp.list.slice(0, 4).map((c) => ({ handle: c.handle, photo: c.photo }))
-      out.push({ key: 'watch', offer: 'idees', line: 'watch', title: 'Sache chaque matin ce qui marche chez eux.',
-        seen: { tag: 'Dans ta niche', text: `${people.map((p) => `@${p.handle}`).join(', ')} percent en ce moment.`, people },
-        options: [{ label: 'Suivre ces comptes', desc: 'Chaque matin, leurs posts qui ont le plus de vues, prêts à refaire.', action: 'watch' }] })
+    if (comp.list.length >= 1) {
+      const people = comp.list.slice(0, 4)
+      out.push({ key: 'watch', offer: 'idees', prio: 70, line: 'watch', short: `Suivre ${people.map((c) => `@${c.handle}`).slice(0, 2).join(', ')}`,
+        title: 'Vois chaque matin ce qui marche chez tes concurrents.',
+        seen: { tag: 'Dans ta niche', text: `${people.map((c) => `@${c.handle}`).join(', ')} : leurs posts les plus vus, prêts à refaire.` },
+        visual: { kind: 'watch', people },
+        options: [{ label: 'Suivre ces comptes', desc: 'Chaque matin, leurs posts qui ont le plus de vues, à refaire en un clic.', action: 'watch' }] })
     }
 
     // Vues en abonnés
     if (top) {
-      out.push({ key: 'nets', offer: 'vues', line: 'nets', title: `Ton post ne vit que sur ${net}. Fais-le vivre partout.`,
-        seen: { thumb: top.thumb, views: top.views, tag: 'Ton post le plus vu', text: `${quote(top.caption, 70)} n’a été publié que sur ${net}.` },
-        options: [
-          { label: 'Publier sur 7 réseaux', desc: 'Instagram, TikTok, YouTube et plus, sans rien refaire.', action: 'nets' },
-          profile.net === 'linkedin'
-            ? { label: 'En faire une vidéo', desc: 'Ton post devient une vidéo, publiée sur tes autres réseaux.', action: 'cascade' }
-            : { label: 'En faire un post LinkedIn', desc: 'Empire écrit le post à partir de ta vidéo, avec tes mots.', action: 'cascade' },
-        ] })
+      const toLinkedin = profile.net !== 'linkedin'
+      out.push({ key: 'cascade', offer: 'vues', prio: followers >= 10_000 ? 100 : 80, line: 'nets', short: toLinkedin ? 'Ta meilleure vidéo devient un post LinkedIn' : 'Ton meilleur post devient une vidéo',
+        title: toLinkedin ? 'Ta vidéo qui a marché devient un post LinkedIn.' : 'Ton post qui a marché devient une vidéo.',
+        seen: { thumb: top.thumb, views: top.views, tag: `Ton post le plus vu · ${fmtViews(top.views)} vues`, text: `${quote(top.caption, 70)} n’existe que sur ${net}.` },
+        visual: { kind: 'cascade', post: top, toLinkedin },
+        options: [{ label: toLinkedin ? 'En faire un post LinkedIn' : 'En faire une vidéo', desc: toLinkedin ? 'Empire écrit le post à partir de ta vidéo, avec tes mots, et le publie.' : 'Ton post devient une vidéo, publiée sur tes autres réseaux.', action: 'cascade' }] })
+      out.push({ key: 'nets', offer: 'vues', prio: 85, line: 'nets', short: `Publier ailleurs que sur ${net}`,
+        title: `Tes posts ne vivent que sur ${net}. Publie-les partout.`,
+        seen: { thumb: top.thumb, views: top.views, tag: 'Tes posts', text: `${quote(top.caption, 60)} n’a été publié que sur ${net}.` },
+        visual: { kind: 'nets', post: top },
+        options: [{ label: 'Publier sur 7 réseaux', desc: 'Instagram, TikTok, YouTube, LinkedIn et plus, sans rien refaire.', action: 'nets' }] })
+      const big = byViews.filter((p) => p.views >= 10_000)
+      const rp = big[0] || top
+      out.push({ key: 'repost', offer: 'vues', prio: big.length ? 95 : 60, line: 'repost', short: big.length > 1 ? `Republier tes ${big.length} posts à +10 000 vues` : 'Republier ton post qui a marché',
+        title: big.length > 1 ? `Tes ${big.length} posts à plus de 10 000 vues peuvent repartir.` : big.length ? 'Ton post à plus de 10 000 vues peut repartir.' : 'Ton post qui a le mieux marché peut repartir.',
+        seen: { thumb: rp.thumb, views: rp.views, tag: 'Republication automatique', text: big.length ? `${big.length} de tes ${posts.length} derniers posts ont dépassé 10 000 vues.` : `${quote(rp.caption, 60)} a fait ${fmtViews(rp.views)} vues.` },
+        visual: { kind: 'repost', post: rp, count: big.length },
+        options: [{ label: 'Activer la republication', desc: 'Tu fixes la règle une fois. Empire republie tout seul les posts qui ont marché.', action: 'repost' }] })
+      if (profile.net === 'instagram') {
+        out.push({ key: 'trial', offer: 'vues', prio: followers < 10_000 ? 90 : 65, line: 'trial', short: 'Montrer tes reels aux non-abonnés',
+          title: 'Montre tes reels à des gens qui ne te suivent pas encore.',
+          seen: { thumb: top.thumb, views: top.views, tag: 'Tes reels', text: `Aujourd’hui, ils partent d’abord chez tes ${fmtViews(followers)} abonnés.` },
+          visual: { kind: 'trial', post: top },
+          options: [{ label: 'Lancer en reel d’essai', desc: 'Empire publie tes reels en « reel d’essai » : montrés uniquement à des non-abonnés.', action: 'trial' }] })
+      }
     }
-    const big = posts.filter((p) => p.views >= 10_000).sort((x, y) => y.views - x.views)
-    if (big.length) {
-      out.push({ key: 'repost', offer: 'vues', line: 'repost', title: big.length > 1 ? `Tes ${big.length} posts à plus de 10 000 vues peuvent repartir.` : 'Ton post à plus de 10 000 vues peut repartir.',
-        seen: { thumb: big[0].thumb, views: big[0].views, tag: 'Tes posts qui ont marché', text: `${big.length > 1 ? `${big.length} de tes ${posts.length} derniers posts` : `1 de tes ${posts.length} derniers posts`} ${big.length > 1 ? 'ont' : 'a'} dépassé 10 000 vues.` },
-        options: [{ label: big.length > 1 ? 'Les republier' : 'Le republier', desc: 'Empire les republie tout seul, pour aller chercher de nouvelles vues.', action: 'repost' }] })
-    }
-    if (profile.net === 'instagram' && top) {
-      out.push({ key: 'trial', offer: 'vues', line: 'trial', title: 'Montre tes reels à des gens qui ne te suivent pas encore.',
-        seen: { thumb: top.thumb, views: top.views, tag: 'Tes reels', text: `Tes reels partent d’abord chez tes ${profile.followers != null ? fmtViews(profile.followers) + ' ' : ''}abonnés.` },
-        options: [{ label: 'Lancer en reel d’essai', desc: 'Empire les publie en « reel d’essai » Instagram : montrés uniquement à des non-abonnés.', action: 'trial' }] })
-    }
+    out.push({ key: 'shoot', offer: 'vues', prio: 50, line: 'shoot', short: 'Des images pro de toi sur chaque post',
+      title: 'Une image pro de toi sur chaque post, sans photographe.',
+      seen: { thumb: profile.photo, tag: 'Ta photo de profil', text: 'Une photo de toi suffit : miniature YouTube, couverture du reel, image du post.' },
+      visual: { kind: 'shoot', post: top },
+      options: [{ label: 'Créer mes photos', desc: 'Empire crée l’image de chaque post à partir d’une photo de toi.', action: 'shoot' }] })
     const sells = posts.filter((p) => SELLS.test(p.caption || '')).length
-    if (posts.length >= 3 && sells === 0 && !/https?:\/\//i.test(profile.bio || '')) {
-      out.push({ key: 'link', offer: 'vues', line: 'link', title: 'Sache quel post te rapporte des clients.',
-        seen: { tag: 'Ce qui manque', text: `Aucun de tes ${posts.length} derniers posts ne renvoie vers ce que tu vends.` },
-        options: [{ label: 'Créer mon lien suivi', desc: 'Un lien suivi dans tes posts : tu vois lequel t’amène des clients.', action: 'link' }] })
+    const hasLink = /https?:\/\//i.test(profile.bio || '') || sells > 0
+    if (top) {
+      out.push({ key: 'link', offer: 'vues', prio: hasLink ? 55 : 75, line: 'link', short: 'Savoir quel post t’amène des clients',
+        title: 'Sache quel post t’amène des clients.',
+        seen: { thumb: top.thumb, views: top.views, tag: hasLink ? 'Tes liens' : 'Ce qui manque', text: hasLink ? 'Tu mets des liens, mais tu ne sais pas lequel rapporte.' : `Aucun de tes ${posts.length} derniers posts ne renvoie vers ce que tu vends.` },
+        visual: { kind: 'link', post: top },
+        options: [{ label: 'Créer mon lien suivi', desc: 'Un lien suivi dans tes posts : chaque clic compté, jusqu’à la vente.', action: 'link' }] })
     }
 
     // Abonnés en clients
     if (profile.followers != null) {
       const gained = prev && profile.followers > prev.n ? profile.followers - prev.n : 0
-      out.push({ key: 'welcome', offer: 'clients', line: 'welcome', title: 'Dis bonjour à chaque nouvel abonné. Sa réponse devient un lead.',
-        seen: { tag: 'Tes abonnés', text: gained
+      out.push({ key: 'welcome', offer: 'clients', prio: gained ? 110 : followers >= 1000 ? 100 : 70, line: 'welcome', short: gained ? `Accueillir tes ${fmtViews(gained)} nouveaux abonnés` : 'Dire bonjour à chaque nouvel abonné',
+        title: 'Dis bonjour à chaque nouvel abonné. Sa réponse devient un lead.',
+        seen: { thumb: profile.photo, tag: `${fmtViews(profile.followers)} abonnés`, text: gained
           ? `${fmtViews(gained)} nouveaux abonnés depuis ta dernière visite, le ${new Date(prev!.at).toLocaleDateString('fr-FR')}.`
-          : `Tu as ${fmtViews(profile.followers)} abonnés. Chaque nouveau arrive sans un mot de toi.` },
-        options: [{ label: 'Accueillir mes abonnés', desc: 'Empire envoie un message automatique à chaque nouvel abonné.', action: 'welcome' }] })
+          : 'Chaque nouvel abonné arrive sans un mot de toi.' },
+        visual: { kind: 'welcome', followers: profile.followers, gained },
+        options: [{ label: 'Accueillir mes abonnés', desc: 'Empire envoie un message à chaque nouvel abonné. Sa réponse devient un lead.', action: 'welcome' }] })
     }
-    const magnet = (pk.picks ? reels : allReels).find((r) => ASKS_COMMENT.test(r.caption || ''))
     const talk = [...posts].sort((x, y) => (y.comments || 0) - (x.comments || 0))[0]
-    if (talk && (talk.comments || 0) >= 10) {
-      out.push({ key: 'keyword', offer: 'clients', line: 'keyword', title: 'Ceux qui commentent sont prêts à recevoir ta ressource.',
-        seen: { thumb: talk.thumb, views: talk.views, tag: `Ton post · ${fmtViews(talk.comments || 0)} commentaires`, text: `${quote(talk.caption, 70)} a eu ${fmtViews(talk.comments || 0)} commentaires.` },
-        options: [{ label: 'Choisir mon mot-clé', desc: 'Un mot à commenter : chaque personne qui le commente reçoit ta ressource en DM.', action: 'keyword' }] })
-    } else if (magnet) {
-      out.push({ key: 'keyword', offer: 'clients', line: 'keyword', title: 'Ton concurrent fait commenter un mot. Fais pareil avec ta ressource.',
-        seen: { thumb: magnet.thumb, views: magnet.views, tag: `Chez ${who(magnet)}`, text: `${quote(magnet.caption, 70)} : il demande de commenter pour recevoir sa ressource.` },
+    const magnet = (pk.picks ? reels : allReels).find((r) => ASKS_COMMENT.test(r.caption || ''))
+    if (talk) {
+      const c = talk.comments || 0
+      out.push({ key: 'keyword', offer: 'clients', prio: c >= 10 ? 95 : 60, line: 'keyword', short: 'Envoyer ta ressource à ceux qui commentent',
+        title: 'Ceux qui commentent reçoivent ta ressource en DM.',
+        seen: { thumb: talk.thumb, views: talk.views, tag: c ? `Ton post le plus commenté · ${fmtViews(c)} commentaires` : 'Tes commentaires', text: magnet ? `Ton concurrent ${who(magnet)} le fait déjà : il demande de commenter un mot pour recevoir sa ressource.` : `${quote(talk.caption, 60)} : un mot à commenter, et chacun reçoit ta ressource.` },
+        visual: { kind: 'keyword', post: talk, comments: c },
         options: [{ label: 'Choisir mon mot-clé', desc: 'Un mot à commenter : chaque personne qui le commente reçoit ta ressource en DM.', action: 'keyword' }] })
     }
-    if (posts.length >= 3 && sells === 0) {
-      out.push({ key: 'sales', offer: 'clients', line: 'sales', title: 'Vends chaque semaine, sans y penser.',
-        seen: { tag: 'Ce qui manque', text: `Aucun de tes ${posts.length} derniers posts ne vend.` },
-        options: [{ label: 'Lancer mes posts de vente', desc: 'Empire publie chaque semaine une story, un carrousel ou un reel de vente.', action: 'sales' }] })
+    if (posts.length) {
+      out.push({ key: 'sales', offer: 'clients', prio: sells === 0 ? 85 : 65, line: 'sales', short: 'Un post de vente chaque semaine',
+        title: sells === 0 ? 'Ton offre n’apparaît dans aucun de tes posts. Publie-la chaque semaine.' : 'Tes posts de vente, republiés chaque semaine.',
+        seen: { tag: 'Tes derniers posts', text: sells === 0 ? `Aucun de tes ${posts.length} derniers posts ne parle de ce que tu vends.` : `${sells} de tes ${posts.length} derniers posts vendent. Ils disparaissent du fil en quelques jours.` },
+        visual: { kind: 'sales', posts: byViews },
+        options: [{ label: 'Lancer mes posts de vente', desc: 'Chaque semaine, Empire publie une story, un carrousel ou un reel qui vend ton offre.', action: 'sales' }] })
     }
     const nl = ins.value?.newsletter
-    if (nl?.subject && top) {
-      out.push({ key: 'mail', offer: 'clients', line: 'mail', title: 'Ton meilleur post devient une newsletter.',
-        seen: { thumb: top.thumb, views: top.views, tag: 'Ton post le plus vu', text: `${quote(top.caption, 70)}, réécrit pour ta liste.` },
+    if (nl?.subject) {
+      out.push({ key: 'mail', offer: 'clients', prio: 75, line: 'mail', short: 'Ton meilleur post en newsletter',
+        title: 'Ton meilleur post devient une newsletter.',
+        seen: { thumb: top?.thumb, views: top?.views, tag: 'Ton post le plus vu', text: `${quote(top?.caption, 60)}, réécrit pour ta liste.` },
         detail: [{ label: 'Objet', value: `« ${nl.subject} »` }],
+        visual: { kind: 'mail', subject: nl.subject, body: nl.body, post: top },
         options: [{ label: 'Envoyer cette newsletter', desc: 'Empire l’écrit avec tes mots, avec ton lien suivi.', action: 'mail' }] })
     }
-    if (profile.net === 'youtube' && top) {
-      out.push({ key: 'long', offer: 'clients', line: 'long', title: 'Ta vidéo longue devient des reels.',
-        seen: { thumb: top.thumb, views: top.views, tag: 'Ta vidéo', text: `${quote(top.caption, 70)} a fait ${fmtViews(top.views)} vues.` },
-        options: [{ label: 'Découper ma vidéo', desc: 'Notre équipe la découpe dans les formats qui marchent.', action: 'long' }] })
-    }
-    return out
-  }, [profile, comp.list, ins.value, prev, pk.picks, pk.list, allReels])
+    out.push({ key: 'long', offer: 'clients', prio: profile.net === 'youtube' ? 90 : 40, line: 'long', short: 'Ta vidéo longue montée et découpée',
+      title: 'Ta vidéo longue, montée et découpée en reels.',
+      seen: profile.net === 'youtube' && top ? { thumb: top.thumb, views: top.views, tag: `Ta vidéo · ${fmtViews(top.views)} vues`, text: `${quote(top.caption, 60)} peut devenir des reels.` } : { tag: 'Podcast, live, interview', text: 'Tu filmes 20 à 40 minutes, notre équipe fait le reste.' },
+      visual: { kind: 'long' },
+      options: [{ label: 'Envoyer ma vidéo', desc: 'Notre équipe la monte et la découpe dans les formats qui marchent.', action: 'long' }] })
+    return out.sort((x, y) => y.prio - x.prio)
+  }, [profile, comp.list, ins.value, prev, pk.picks, pk.list, pk.loading, allReels])
 }
 
-const SECTIONS: { id: OfferId; name: string; title: string }[] = [
-  { id: 'idees', name: 'Idées en vues', title: 'Pour faire des vues' },
-  { id: 'vues', name: 'Vues en abonnés', title: 'Pour gagner des abonnés' },
-  { id: 'clients', name: 'Abonnés en clients', title: 'Pour trouver des clients' },
+const TABS3: { id: OfferId; goal: string }[] = [
+  { id: 'idees', goal: 'Faire des vues' },
+  { id: 'vues', goal: 'Avoir des abonnés' },
+  { id: 'clients', goal: 'Avoir des ventes' },
 ]
+const priceOf = (id: OfferId) => { const o = offerById(id); return o.firstMonth ? `${o.firstMonth} € le 1er mois` : `${o.price} €/mois` }
 
-/** Ce que la page d'accueil sait montrer d'une fonctionnalité : son texte et son animation. */
+/** Ce que la page d'accueil dit d'une fonctionnalité : son texte « comment ça marche ». */
 export type FeatureView = (line: string) => { usage: string; phone: ReactNode } | null
 
 /** « Le copier » sur le bouton, « le copier » dans la fenêtre des offres ; « mes » devient « tes ». */
 const toYou = (c: string) => c.toLowerCase().replace(/\bmes\b/g, 'tes').replace(/\bma\b/g, 'ta').replace(/\bmon\b/g, 'ton')
 
-function BlockCard({ b, n, feature, live, onGo }: { b: Block; n: number; feature?: FeatureView; live: boolean; onGo: (o: Option) => void }) {
-  const f = live ? feature?.(b.line) : null
+/** Le détail d'une recommandation : ce qu'on a vu, ce qu'on conseille, ce qui se passe, ses boutons, et son écran. */
+function BlockDetail({ b, profile, feature, onGo }: { b: Block; profile: Profile; feature?: FeatureView; onGo: (o: Option) => void }) {
+  const [mode, setMode] = useState<RemakeMode>('copy')
+  const usage = feature?.(b.line)?.usage
   return (
-    <motion.article initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.5, ease }}
-      className="grid gap-5 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#17181b] to-[#0e0f11] p-4 sm:p-6 md:grid-cols-[1fr_auto]">
+    <motion.div key={b.key} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease }} className="grid gap-5 md:grid-cols-[1fr_auto]">
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">Recommandation {n}</p>
-        {/* Ce qu'on a vu */}
-        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5 pr-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5 pr-4">
           {b.seen.thumb !== undefined && (
-            <div className="relative h-[84px] w-[56px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10">
+            <div className="relative h-[76px] w-[50px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10">
               <Img src={b.seen.thumb} className="h-full w-full" />
-              <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-              {!!b.seen.views && <span className="absolute bottom-1 left-1 text-[10px] font-bold text-white">{fmtViews(b.seen.views)}</span>}
-            </div>
-          )}
-          {b.seen.people && (
-            <div className="flex shrink-0 -space-x-2 pl-1">
-              {b.seen.people.map((p) => p.photo ? <Img key={p.handle} src={p.photo} className="h-10 w-10 rounded-full ring-2 ring-[#16171a]" /> : <span key={p.handle} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xs font-bold uppercase ring-2 ring-[#16171a]">{p.handle[0]}</span>)}
+              {!!b.seen.views && <><span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" /><span className="absolute bottom-1 left-1 text-[9.5px] font-bold text-white">{fmtViews(b.seen.views)}</span></>}
             </div>
           )}
           <div className="min-w-0">
@@ -561,58 +589,71 @@ function BlockCard({ b, n, feature, live, onGo }: { b: Block; n: number; feature
             <p className="mt-0.5 text-[13.5px] leading-snug text-neutral-200">{b.seen.text}</p>
           </div>
         </div>
-        {/* Ce qu'on lui conseille */}
-        <h3 className="mt-4 text-balance text-[1.45rem] font-semibold leading-[1.15] tracking-[-0.03em] text-white sm:text-[1.7rem]">{b.title}</h3>
-        {b.detail && (
-          <dl className="mt-3 space-y-1 rounded-xl bg-white/[0.04] px-3 py-2 text-[13px] leading-snug">
-            {b.detail.map((d) => <div key={d.label}><dt className="inline text-neutral-500">{d.label} : </dt><dd className="inline text-neutral-100">{d.value}</dd></div>)}
-          </dl>
-        )}
+        <h3 className="mt-4 text-balance text-[1.4rem] font-semibold leading-[1.15] tracking-[-0.03em] text-white sm:text-[1.6rem]">{b.title}</h3>
+        {b.detail && <p className="mt-2 text-[13px] text-neutral-300">{b.detail.map((d) => <span key={d.label}><span className="text-neutral-500">{d.label} : </span>{d.value}</span>)}</p>}
         {b.formats && (
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {b.formats.map((r) => (
-              <div key={r.format} className="rounded-2xl border border-white/10 bg-black/30 p-3">
-                <p className="text-[12px] font-bold text-empire">{FORMAT_NAMES[r.format]}</p>
-                <p className="mt-0.5 text-[11.5px] leading-snug text-neutral-500">{FORMAT_HOW[r.format]}</p>
-                <p className="mt-2 text-[13.5px] font-semibold leading-snug text-white">« {r.title} »</p>
-                {!!r.items?.length && <p className="mt-1 text-[12px] leading-snug text-neutral-400">{r.items.join(' · ')}</p>}
+              <div key={r.format} className="rounded-xl border border-white/10 bg-black/30 p-2.5">
+                <p className="text-[11.5px] font-bold text-empire">{FORMAT_NAMES[r.format]} <span className="font-normal text-neutral-500">· {FORMAT_HOW[r.format]}</span></p>
+                <p className="mt-1 text-[13px] font-semibold leading-snug text-white">« {r.title} »</p>
               </div>
             ))}
           </div>
         )}
-        {f?.usage && (
-          <div className="mt-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-neutral-500">Ce qui se passe</p>
-            <p className="mt-1 text-[13.5px] leading-relaxed text-neutral-300">{f.usage}</p>
-          </div>
-        )}
-        {/* Ce qu'Empire fait : un bouton par façon de le faire */}
-        <div className={`mt-5 grid gap-2 ${b.options.length === 2 ? 'sm:grid-cols-2' : b.options.length >= 3 ? 'sm:grid-cols-3' : ''}`}>
+        {usage && <p className="mt-3 text-[13px] leading-relaxed text-neutral-400"><span className="font-bold text-neutral-300">Ce qui se passe : </span>{usage}</p>}
+        <div className={`mt-4 grid gap-2 ${b.options.length >= 3 ? 'sm:grid-cols-3' : ''}`}>
           {b.options.map((o, k) => (
-            <button key={o.label} type="button" onClick={() => onGo(o)}
-              className={`group flex flex-col rounded-2xl p-3.5 text-left transition ${k === 0 ? 'bg-empire text-black hover:brightness-110' : 'border border-white/15 bg-white/[0.05] text-white hover:border-empire/60 hover:bg-white/[0.09]'}`}>
+            <button key={o.label} type="button" onClick={() => onGo(o)} onMouseEnter={() => o.mode && setMode(o.mode)} onFocus={() => o.mode && setMode(o.mode)}
+              className={`group flex flex-col rounded-2xl p-3.5 text-left transition ${(o.mode ? o.mode === mode : k === 0) ? 'bg-empire text-black hover:brightness-110' : 'border border-white/15 bg-white/[0.05] text-white hover:border-empire/60'}`}>
               <span className="flex items-center gap-1.5 text-[15px] font-extrabold">{o.label} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
-              <span className={`mt-1 text-[12.5px] leading-snug ${k === 0 ? 'text-black/70' : 'text-neutral-400'}`}>{o.desc}</span>
+              <span className="mt-1 text-[12.5px] leading-snug opacity-75">{o.desc}</span>
             </button>
           ))}
         </div>
+        {b.options.length > 1 && <p className="mt-2 text-[12px] text-neutral-500">Passe la souris sur un bouton pour voir ce que ça donne.</p>}
       </div>
-      {f?.phone && <div className="hidden items-center justify-center md:flex">{f.phone}</div>}
-    </motion.article>
+      {b.visual && <div className="flex justify-center"><PersonaPhone v={b.visual} p={profile} mode={mode} scale={0.62} /></div>}
+    </motion.div>
   )
 }
 
+/** Où il en était dans son analyse : en revenant de la fenêtre des offres, il retrouve la recommandation qu'il lisait. */
+const analysisState = new Map<string, { scroll: number; tab?: OfferId; pick?: string }>()
+function useKeepScroll(key: string) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const box = ref.current?.closest('.overflow-y-auto') as HTMLElement | null
+    if (!box) return
+    const saved = analysisState.get(key)?.scroll
+    if (saved) requestAnimationFrame(() => { box.scrollTop = saved })
+    const on = () => analysisState.set(key, { ...analysisState.get(key), scroll: box.scrollTop })
+    box.addEventListener('scroll', on, { passive: true })
+    return () => box.removeEventListener('scroll', on)
+  }, [key])
+  return ref
+}
+
 /**
- * Son analyse : son compte et ses concurrents lus, puis une recommandation par fonctionnalité d'Empire, tirée de ses vrais chiffres,
- * rangée dans l'offre qui la fait. Tout est bloqué tant qu'il n'a pas donné son email. Chaque bouton ouvre les 3 offres.
+ * Son analyse : son compte et ses concurrents lus, puis ses recommandations en 3 onglets, un par offre
+ * (faire des vues, avoir des abonnés, avoir des ventes), rangées par priorité pour son compte. Chaque recommandation
+ * montre un écran fait avec son compte. Tout est bloqué tant qu'il n'a pas donné son email. Chaque bouton ouvre les offres.
  */
-export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action: ActionKey) => void; onClose: () => void }) {
+export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
   const blocks = useBlocks(profile, tagline)
+  const keep = useKeepScroll(profile.handle)
   const known = useMemo(() => savedEmail(), [])
   const [email, setEmail] = useState(known)
   const [state, setState] = useState<'idle' | 'busy' | 'done'>(known ? 'done' : 'idle')
   const [err, setErr] = useState('')
+  const memo = analysisState.get(profile.handle)
+  const [tab, setTabRaw] = useState<OfferId>(() => memo?.tab || contextOffer(profile).offer)
+  const [pick, setPickRaw] = useState<string | undefined>(memo?.pick)
+  const remember = (t: OfferId, p?: string) => analysisState.set(profile.handle, { scroll: analysisState.get(profile.handle)?.scroll || 0, tab: t, pick: p })
+  const setTab = (t: OfferId) => { setTabRaw(t); setPickRaw(undefined); remember(t) }
+  const setPick = (k: string) => { setPickRaw(k); remember(tab, k) }
+  const detailRef = useRef<HTMLDivElement>(null)
   const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
   const get = () => {
     if (!okEmail) { setErr('Ton email, pour voir toute ton analyse'); return }
@@ -622,38 +663,54 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: {
     setState('done')
   }
   const open = state === 'done'
-  // Le délai des cadeaux part de sa première analyse, une seule fois par compte.
   useEffect(() => { giftStart(profile.handle) }, [profile.handle])
-  let n = 0
+  const real = blocks.filter((b) => b.options.length)
+  const list = blocks.filter((b) => b.offer === tab)
+  const cur = list.find((b) => b.key === pick) || list[0]
+  const off = offerById(tab)
+  const rec = contextOffer(profile).offer
   return (
     <Modal onClose={onClose} wide="xl">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_30%_0%,rgba(218,252,104,0.18),transparent_70%),radial-gradient(40%_80%_at_90%_0%,rgba(64,200,160,0.14),transparent_70%)]" />
+      <div ref={keep} className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_30%_0%,rgba(218,252,104,0.18),transparent_70%),radial-gradient(40%_80%_at_90%_0%,rgba(64,200,160,0.14),transparent_70%)]" />
       <div className="relative">
         <div className="flex items-center gap-4">
           {profile.photo
             ? <motion.img initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} src={profile.photo} alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-empire ring-offset-4 ring-offset-[#0d0d0e]" />
             : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-empire text-xl font-bold uppercase text-black">{a.handle[0]}</span>}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2.1rem]">{blocks.filter((b) => b.options.length).length} choses à faire sur ton compte</h2>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2rem]">{real.length} choses à faire sur ton compte</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus · {a.competitors.length} concurrents trouvés{a.what ? ` · ${a.what}` : ''}</p>
+          </div>
+          <div className="hidden shrink-0 gap-2 md:flex">
+            <Tile i={0} label="Meilleur post">{a.best ? <span className="text-lg font-semibold text-empire"><CountUp to={a.best.views} /></span> : <span className="text-neutral-400">—</span>}</Tile>
+            <Tile i={1} label="Moyenne">{a.median ? <span className="text-lg font-semibold"><CountUp to={a.median} /></span> : <span className="text-neutral-400">—</span>}</Tile>
+            <Tile i={2} label="Abonnés">{profile.followers != null ? <span className="text-lg font-semibold"><CountUp to={profile.followers} /></span> : <span className="text-neutral-400">—</span>}</Tile>
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 lg:grid-cols-[1fr_1.4fr]">
-          <div className="grid grid-cols-3 content-start gap-2.5">
-            <Tile i={0} label="Ton meilleur post">{a.best ? <span className="text-xl font-semibold text-empire"><CountUp to={a.best.views} /></span> : <span className="text-neutral-400">—</span>}</Tile>
-            <Tile i={1} label="Ta moyenne">{a.median ? <span className="text-xl font-semibold"><CountUp to={a.median} /></span> : <span className="text-neutral-400">—</span>}</Tile>
-            <Tile i={2} label="Abonnés">{profile.followers != null ? <span className="text-xl font-semibold"><CountUp to={profile.followers} /></span> : <span className="text-neutral-400">—</span>}</Tile>
-          </div>
-          <PostsChart views={profile.posts.map((p) => p.views)} mid={a.median} />
+        {/* Les 3 onglets : un objectif, son offre et son prix */}
+        <div role="tablist" aria-label="Tes objectifs" className="mt-6 grid grid-cols-3 gap-2">
+          {TABS3.map((t) => {
+            const on = t.id === tab
+            const n = blocks.filter((b) => b.offer === t.id && b.options.length).length
+            return (
+              <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
+                className={`relative rounded-2xl border p-2.5 text-left transition sm:p-4 ${on ? 'border-empire bg-empire/[0.1]' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
+                {t.id === rec && <span className="absolute -top-2 right-3 rounded-full bg-empire px-2 py-0.5 text-[9.5px] font-extrabold text-black">Pour toi</span>}
+                <p className={`text-[13.5px] font-semibold leading-tight tracking-tight sm:text-lg ${on ? 'text-white' : 'text-neutral-300'}`}>{t.goal}</p>
+                <p className="mt-1 text-[11px] leading-snug text-neutral-400 sm:mt-0.5 sm:text-[12.5px]"><span className="hidden sm:inline">{offerById(t.id).name} · </span>{priceOf(t.id)}</p>
+                <p className={`mt-1 text-[11px] font-bold sm:text-[11.5px] ${on ? 'text-empire' : 'text-neutral-500'}`}>{n} <span className="hidden sm:inline">recommandation{n > 1 ? 's' : ''}</span><span className="sm:hidden">reco{n > 1 ? 's' : ''}</span></p>
+              </button>
+            )
+          })}
         </div>
 
         {!open && (
-          <div className="relative z-10 mt-6 rounded-3xl border border-empire/50 bg-[#121410] p-5 shadow-[0_0_60px_rgba(218,252,104,0.12)] sm:p-6">
-            <p className="text-xl font-semibold tracking-[-0.02em]">Tes {blocks.filter((b) => b.options.length).length} recommandations sont prêtes</p>
-            <p className="mt-1 text-[14px] text-neutral-400">Ce que tu peux refaire chez tes concurrents, tes posts à relancer, et comment trouver des clients avec tes abonnés. Ton email, et tu vois tout. Gratuit.</p>
-            <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-4 flex max-w-lg flex-col gap-2 sm:flex-row">
+          <div className="relative z-10 mt-4 rounded-3xl border border-empire/50 bg-[#121410] p-5 shadow-[0_0_60px_rgba(218,252,104,0.12)]">
+            <p className="text-lg font-semibold tracking-[-0.02em]">Tes {real.length} recommandations sont prêtes</p>
+            <p className="mt-1 text-[14px] text-neutral-400">Faites avec tes posts et ceux de tes concurrents. Ton email, et tu vois tout. Gratuit.</p>
+            <form onSubmit={(e) => { e.preventDefault(); get() }} className="mt-3 flex max-w-lg flex-col gap-2 sm:flex-row">
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
                 className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
               <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Voir mon analyse <ArrowRight className="h-4 w-4" /></button>
@@ -662,22 +719,34 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onClose }: {
           </div>
         )}
 
-        <div className={`mt-8 space-y-10 ${open ? '' : 'pointer-events-none max-h-[520px] select-none overflow-hidden blur-[7px] [mask-image:linear-gradient(to_bottom,black_40%,transparent)]'}`} aria-hidden={!open || undefined}>
-          {SECTIONS.map((sec) => {
-            const mine = blocks.filter((b) => b.offer === sec.id)
-            if (!mine.length) return null
-            return (
-              <section key={sec.id}>
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-white/10 pb-3">
-                  <span className="rounded-full bg-empire/15 px-3 py-1 text-[12px] font-bold text-empire">{sec.name}</span>
-                  <h3 className="text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">{sec.title}</h3>
-                </div>
-                <div className="mt-4 space-y-4">
-                  {mine.map((b) => <BlockCard key={b.key} b={b} n={++n} feature={feature} live={open} onGo={(o) => onOffer(toYou(o.label), o.action)} />)}
-                </div>
-              </section>
-            )
-          })}
+        <div className={`mt-4 grid gap-4 md:grid-cols-[250px_1fr] ${open ? '' : 'pointer-events-none max-h-[380px] select-none overflow-hidden blur-[7px] [mask-image:linear-gradient(to_bottom,black_40%,transparent)]'}`} aria-hidden={!open || undefined}>
+          <ul className="space-y-1.5">
+            {list.map((b, i) => {
+              const on = cur?.key === b.key
+              return (
+                <li key={b.key}>
+                  <button type="button" onClick={() => { setPick(b.key); if (window.innerWidth < 768) requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }}
+                    className={`flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition ${on ? 'bg-white/[0.09] ring-1 ring-empire/60' : 'hover:bg-white/[0.05]'}`}>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${on ? 'bg-empire text-black' : 'bg-white/10 text-neutral-400'}`}>{i + 1}</span>
+                    {b.seen.thumb ? <Img src={b.seen.thumb} className="h-10 w-7 shrink-0 rounded-md" /> : null}
+                    <span className={`min-w-0 text-[13px] leading-snug ${on ? 'font-semibold text-white' : 'text-neutral-300'}`}>{b.short}</span>
+                  </button>
+                </li>
+              )
+            })}
+            <li className="pt-2">
+              <button type="button" onClick={() => onOffer(`passer à ${off.name}`, undefined, tab)} className="w-full rounded-xl border border-white/15 p-3 text-left transition hover:border-empire/60">
+                <p className="text-[12px] text-neutral-400">Tout ça est dans</p>
+                <p className="text-[14px] font-semibold text-white">{off.name} · <span className="text-empire">{priceOf(tab)}</span></p>
+                <p className="mt-1 flex items-center gap-1 text-[12px] font-bold text-empire">Voir l’offre <ArrowRight className="h-3.5 w-3.5" /></p>
+              </button>
+            </li>
+          </ul>
+          <div ref={detailRef} className="min-w-0 rounded-3xl border border-white/10 bg-gradient-to-br from-[#17181b] to-[#0e0f11] p-4 sm:p-5">
+            {cur ? (open
+              ? <BlockDetail key={cur.key} b={cur} profile={profile} feature={feature} onGo={(o) => onOffer(toYou(o.label), o.action)} />
+              : <div className="h-[340px]" />) : <p className="text-sm text-neutral-400">Rien à recommander ici pour l’instant.</p>}
+          </div>
         </div>
       </div>
     </Modal>

@@ -17,7 +17,7 @@ import FeaturedInSection from '@/components/FeaturedInSection'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
-import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, toolAction, type ActionKey } from './offers'
+import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, toolAction, type ActionKey, type OfferId } from './offers'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
@@ -303,7 +303,7 @@ function WelcomeOfferCard({ offer, onTake }: { offer: WelcomeOffer; onTake: () =
  * Une fois le compte donné : une ligne, qui dit clairement qu'il est connecté. Les autres réseaux tiennent dans un petit bouton.
  * Le bouton « Voir sur mon compte » n'est qu'en bas de page : en haut, c'est le scan qui mène à la suite.
  */
-function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, seeButton = false }: { account: Account; profile: Profile | null; loading: boolean; onChange: () => void; onMore: () => void; onSee: () => void; seeButton?: boolean }) {
+function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, onExample, seeButton = false }: { account: Account; profile: Profile | null; loading: boolean; onChange: () => void; onMore: () => void; onSee: () => void; onExample?: () => void; seeButton?: boolean }) {
   const others = ACC_NETS.filter((x) => x.n !== account.net)
   const ins = useInsight()
   const comp = useCompetitors()
@@ -354,6 +354,8 @@ function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, see
         <button type="button" onClick={onChange} className="shrink-0 self-start text-[11px] text-neutral-600 transition hover:text-neutral-300">changer</button>
       </div>
       {fix && comp.askNiche && <NicheAsk className="mt-2.5" onAsk={(n) => { comp.askNiche?.(n); setFix(false) }} />}
+      {/* Compte illisible : il peut toujours regarder sur un exemple, comme avant de l'avoir tapé. */}
+      {!loading && !profile && onExample && <p className="mt-2.5 text-center text-sm text-neutral-500"><button type="button" onClick={onExample} className="text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">je n’ai pas encore de compte</button></p>}
       {seeButton && <button type="button" onClick={onSee} className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110">Voir sur mon compte <ArrowRight className="h-4 w-4" /></button>}
     </motion.div>
   )
@@ -644,7 +646,7 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
         <HeroH1 />
         <HeroSub />
         <div id="scan-anchor" className="mt-9 flex w-full scroll-mt-24 flex-col items-center">
-          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AccountField onGo={onGo} /><ReelWall /></>}
+          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} onExample={() => onGo(null)} /> : <><AccountField onGo={onGo} /><ReelWall /></>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
           {account && (profile || profileLoading) && onMonth && <LiveReveal profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
           {scan && comp && onFormats && onWatch && <ScanReveal key={`${scan.profile.handle}-${scan.example ? 'ex' : 'me'}`} scan={scan} comp={comp} onFormats={onFormats} onWatch={onWatch} failedNet={account?.net} />}
@@ -1140,7 +1142,7 @@ function Final({ account, profile, profileLoading, onGo, onChange, onMore, onSee
         </Rise>
         <Rise className="relative mt-10 flex w-full justify-center">
           <span aria-hidden className="pointer-events-none absolute -inset-x-10 -inset-y-16 -z-10 blur-2xl" style={{ background: 'radial-gradient(closest-side, rgba(218,252,104,0.22), transparent)' }} />
-          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} seeButton /> : <AccountField onGo={onGo} big />}
+          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} onExample={() => onGo(null)} seeButton /> : <AccountField onGo={onGo} big />}
         </Rise>
       </div>
     </section>
@@ -1235,7 +1237,7 @@ function Shell() {
   // Son mois de contenus, ouvert depuis le récap en direct.
   const [month, setMonth] = useState(false)
   // Les recommandations de son analyse, à débloquer : la fenêtre des 3 offres.
-  const [unlock, setUnlock] = useState<{ label: string; action?: ActionKey } | null>(null)
+  const [unlock, setUnlock] = useState<{ label: string; action?: ActionKey; offer?: OfferId } | null>(null)
 
   const [ask, setAsk] = useState<Ask | null>(null)
   const [plan, setPlan] = useState<Plan5Id>('growth')
@@ -1484,10 +1486,10 @@ function Shell() {
         />
       )}
       <AnimatePresence>
-        {month && profile && !step && !unlock && <AnalysisSheet key="analysis" profile={profile} feature={featureView} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action) => setUnlock({ label, action })} onClose={() => setMonth(false)} />}
+        {month && profile && !step && !unlock && <AnalysisSheet key="analysis" profile={profile} feature={featureView} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action, offer) => setUnlock({ label, action, offer })} onClose={() => setMonth(false)} />}
         {unlock && (() => {
           const ctx = contextOffer(profile)
-          const rec = unlock.action ? maxOffer(ACTION_FEATURE[unlock.action].offer, ctx.offer) : ctx.offer
+          const rec = unlock.offer ?? (unlock.action ? maxOffer(ACTION_FEATURE[unlock.action].offer, ctx.offer) : ctx.offer)
           return <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={rec} why={rec === ctx.offer ? ctx.why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} onClose={() => setUnlock(null)} />
         })()}
       </AnimatePresence>
