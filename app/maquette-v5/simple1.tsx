@@ -12,7 +12,7 @@ import { Check, Scissors } from 'lucide-react'
 import { Avatar, Cursor, Detect, Img, KEVIN, Pill, SpeedCtx, card, useAfter, useChainGo, useSeq, useSteps, type SceneProps } from './phone'
 import { shortCaption, useCompetitors, useProfile } from './profile'
 import { BURST5, BURST_ORIGIN, BURST_W, Boom, BurstFrame, ClipCard, Flash } from './chain'
-import { MeMedia, RivalMedia, useMine, useRival } from './mine'
+import { MeMedia } from './mine'
 
 const A = '/maquette-v5'
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/\s/g, ' ')
@@ -83,27 +83,24 @@ function MeTag() {
 
 
 /** Ta version : une de tes vidéos quand ton compte est lu, sinon celle de l'exemple. */
+// Copie et Clone : l'original et sa version refaite vont par paire. Une autre vidéo de lui à côté du reel d'origine
+// ne montre plus que c'est le même reel refait (Loom de Kevin, 16 décembre 2026) : la paire d'exemple reste.
 function MineVid() {
-  return <MeMedia i={0} src={`${A}/copie-moi.mp4`} poster="/demo/leadmagnet-result-20261104.jpg" />
+  return <Vid src={`${A}/copie-moi.mp4`} poster="/demo/leadmagnet-result-20261104.jpg" />
 }
 /** Le reel cloné, avec toi dedans. */
 function CloneVid() {
-  return <MeMedia i={1} src={`${A}/clone-api.mp4`} poster={`${A}/clone-api.jpg`} />
+  return <Vid src={`${A}/clone-api.mp4`} poster={`${A}/clone-api.jpg`} />
 }
 function MineBadge({ boom = false, run = false }: { boom?: boolean; run?: boolean }) {
   // Sur ton compte, aucun chiffre promis : ta version est prête, c'est tout.
-  const { real } = useMine()
   return (
     <div className="absolute inset-x-0 top-[440px] flex justify-center">
-      <Boom on={boom} className="rounded-full"><span className={BADGE}>{real ? 'Ta version est prête' : <>{run ? <Run from={1200000} to={2400000} ms={1100} delay={500} fmt={mega} /> : mega(2400000)} vues</>}</span></Boom>
+      <Boom on={boom} className="rounded-full"><span className={BADGE}>{run ? <Run from={1200000} to={2400000} ms={1100} delay={500} fmt={mega} /> : mega(2400000)} vues</span></Boom>
     </div>
   )
 }
-/** Les vues du reel d'origine : celles du vrai reel de ton concurrent quand on l'a trouvé. */
-function SourceViews() {
-  const r = useRival(0)
-  return <>{r ? `${r.views >= 1e6 ? mega(r.views) : fr(r.views)} vues` : '1,2 M vues'}</>
-}
+
 
 /** Fin de Copie, début de Clone : TON reel plein écran, ses vues doublées, ta signature. */
 export function CopyEndFrame() {
@@ -130,9 +127,9 @@ export function CopyScene({ play, onDone }: SceneProps) {
       <Fade on={s === 1} className="absolute inset-x-0 top-[66px] text-center text-[20px] font-semibold tracking-tight text-empire">Empire refait</Fade>
 
       <motion.div initial={false} animate={s === 0 ? FULL : s === 1 ? SRC_CARD : { ...SRC_CARD, left: -150, opacity: 0 }} transition={MORPH} className="absolute overflow-hidden">
-        <RivalMedia i={0} src={`${A}/copie-source.mp4`} poster="/demo/leadmagnet-source-20261104.jpg" />
+        <Vid src={`${A}/copie-source.mp4`} poster="/demo/leadmagnet-source-20261104.jpg" />
         <Fade on={s === 0} className="absolute inset-x-0 top-[440px] flex justify-center">
-          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.5 }} className={BADGE}><SourceViews /></motion.span>
+          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.5 }} className={BADGE}>1,2 M vues</motion.span>
         </Fade>
       </motion.div>
 
@@ -205,7 +202,7 @@ export function CloneScene({ play, onDone }: SceneProps) {
       <div className={WIN}>
         <motion.div initial={false} animate={{ y: swiped ? -508 : 0 }} transition={SWIPE} className="absolute inset-0"><MineVid /><MineBadge /></motion.div>
         <motion.div initial={false} animate={{ y: swiped ? 0 : 508 }} transition={SWIPE} className="absolute inset-0">
-          <RivalMedia i={1} src={`${A}/clone-api-avant.mp4`} poster={`${A}/clone-api-avant.jpg`} />
+          <Vid src={`${A}/clone-api-avant.mp4`} poster={`${A}/clone-api-avant.jpg`} />
           <motion.div initial={false} animate={{ clipPath: s >= 1 ? 'inset(0 0% 0 0)' : 'inset(0 100% 0 0)' }} transition={{ duration: 1.6, ease: 'easeInOut' }} className="absolute inset-0">
             <CloneVid />
           </motion.div>
@@ -396,7 +393,6 @@ type FanState = 'hidden' | 'fan' | 'tuck' | 'long'
 /** Un des trois formats : il jaillit de l'idée, s'étale en éventail, puis (le central) devient la vidéo longue. */
 function FanBox({ k, state, boom = false, views = false, run = false }: { k: number; state: FanState; boom?: boolean; views?: boolean; run?: boolean }) {
   const f = FANS[k]
-  const { real } = useMine()
   const pos =
     state === 'hidden' ? { left: FAN_LEFT, top: 50, width: FAN_W, rotate: 0, scale: 0.3, opacity: 0 }
     : state === 'fan' ? { left: FAN_LEFT + f.x, top: FAN_TOP + f.y, width: FAN_W, rotate: f.rot, scale: 1, opacity: 1 }
@@ -407,7 +403,7 @@ function FanBox({ k, state, boom = false, views = false, run = false }: { k: num
     <motion.div initial={false} animate={pos} transition={{ ...MORPH, delay: state === 'fan' && !views ? k * 0.08 : 0 }} style={{ zIndex: k === 1 ? 2 : 1 }} className="absolute">
       <Boom on={boom} className="rounded-xl">
         <motion.div initial={false} animate={{ height: long ? LONG_BOX.height : FAN_H, borderRadius: long ? 16 : 12 }} transition={MORPH} className="relative overflow-hidden bg-neutral-800 shadow-[0_12px_30px_rgba(0,0,0,0.25)] ring-2 ring-white">
-          <MeMedia i={k} poster={f.img} />
+          <img src={f.img} alt="" className="absolute inset-0 h-full w-full object-cover" />
           {f.hook && <Fade on={!long} className="absolute inset-x-1.5 top-[24%] rounded-md bg-white px-1.5 py-1 text-center text-[9.5px] font-bold leading-tight text-neutral-900 shadow-[0_2px_8px_rgba(0,0,0,0.35)]">{f.hook}</Fade>}
           {'sub' in f && f.sub && <Fade on={!long} className="absolute inset-x-1 bottom-[16%] text-center text-[10px] font-extrabold leading-tight text-[#ffe14d] [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">{f.sub}</Fade>}
           {k === 1 && (
@@ -421,7 +417,7 @@ function FanBox({ k, state, boom = false, views = false, run = false }: { k: num
       <Fade on={!long && state !== 'hidden'} className="absolute inset-x-0 top-full mt-2 flex flex-col items-center gap-1">
         <span className="text-[11px] font-semibold text-neutral-900">{f.name}</span>
         <Fade on={views} className="rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-bold text-white">
-          {real ? 'Prêt à filmer' : <>{run ? <Run from={0} to={f.views} ms={1100} delay={k * 150} /> : fr(f.views)} vues</>}
+          {run ? <Run from={0} to={f.views} ms={1100} delay={k * 150} /> : fr(f.views)} vues
         </Fade>
       </Fade>
     </motion.div>

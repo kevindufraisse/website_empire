@@ -200,7 +200,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
 
       {/* La photo qui voyage d'une scène à l'autre */}
       <motion.div initial={false} animate={photo} transition={SPRING} className="absolute overflow-hidden bg-neutral-200">
-        <MeMedia i={0} poster={SHOTS3[0]} pos="50% 22%" />
+        <MeMedia image i={0} poster={SHOTS3[0]} pos="50% 22%" />
         <motion.div {...vis(wordOn, 0.3, {})} className="absolute inset-x-0 bottom-0 h-28" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)' }} />
         {/* Vente : un carrousel typographique, lisible d'un coup d'œil */}
         <motion.div {...vis(salesOn, 0.25, {})} className="absolute inset-0 flex flex-col bg-[#111] px-4 pb-3 pt-3 text-white">

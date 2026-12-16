@@ -492,7 +492,8 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
         seen: { thumb: rp.thumb, views: rp.views, tag: 'Republication automatique', text: big.length ? `${big.length} de tes ${posts.length} derniers posts ont dépassé 10 000 vues.` : `${quote(rp.caption, 60)} a fait ${fmtViews(rp.views)} vues.` },
         visual: { kind: 'repost', post: rp, count: big.length },
         options: [{ label: 'Activer la republication', desc: 'Tu fixes la règle une fois. Empire republie tout seul les posts qui ont marché.', action: 'repost' }] })
-      if (profile.net === 'instagram') {
+      // Instagram n'ouvre les reels d'essai qu'à partir de 1 000 abonnés : en dessous, on ne le propose pas.
+      if (profile.net === 'instagram' && followers >= 1000) {
         out.push({ key: 'trial', offer: 'vues', prio: followers < 10_000 ? 90 : 65, line: 'trial', short: 'Montrer tes reels aux non-abonnés',
           title: 'Montre tes reels à des gens qui ne te suivent pas encore.',
           seen: { thumb: top.thumb, views: top.views, tag: 'Tes reels', text: `Aujourd’hui, ils partent d’abord chez tes ${fmtViews(followers)} abonnés.` },

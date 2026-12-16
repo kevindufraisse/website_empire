@@ -121,7 +121,7 @@ function PostCard({ foot, boom = false, dim = false, kind = 'Post LinkedIn' }: {
             {text || <><b>Fake it until you make it.</b> Ce que 3 ans de vidéos m’ont appris sur le début.</>}
           </p>
           <div className="relative overflow-hidden" style={{ height: POST.img }}>
-            <MeMedia i={0} poster={POST_IMG} pos={IMG_POS} />
+            <MeMedia image i={0} poster={POST_IMG} pos={IMG_POS} />
             {!real && <a href="https://commons.wikimedia.org/wiki/File:Steve_Jobs_Headshot_2010-CROP.jpg" target="_blank" rel="noopener noreferrer" className="absolute bottom-1 right-1.5 text-[7px] text-white/70">{IMG_CREDIT}</a>}
           </div>
           {foot}
@@ -183,13 +183,13 @@ const ROW = { x: (BUBBLE.left + 286 - BUBBLE.right) / 2 - BURST_ORIGIN.left, y: 
 /** Un clip de l'éclat qui devient une miniature propre : ses textes s'effacent quand il rapetisse. */
 function Clip({ b, i, small, hot = false }: { b: (typeof BURST5)[number]; i: number; small: boolean; hot?: boolean }) {
   const hook = useClipHook(b, i)
-  const { real } = useMine()
+  const { filmed } = useMine()
   return (
     <div className={`relative aspect-[9/16] overflow-hidden rounded-lg bg-[#141414] shadow-[0_10px_24px_rgba(0,0,0,0.35)] transition-shadow duration-300 ${hot ? 'ring-[6px] ring-[#dafc68]' : 'ring-1 ring-white/20'}`}>
       <MeMedia i={i} src={b.vid} poster={b.img} />
       <motion.div initial={false} animate={{ opacity: small ? 0 : 1 }} transition={{ duration: 0.25 }}>
         <span className="absolute inset-x-1 top-[12%] rounded-[4px] bg-white px-1 py-[2px] text-center text-[9px] md:text-[7.5px] font-bold leading-tight text-neutral-900">{hook}</span>
-        {!real && <span className="absolute inset-x-0.5 bottom-[16%] text-center text-[10px] md:text-[8.5px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">{b.sub[0]} <span className="text-[#dafc68]">{b.sub[1]}</span></span>}
+        {!filmed && <span className="absolute inset-x-0.5 bottom-[16%] text-center text-[10px] md:text-[8.5px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">{b.sub[0]} <span className="text-[#dafc68]">{b.sub[1]}</span></span>}
       </motion.div>
     </div>
   )
@@ -288,7 +288,8 @@ const WORDS_EX = ['PERSONNE', 'NE', 'COMMENCE', 'LÉGITIME', 'ON', 'LE', 'DEVIEN
 
 /** La vidéo montée, au format reel : hook en haut, sous-titres mot par mot, le mot dit en lime. */
 function Montage({ play, small }: { play: boolean; small: boolean }) {
-  const { real, said } = useMine()
+  // Ses mots seulement sur sa propre vidéo : sur celle de l'exemple, ils ne collent pas à ce qu'on voit dire.
+  const { filmed: real, said } = useMine()
   const hook = (real && said(0, 44)) || 'Personne ne commence légitime'
   const mineWords = real ? said(0, 80).replace(/[…]/g, '').split(/\s+/).filter(Boolean).slice(0, 9).map((w) => w.toUpperCase()) : []
   const WORDS = mineWords.length >= 4 ? mineWords : WORDS_EX
@@ -456,7 +457,7 @@ function TrialReel({ small }: { small: boolean }) {
   const hook = (real && said(0, 40)) || 'Fake it until you make it'
   return (
     <div className="relative h-full w-full overflow-hidden rounded-2xl bg-[#111] shadow-[0_18px_40px_rgba(0,0,0,0.3)]">
-      <MeMedia i={0} poster={POST_IMG} pos={IMG_POS} />
+      <MeMedia image i={0} poster={POST_IMG} pos={IMG_POS} />
       <div className="absolute inset-x-0 top-0 h-1/3" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), transparent)' }} />
       <motion.p initial={false} animate={{ opacity: small ? 0 : 1 }} className="absolute inset-x-3 top-[10%] text-center text-[16px] font-black leading-[1.08] text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.6)]">{hook}</motion.p>
       <div className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/55 px-1.5 py-0.5"><NetDot n="instagram" size={11} /><span className="text-[8px] font-semibold text-white">Essai</span></div>
@@ -573,7 +574,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
 
       <motion.div initial={false} animate={{ ...photoRect, opacity: s >= 2 ? 0 : 1, scale: s >= 2 ? 1.08 : 1 }} transition={{ duration: 0.65, ease }} className="absolute overflow-hidden bg-black">
         <Img src={profile?.photo} fallback={KEVIN} className="absolute inset-0 h-full w-full object-cover" />
-        <motion.div initial={false} animate={{ opacity: s === 0 ? 1 : 0 }} transition={{ duration: 0.5, delay: 0.25 }} className="absolute inset-0"><MeMedia i={0} poster={POST_IMG} pos={IMG_POS} /></motion.div>
+        <motion.div initial={false} animate={{ opacity: s === 0 ? 1 : 0 }} transition={{ duration: 0.5, delay: 0.25 }} className="absolute inset-0"><MeMedia image i={0} poster={POST_IMG} pos={IMG_POS} /></motion.div>
       </motion.div>
 
       <motion.div initial={false} animate={{ opacity: s === 1 ? 1 : 0, y: s === 1 ? 0 : 40 }} transition={{ duration: 0.45, ease, delay: s === 1 ? 0.4 : 0 }} className="absolute inset-x-0 bottom-0 flex h-[106px] items-center justify-center">

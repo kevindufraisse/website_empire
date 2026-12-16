@@ -23,6 +23,8 @@ export function useMine() {
     name: real?.name ?? '',
     handle: real?.handle ?? '',
     shots,
+    /** On a au moins une vraie vidéo de lui : seulement là, ses légendes peuvent s'écrire sur la vidéo montrée. */
+    filmed: shots.some((x) => !!x.video),
     /** Une de ses légendes, raccourcie : la i-ème, ou la première. Vide s'il n'en a pas. */
     said: (i: number, max: number) => shortCaption(said[i] ?? said[0] ?? '', max),
   }
@@ -55,32 +57,22 @@ function Drift({ src, pos }: { src: string; pos?: string }) {
   )
 }
 
-/** Sa photo de profil quand il n'a aucun post en image : fond flou, portrait net au centre. */
-function Portrait({ src }: { src: string }) {
-  return (
-    <div className="absolute inset-0 overflow-hidden bg-[#141414]">
-      <img src={src} alt="" className={`${COVER} scale-125 opacity-60 blur-xl`} />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <motion.img src={src} alt="" initial={{ scale: 1 }} animate={{ scale: 1.06 }} transition={{ duration: 5, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="aspect-square w-[62%] rounded-full object-cover ring-4 ring-white/80 shadow-[0_20px_50px_rgba(0,0,0,0.5)]" />
-      </div>
-    </div>
-  )
-}
-
 /**
- * Une de ses vidéos (la i-ème de ses posts), sinon sa vignette qui bouge, sinon sa photo ; sans compte lu, la vidéo d'exemple.
- * `src`/`poster` : l'exemple. Une vidéo qui ne charge plus (lien expiré) retombe sur sa vignette.
+ * Sa tête dans une scène de démonstration. Règle (Loom de Kevin, 16 décembre 2026) : une animation qui montre le produit
+ * doit rester compréhensible. Ses couvertures Instagram sont des images avec du texte, pas son visage : elles cassaient
+ * l'avant/après. Donc :
+ * - par défaut, seulement une vraie vidéo de lui ; sinon la vidéo d'exemple (Kevin) reste ;
+ * - `image` : là où une image de post a du sens (l'image d'un post LinkedIn, un reel en vignette), sa vignette est permise.
  */
-export function MeMedia({ i = 0, src, poster, pos }: { i?: number; src?: string; poster: string; pos?: string }) {
-  const { real, shots, photo } = useMine()
+export function MeMedia({ i = 0, src, poster, pos, image = false }: { i?: number; src?: string; poster: string; pos?: string; image?: boolean }) {
+  const { real, shots } = useMine()
   const [bad, setBad] = useState(false)
-  if (!real || (!shots.length && !photo)) {
-    return src ? <video src={src} poster={poster} autoPlay muted loop playsInline className={COVER} /> : <img src={poster} alt="" style={pos ? { objectPosition: pos } : undefined} className={COVER} />
-  }
-  if (!shots.length) return <Portrait src={photo!} />
-  const m = shots[i % shots.length]
-  if (m.video && !bad) return <video src={m.video} poster={m.thumb} autoPlay muted loop playsInline onError={() => setBad(true)} className={COVER} />
-  return <Drift src={m.thumb} />
+  const example = src ? <video src={src} poster={poster} autoPlay muted loop playsInline className={COVER} /> : <img src={poster} alt="" style={pos ? { objectPosition: pos } : undefined} className={COVER} />
+  if (!real) return example
+  const vids = shots.filter((x) => x.video)
+  if (vids.length && !bad) { const m = vids[i % vids.length]; return <video src={m.video!} poster={m.thumb} autoPlay muted loop playsInline onError={() => setBad(true)} className={COVER} /> }
+  if (image && shots.length) return <Drift src={shots[i % shots.length].thumb} />
+  return example
 }
 
 /** Le reel d'un concurrent : sa vidéo si on l'a, sinon sa vignette qui bouge ; sans concurrent trouvé, l'exemple. */

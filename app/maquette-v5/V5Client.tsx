@@ -810,6 +810,8 @@ function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => v
     const onWheel = (e: WheelEvent) => {
       const el = track.current
       if (!el || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      // Une fenêtre ouverte (analyse, tarifs, QR) garde sa molette : on ne touche qu'à un geste fait sur la scène elle-même.
+      if (document.body.style.overflow === 'hidden' || !(e.target instanceof Node) || !el.contains(e.target)) return
       const step = window.innerHeight * STEP_VH
       const base = window.scrollY + el.getBoundingClientRect().top - HEADER
       const pos = (window.scrollY - base) / step - 0.5
