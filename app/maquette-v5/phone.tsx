@@ -23,7 +23,7 @@ const INK = '#17191c'
 export const SpeedCtx = createContext(1)
 
 /** Vrai quand la scène d'avant vient de finir à l'écran : la scène peut partir de son image de fin. Sinon elle part sur son propre contenu. */
-export const ChainCtx = createContext(true)
+export const ChainCtx = createContext(false)
 
 /** Devient vrai après `ms`, ou tout de suite si la scène d'avant n'a pas été vue jusqu'au bout. */
 export function useChainGo(play: boolean, ms: number) {

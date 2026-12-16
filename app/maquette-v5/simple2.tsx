@@ -101,7 +101,7 @@ function Foot({ lit, plan, views }: { lit: number; plan: boolean; views: number 
 }
 
 /** Le post rédigé par Claude à partir des clips. Immobile tant que `boom` et `dim` ne changent pas. */
-function PostCard({ foot, boom = false, dim = false }: { foot: ReactNode; boom?: boolean; dim?: boolean }) {
+function PostCard({ foot, boom = false, dim = false, kind = 'Post LinkedIn' }: { foot: ReactNode; boom?: boolean; dim?: boolean; kind?: string }) {
   const profile = useProfile()
   return (
     <div className="absolute" style={{ left: POST.left, top: POST.top, width: POST.w }}>
@@ -111,7 +111,7 @@ function PostCard({ foot, boom = false, dim = false }: { foot: ReactNode; boom?:
             <Avatar name={profile?.name ?? 'Kevin'} src={profile?.photo} fallback={KEVIN} size={28} />
             <div className="min-w-0">
               <p className="truncate text-[12.5px] font-semibold leading-tight">{profile?.name ?? 'Kevin Dufraisse'}</p>
-              <p className="text-[10.5px] leading-tight text-neutral-500">Post LinkedIn</p>
+              <p className="text-[10.5px] leading-tight text-neutral-500">{kind}</p>
             </div>
           </div>
           <p style={{ height: POST.text }} className="line-clamp-2 px-3 text-[12px] leading-snug">
@@ -465,7 +465,7 @@ export function TrialScene({ play, onDone }: SceneProps) {
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#f4f4f0]">
       <motion.div initial={false} animate={{ opacity: away ? 0 : 1, scale: away ? 0.94 : 1 }} transition={{ duration: 0.45, ease, delay: sink ? 0.35 : 0 }} className="absolute inset-0">
-        <PostCard boom={boom} foot={<Foot lit={7} plan={false} views={sink ? REPOST_VIEWS : RECYCLE_VIEWS} />} />
+        <PostCard kind="Reel Instagram" boom={boom} foot={<Foot lit={7} plan={false} views={sink ? REPOST_VIEWS : RECYCLE_VIEWS} />} />
       </motion.div>
 
       <motion.p initial={false} animate={{ opacity: away ? 1 : 0 }} transition={{ duration: 0.35 }} className="absolute inset-x-0 top-[26px] text-center">

@@ -945,7 +945,7 @@ function FeaturePhone({ line, scale, active }: { line: Line; scale?: number; bet
   const play = active ?? seen
   const near = useInView(ref, { once: true, margin: '600px 0px' })
   const prev = STEPS[STEPS.findIndex((x) => x.line.id === line.id) - 1]?.line.id
-  // Enchaînée seulement si la scène d'avant vient d'être vue en entier. Sinon elle part sur son propre contenu, en fondu.
+  // Chaque scène part sur son propre contenu, en fondu : jamais depuis l’image de fin de la scène d’avant.
   const [st, setSt] = useState(() => ({ run: 0, chained: !!prev && lastDone === prev }))
   const next = () => setSt((x) => ({ run: x.run + 1, chained: !!prev && lastDone === prev }))
   const key = `${line.id}-${st.run}`
@@ -958,8 +958,8 @@ function FeaturePhone({ line, scale, active }: { line: Line; scale?: number; bet
     <div ref={ref} className="relative isolate mx-auto w-fit">
       <Aura />
       <Tilt><Phone scale={scale}>{near ? (
-        <ChainCtx.Provider value={st.chained}>
-          <motion.div key={key} initial={{ opacity: st.chained ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }} className="absolute inset-0">
+        <ChainCtx.Provider value={false}>
+          <motion.div key={key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }} className="absolute inset-0">
             <line.Scene play={play} onDone={onDone} />
           </motion.div>
         </ChainCtx.Provider>
