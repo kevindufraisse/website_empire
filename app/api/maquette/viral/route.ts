@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 /**
- * Les reels qui percent sur un sujet (Instagram et TikTok du mois), pour les outils de la maquette.
+ * Les reels qui percent sur un sujet, pour les outils de la maquette. Instagram d'abord ; TikTok seulement si Instagram
+ * ne rend rien (Kevin, 17 décembre 2026 : « privilégie vraiment Instagram, TikTok parfois t'as vraiment de la merde »).
  * C'est Render qui lit ScrapeCreators (`GET /api/public/viral-search`), la clé ne vit que là.
  * Les images repartent par /api/maquette/img. Rien d'exploitable : `{ reels: [], reason }`, jamais une erreur.
  */
@@ -29,7 +30,7 @@ function tooMany(ip: string) {
 
 type One = { reels: unknown[]; reason?: string; cached?: boolean; status?: number }
 
-async function one(q: string, net: string | null, ip: string): Promise<One> {
+async function oneNet(q: string, net: string | null, ip: string): Promise<One> {
   if (q.length < 2 || q.length > 60) return { reels: [], reason: 'bad_query', status: 400 }
   const netQ = net === 'instagram' || net === 'tiktok' ? `&net=${net}` : ''
   const key = `${q.toLowerCase()}|${net || ''}`
@@ -49,6 +50,15 @@ async function one(q: string, net: string | null, ip: string): Promise<One> {
   } catch {
     return { reels: [], reason: 'unavailable' }
   }
+}
+
+/** Sans réseau demandé : Instagram, puis TikTok en secours seulement si Instagram ne trouve rien. */
+async function one(q: string, net: string | null, ip: string): Promise<One> {
+  if (net) return oneNet(q, net, ip)
+  const ig = await oneNet(q, 'instagram', ip)
+  if (ig.reels.length || ig.status) return ig
+  const tt = await oneNet(q, 'tiktok', ip)
+  return tt.reels.length ? tt : ig
 }
 
 /**
