@@ -660,7 +660,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       lipost: liViral[0] ? { url: liViral[0].url, text: liViral[0].text, likes: liViral[0].likes, comments: liViral[0].comments, author: liViral[0].author, authorPhoto: abs(liViral[0].authorPhoto), authorHeadline: liViral[0].authorHeadline, image: abs(liViral[0].image) } : null,
       bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
-      nichefmt: nicheReel && nicheFmt ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
+      nichefmt: nicheReel && nicheFmt && nicheReel.views >= 10000 ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
       reach: profile.net === 'linkedin' ? null : reachOf(profile),
       watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video) })) : [],
       follow,
@@ -730,12 +730,13 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
 
   // Le reel le plus vu de sa niche, transvasé dans un format d'Empire (Kevin, 17 décembre 2026).
   // Titres et éléments écrits par Empire pour ce reel ; rien tant qu'ils ne sont pas là.
-  if (remake && nicheFmt) {
+  // Seulement un reel qui a vraiment marché (10 000 vues et plus) : le titre donne son vrai chiffre, jamais « le plus vu ».
+  if (remake && nicheFmt && remake.reel.views >= 10000) {
     const r = remake.reel
     out.push({
       key: 'nichefmt', tag: TAG.idees,
-      title: <>Le reel le plus vu de ta niche, <b className="text-empire">refait en {nicheFmt.name}.</b></>,
-      sub: `${r.author ? `Celui de @${r.author}` : 'Il'} a fait ${fmtViews(r.views)} vues. Empire en garde le sujet et l'écrit dans un format qui marche : tu le tournes avec ta tête.`,
+      title: <>Le reel à {fmtViews(r.views)} vues de ta niche, <b className="text-empire">refait en {nicheFmt.name}.</b></>,
+      sub: `${r.author ? `Il est de @${r.author}` : 'Il est de ta niche'}. Empire en garde le sujet et l'écrit dans un format qui marche : tu le tournes avec ta tête.`,
       src: <Source thumb={r.thumb} video={r.video} views={r.views} handle={r.author} photo={r.authorPhoto} className="hidden w-[110px] sm:block sm:w-[124px]" />,
       stage: (on) => <NicheFormatPreview f={nicheFmt} photo={photo} video={video} on={on} />,
       btn: { label: `Le refaire en ${nicheFmt.name}`, action: 'format' },
