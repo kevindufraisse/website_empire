@@ -254,7 +254,7 @@ export type Insight = {
   ponts?: Pont[]
 }
 /** Idée, mécanisme, sujet connu (1 à 3 mots, cherchable sur Instagram), titre du post illustré. */
-export type Pont = { idee: string; mecanisme: string; sujet: string; titre: string }
+export type Pont = { idee: string; mecanisme: string; sujet: string; titre: string; /** Les mots tapés sur Instagram, sans double sens (« Iron Man Marvel », pas le triathlon). */ recherche?: string }
 export type InsightState = {
   value: Insight | null
   loading: boolean
@@ -351,7 +351,7 @@ export type Bridge = { pont: Pont; reel: Reel; others: string[] }
 const bridgeCache = new Map<string, Promise<Bridge | null>>()
 export function useBridge(ponts: Pont[] | undefined): Bridge | null {
   const list = (ponts || []).filter((p) => p.sujet && p.titre).slice(0, 3)
-  const key = list.map((p) => p.sujet.toLowerCase()).join('|')
+  const key = list.map((p) => (p.recherche || p.sujet).toLowerCase()).join('|')
   const [b, setB] = useState<Bridge | null>(null)
   useEffect(() => {
     if (!key) { setB(null); return }
@@ -360,7 +360,7 @@ export function useBridge(ponts: Pont[] | undefined): Bridge | null {
     if (!pr) {
       pr = (async () => {
         for (const p of list) {
-          const reel = (await fetchViral(p.sujet)).filter((r) => r.thumb).sort((x, y) => y.views - x.views)[0]
+          const reel = (await fetchViral(p.recherche || p.sujet)).filter((r) => r.thumb).sort((x, y) => y.views - x.views)[0]
           if (reel) return { pont: p, reel, others: list.filter((q) => q !== p).map((q) => q.titre) }
         }
         return null

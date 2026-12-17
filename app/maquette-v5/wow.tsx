@@ -559,22 +559,51 @@ function Proof({ k }: { k?: string }) {
 }
 
 /** Perte estimée (Kevin, 17 décembre 2026) : ses vues sur un seul réseau, et ce qu'il manque ailleurs.
- * Hypothèse affichée telle quelle : chacun des 6 autres réseaux ne ferait que 10 % de ses vues. Jamais sur LinkedIn (pas de vues lues). */
-const OTHER_NETS = 6
-const SHARE_PER_NET = 0.1
+ * Chiffres de Kevin : « un post qui a fait 10 000 vues peut en faire 40 000 sur Instagram, 20 000 sur TikTok » ;
+ * « sur un post à 10 000 vues, à peu près 1 000 clics ». Les autres réseaux n'ont pas de chiffre : pas comptés.
+ * Jamais sur LinkedIn (pas de vues lues). */
+const OTHER_NET_RATIO: Record<string, number> = { instagram: 4, tiktok: 2 }
+const CLICKS_PER_VIEW = 0.1
 const roundViews = (n: number) => (n >= 100000 ? Math.round(n / 1000) * 1000 : Math.round(n / 100) * 100)
 const NET_NAME: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', threads: 'Threads', twitter: 'X' }
-function Estimate({ posts, views, net }: { posts: number; views: number; net?: string | null }) {
-  const lost = roundViews(views * OTHER_NETS * SHARE_PER_NET)
-  if (!posts || lost < 1000) return null
-  const where = NET_NAME[net || 'instagram'] || 'ton réseau'
+/** Les réseaux chiffrés où il n'est pas, et les vues qu'il y manque. */
+function lostOf(views: number, net?: string | null) {
+  const from = net || 'instagram'
+  const nets = Object.keys(OTHER_NET_RATIO).filter((n) => n !== from)
+  return { nets, lost: roundViews(nets.reduce((sum, n) => sum + views * OTHER_NET_RATIO[n], 0)) }
+}
+const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} et ${xs[xs.length - 1]}` : xs[0] || '')
+function EstimateBox({ label, value, body, how }: { label: string; value: string; body: string; how: string }) {
   return (
     <div className="mt-4 max-w-md rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-      <p className="text-[12px] font-medium text-neutral-500">Perte estimée</p>
-      <p className="mt-0.5 text-[1.35rem] font-semibold leading-tight text-white">≈ {fmtViews(lost)} vues manquées</p>
-      <p className="mt-1 text-[13px] leading-snug text-neutral-400">Sur tes {posts} derniers posts ({fmtViews(views)} vues), publiés seulement sur {where}. Avec Empire, chaque post part aussi sur les 6 autres réseaux, sans rien refaire.</p>
-      <p className="mt-1.5 text-[11.5px] text-neutral-500">Estimation, pas une promesse : si chacun des {OTHER_NETS} autres réseaux ne faisait que {Math.round(SHARE_PER_NET * 100)} % de tes vues.</p>
+      <p className="text-[12px] font-medium text-neutral-500">{label}</p>
+      <p className="mt-0.5 text-[1.35rem] font-semibold leading-tight text-white">{value}</p>
+      <p className="mt-1 text-[13px] leading-snug text-neutral-400">{body}</p>
+      <p className="mt-1.5 text-[11.5px] text-neutral-500">{how}</p>
     </div>
+  )
+}
+/** Carte 7 réseaux : les vues qu'il laisse sur les réseaux où il ne publie pas. */
+function Estimate({ posts, views, net }: { posts: number; views: number; net?: string | null }) {
+  const { nets, lost } = lostOf(views, net)
+  if (!posts || !nets.length || lost < 1000) return null
+  const names = nets.map((n) => NET_NAME[n])
+  const ex = nets.map((n) => `${fmtViews(10000 * OTHER_NET_RATIO[n])} sur ${NET_NAME[n]}`)
+  const rest = Object.keys(NET_NAME).filter((n) => n !== (net || 'instagram') && !nets.includes(n)).map((n) => NET_NAME[n])
+  return (
+    <EstimateBox label="Perte estimée" value={`≈ ${fmtViews(lost)} vues manquées`}
+      body={`Tes ${posts} derniers posts (${fmtViews(views)} vues) ne sont que sur ${NET_NAME[net || 'instagram'] || 'ton réseau'}. Rien que sur ${andList(names)}, ils pouvaient en faire ${fmtViews(lost)} de plus. Avec Empire, chaque post part partout, sans rien refaire.`}
+      how={`Estimation, pas une promesse : un post à ${fmtViews(10000)} vues peut en faire ${andList(ex)}. Sans compter ${andList([...rest, 'LinkedIn'])}.`} />
+  )
+}
+/** Carte cascade : les clics sur son lien que ses contenus déclinés auraient pu donner. */
+function ClicksEstimate({ posts, views }: { posts: number; views: number }) {
+  const clicks = roundViews(views * CLICKS_PER_VIEW)
+  if (!posts || clicks < 100) return null
+  return (
+    <EstimateBox label="Perte estimée" value={`≈ ${fmtViews(clicks)} clics sur ton lien`}
+      body={`Tes ${posts} derniers posts ont fait ${fmtViews(views)} vues. Déclinés avec ton lien (post LinkedIn, newsletter), ils pouvaient t'amener ces clics, et des clients.`}
+      how={`Estimation, pas une promesse : un contenu à ${fmtViews(10000)} vues fait à peu près ${fmtViews(10000 * CLICKS_PER_VIEW)} clics.`} />
   )
 }
 
@@ -794,6 +823,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
         ? <>Ta vidéo à <b className="text-empire">{fmtViews(top.views)} vues</b> devient un post LinkedIn.</>
         : <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> devient une vidéo.</>,
       sub: toLi ? 'Empire écrit le post à partir de ce que tu dis dans ta vidéo.' : 'Ta tête, tes mots, sous-titrés.',
+      est: toLi ? <ClicksEstimate posts={reach.posts} views={reach.views} /> : undefined,
       stage: (on) => <CascadeScene post={top} profile={profile} toLinkedin={toLi} video={video} on={on} />,
       btn: { label: toLi ? 'En faire un post LinkedIn' : 'En faire une vidéo', action: 'cascade' },
     })
