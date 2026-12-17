@@ -12,7 +12,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { BatteryFull, Camera, ChevronLeft, Repeat2, Signal, ThumbsUp, UserRound } from 'lucide-react'
+import { BatteryFull, Camera, Check, ChevronLeft, EyeOff, Mic, Pause, Repeat2, Signal, SlidersHorizontal, ThumbsUp, UserRound } from 'lucide-react'
 import { SocialIcons } from '@/components/ui/social-icons'
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -246,16 +246,19 @@ function Subtitles({ text, on }: { text: string; on: boolean }) {
 /* ------------------------------------------------------------------ */
 
 export type SceneReel = ScenePost & { author: string; authorPhoto?: string | null }
-const D_COPY = [2600, 4200]
+const D_COPY = [2600, 5600]
+const PROMPT_LINE = 25
 
-/** Le reel de son concurrent, puis le même texte sur son prompteur, sa tête qui filme dessous. */
+/** Le reel de son concurrent, puis l'écran « Copier un reel » de l'app sur téléphone, tel quel (ReelsRafale, TopScriptPrompter,
+ * FilmShutterBar) : sa caméra plein écran, le prompteur en haut, le bouton de prise en bas. Kevin, 17 décembre 2026 :
+ * « le prompteur, c'est pas du tout celui qu'il y a sur le téléphone, sur l'app ». */
 export function CopyScene({ reel, text, photo, video, on }: { reel: SceneReel; text: string; photo?: string | null; video?: string | null; on: boolean }) {
   const s = useLoopSteps(D_COPY, on)
-  const lines = cutAt(clean(text), 140).split(' ').reduce<string[]>((acc, w) => { const l = acc[acc.length - 1]; if (l && (l + ' ' + w).length <= 22) acc[acc.length - 1] = `${l} ${w}`; else acc.push(w); return acc }, [])
+  const lines = cutAt(clean(text), 220).split(' ').reduce<string[]>((acc, w) => { const l = acc[acc.length - 1]; if (l && (l + ' ' + w).length <= 27) acc[acc.length - 1] = `${l} ${w}`; else acc.push(w); return acc }, [])
   const [k, setK] = useState(0)
   useEffect(() => {
     if (!on || s !== 1) { setK(0); return }
-    const t = setInterval(() => setK((v) => Math.min(v + 1, lines.length - 1)), 650)
+    const t = setInterval(() => setK((v) => Math.min(v + 1, Math.max(0, lines.length - 1))), 1000)
     return () => clearInterval(t)
   }, [on, s, lines.length])
   return (
@@ -266,15 +269,41 @@ export function CopyScene({ reel, text, photo, video, on }: { reel: SceneReel; t
           label={<span className="absolute left-2 top-2 flex max-w-[85%] items-center gap-1.5 rounded-full bg-black/65 py-0.5 pl-0.5 pr-2 text-[11px] font-semibold text-white"><Face src={reel.authorPhoto} size={18} /><span className="truncate">@{reel.author}</span></span>} />
       </motion.div>
       <motion.div initial={false} animate={{ opacity: s === 1 ? 1 : 0 }} transition={{ duration: 0.45, ease }} className="absolute inset-0 bg-black">
-        <div className="absolute inset-x-0 top-0 h-[44%] overflow-hidden">
-          <span className="absolute inset-x-3 top-[46%] h-[30px] rounded-lg bg-white/[0.08]" />
-          <motion.div animate={{ y: 120 - k * 30 }} transition={{ duration: 0.45, ease }} className="absolute inset-x-0 top-[22px] px-5 text-center text-[19px] font-extrabold leading-[30px]">
-            {lines.map((l, i) => <p key={i} className={i === k ? 'text-white' : i === k + 1 ? 'text-neutral-500' : 'text-neutral-700'}>{l}</p>)}
-          </motion.div>
+        {/* Sa caméra, plein écran : sa photo entière (sa vidéo de reel a souvent un écran en haut). */}
+        <MeFace photo={photo} video={video} strip />
+        {/* Prise en cours : cadre rouge autour de la vidéo. */}
+        <span className="pointer-events-none absolute inset-[3px] z-10 rounded-[28px] ring-2 ring-red-500" />
+        <div className="absolute left-3 top-[34px] z-20 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 backdrop-blur-md">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
+          <span className="text-[11px] font-bold tabular-nums text-white">0:{String(k + 1).padStart(2, '0')}</span>
         </div>
-        <div className="absolute inset-x-0 bottom-0 h-[56%] overflow-hidden"><MeFace photo={photo} video={video} strip /></div>
-        <span className="absolute bottom-4 right-4 z-10 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white"><motion.span animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1.2, repeat: Infinity }} className="h-2 w-2 rounded-full bg-[#ff3b30]" />REC</span>
-        <span className="absolute left-4 bottom-4 z-10 rounded-full bg-[#dafc68] px-2 py-0.5 text-[11px] font-bold text-black">Ton prompteur</span>
+        <div className="absolute inset-x-3 top-[64px] z-20 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2 rounded-full bg-black/70 px-3 py-1 backdrop-blur-md">
+            <p className="truncate text-[9.5px] font-semibold uppercase tracking-wider text-amber-300">Texte à dire · 1/1</p>
+            <EyeOff size={12} className="shrink-0 text-white/70" />
+          </div>
+          <div className="rounded-2xl bg-black/80 px-3 pb-1.5 pt-2 shadow-lg backdrop-blur-md">
+            <p className="mb-1 flex items-center gap-1.5 text-[10px] text-white/60"><Mic size={11} />Défilement automatique</p>
+            <div style={{ height: PROMPT_LINE * 4 }} className="overflow-hidden">
+              <motion.div animate={{ y: -Math.min(k, Math.max(0, lines.length - 4)) * PROMPT_LINE }} transition={{ duration: 0.45, ease }} className="text-left text-[16px] font-semibold" style={{ lineHeight: `${PROMPT_LINE}px` }}>
+                {lines.map((l, i) => <p key={i} className={i === k ? 'text-white' : 'text-white/35'} style={{ textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}>{l}</p>)}
+              </motion.div>
+            </div>
+            <div className="flex items-center justify-between text-[10px] text-white/80"><span className="py-1.5">↑ Début</span><span className="py-1.5">Pause</span><span className="py-1.5">Fin ↓</span></div>
+            <p className="flex items-center gap-1.5 pb-0.5 text-[10px] text-white/80"><SlidersHorizontal size={12} />Réglages</p>
+          </div>
+        </div>
+        {/* Le bouton de prise de l'app : rond blanc, pause rouge pendant la prise ; la coche verte à côté. */}
+        <div className="absolute inset-x-0 bottom-[22px] z-20 flex items-start justify-center gap-6">
+          <span className="w-12" />
+          <span className="flex flex-col items-center gap-1">
+            <span className="flex h-[60px] w-[60px] items-center justify-center rounded-full border-[3px] border-white shadow-[0_0_0_3px_rgba(0,0,0,0.25)]">
+              <span className="flex h-[46px] w-[46px] items-center justify-center rounded-full bg-red-500"><Pause size={20} className="fill-white text-white" strokeWidth={0} /></span>
+            </span>
+            <span className="text-[10px] font-semibold text-white/80">Pause</span>
+          </span>
+          <span className="mt-[8px] flex h-11 w-11 items-center justify-center rounded-full bg-[#dafc68] text-black shadow-lg"><Check size={20} /></span>
+        </div>
       </motion.div>
     </IPhone>
   )
