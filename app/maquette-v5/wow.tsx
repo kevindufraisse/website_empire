@@ -17,6 +17,7 @@ import { fmtViews, shortCaption, useCompetitors, type Profile, type ProfilePost,
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
+import { RepostScene } from './cardScenes'
 
 const ease = [0.22, 1, 0.36, 1] as const
 export type WowBlock = { key: string; visual?: Visual; formats?: Remake[] }
@@ -531,7 +532,7 @@ function CascadeOut({ post, profile, toLinkedin, video, on }: { post: ProfilePos
 /* ------------------------------------------------------------------ */
 
 type Btn = { label: string; action: ActionKey; film?: FilmAsk }
-type Card = { key: string; tag: string; title: ReactNode; src?: ReactNode; stage: (on: boolean) => ReactNode; btn: Btn; more?: Btn[]; wide?: boolean }
+type Card = { key: string; tag: string; title: ReactNode; sub?: string; src?: ReactNode; stage: (on: boolean) => ReactNode; btn: Btn; more?: Btn[]; wide?: boolean }
 
 /** Suivre un concurrent : gardé dans le navigateur, ajouté à sa Veille quand son compte Empire est créé. */
 const FOLLOW_KEY = 'empire_follow'
@@ -597,10 +598,9 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     title: li
       ? <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> repart tout seul.</>
       : <>Ton post à <b className="text-empire">{fmtViews(top.views)} vues</b> repart tout seul.</>,
-    src: li
-      ? <><LinkedInCard post={top} profile={profile} className="w-[220px]" /><Magic /></>
-      : <><Source thumb={top.thumb} video={top.video} views={top.views} /><Magic /></>,
-    stage: (on) => <RepostOut post={top} on={on} li={li} />,
+    sub: 'Empire le republie tout seul quand il passe ta règle. Tu la fixes une fois.',
+    // Design de la molette (Kevin, 17 décembre 2026) ; l'ancien rendu reste dans RepostOut.
+    stage: (on) => <RepostScene post={top} profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Le republier', action: 'repost' },
   })
 
@@ -720,8 +720,9 @@ function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: 
         <div className="min-w-0">
           {i === 0 && <p className="mb-2 text-[13px] font-medium text-empire">À faire en premier</p>}
           <h3 className="text-balance text-[1.4rem] font-semibold leading-[1.15] tracking-[-0.02em] text-white sm:text-[1.7rem] [&_b]:font-semibold [&_b]:text-white">{c.title}</h3>
+          {c.sub && <p className="mt-3 max-w-md text-[16px] leading-relaxed text-neutral-400">{c.sub}</p>}
           <div className={`mt-5 flex flex-wrap items-center gap-2 ${hide ? 'pointer-events-none opacity-30' : ''}`}>
-            <button type="button" onClick={() => onGo(c.btn)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90">{c.btn.label} <ArrowRight className="h-4 w-4" /></button>
+            <button type="button" onClick={() => onGo(c.btn)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-3 font-semibold text-black transition hover:brightness-110">{c.btn.label} <ArrowRight className="h-4 w-4" /></button>
             {SHOW_MORE && c.more?.map((m) => (
               <button key={m.label} type="button" onClick={() => (m.film && onFilm ? onFilm(m.film) : onGo(m))}
                 className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 px-4 py-3.5 text-[14px] font-bold text-white transition hover:border-empire/60">
