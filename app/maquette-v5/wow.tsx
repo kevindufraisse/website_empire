@@ -17,7 +17,7 @@ import { fmtViews, shortCaption, useCompetitors, type Profile, type ProfilePost,
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
-import { CascadeScene, CopyScene, NetsScene, RepostScene, WatchScene, WelcomeScene } from './cardScenes'
+import { CascadeScene, CopyScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
 
 const ease = [0.22, 1, 0.36, 1] as const
 export type WowBlock = { key: string; visual?: Visual; formats?: Remake[] }
@@ -43,10 +43,12 @@ function useLoop(n: number, ms: number, on: boolean) {
   return k
 }
 
-/** Son visage comme dans les montages de l'app : posé en entier, jamais zoomé, côtés remplis par la même image floutée. */
-function FaceFill({ src, video, className = '' }: { src?: string | null; video?: string | null; className?: string }) {
+/** Son visage comme dans les montages de l'app : posé en entier, jamais zoomé, côtés remplis par la même image floutée.
+ * Dans un bandeau (`strip`), sa vidéo serait coupée (l'écran en haut, sa tête en bas) : sa photo passe d'abord. */
+function FaceFill({ src, video, strip = false, className = '' }: { src?: string | null; video?: string | null; strip?: boolean; className?: string }) {
   const [bad, setBad] = useState(false)
-  if (video && !bad) return <video src={video} poster={src || undefined} autoPlay muted loop playsInline onError={() => setBad(true)} className={`h-full w-full object-cover ${className}`} />
+  const [badPhoto, setBadPhoto] = useState(false)
+  if (video && !bad && !(strip && src && !badPhoto)) return <video src={video} poster={src || undefined} autoPlay muted loop playsInline onError={() => setBad(true)} className={`h-full w-full object-cover ${className}`} />
   // Sans photo : un cadre caméra vide, là où il apparaîtra une fois filmé.
   if (!src) return (
     <span className={`relative block h-full w-full overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#2a2d33,#0b0c0e)] ${className}`}>
@@ -59,7 +61,7 @@ function FaceFill({ src, video, className = '' }: { src?: string | null; video?:
     <span className={`relative block h-full w-full overflow-hidden bg-neutral-900 ${className}`}>
       <Pic src={src} className="absolute inset-0 h-full w-full scale-125 opacity-70 blur-xl" />
       <motion.span animate={{ scale: [1, 1.14] }} transition={{ duration: 7, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="absolute inset-0 flex items-center justify-center">
-        <Pic src={src} className="h-full max-h-full w-auto object-contain" />
+        <img src={src} alt="" draggable={false} onError={() => setBadPhoto(true)} className="h-full max-h-full w-auto object-contain" />
       </motion.span>
     </span>
   )
@@ -178,7 +180,7 @@ function PrompterOut({ text, photo, video }: { text: string; photo?: string | nu
           ))}
         </motion.div>
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-[54%]"><FaceFill src={photo} video={video} /></div>
+      <div className="absolute inset-x-0 bottom-0 h-[54%]"><FaceFill src={photo} video={video} strip /></div>
       <span className="absolute right-2.5 bottom-2.5 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white"><motion.span animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1.2, repeat: Infinity }} className="h-2 w-2 rounded-full bg-[#ff3b30]" />REC</span>
     </Phone>
   )
@@ -260,7 +262,7 @@ function TierPreview({ title, items, hook, photo, video, on }: { title: string; 
   const where = [0, 1, 1, 2, 3]
   return (
     <Phone className={PHONE_W}>
-      <div className="absolute inset-x-0 top-0 h-[42%]"><FaceFill src={photo} video={video} /></div>
+      <div className="absolute inset-x-0 top-0 h-[42%]"><FaceFill src={photo} video={video} strip /></div>
       <Subs text={hook} on={on} className="top-[30%]" />
       <div className="absolute inset-x-0 bottom-0 top-[42%] flex flex-col bg-[#1a1a1d]">
         <p className="line-clamp-2 px-2 py-1.5 text-center text-[11px] font-bold leading-tight text-white/90">{title}</p>
@@ -335,7 +337,7 @@ function ReactionPreview({ hook, reel, photo, video, on }: { hook: string; reel:
   const lines = hook.match(/.{1,26}(\s|$)/g)?.map((l) => l.trim()).filter(Boolean).slice(0, 3) || [hook]
   return (
     <Phone className={PHONE_W}>
-      <div className="absolute inset-x-0 top-0 h-1/3"><FaceFill src={photo} video={video} /></div>
+      <div className="absolute inset-x-0 top-0 h-1/3"><FaceFill src={photo} video={video} strip /></div>
       <div className="absolute inset-x-0 bottom-0 top-1/3"><Clip thumb={reel.thumb} video={reel.video} /></div>
       <div className="absolute inset-x-0 top-1/3 z-10 flex -translate-y-1/3 flex-col items-center gap-0.5">
         {lines.map((l, i) => (
@@ -673,11 +675,12 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     })
   }
 
-  out.push({
+  // YouTube n'a pas de messages privés : pas de carte de bienvenue.
+  if (WELCOME_NETS.includes((profile.net || 'instagram') as never)) out.push({
     key: 'welcome', tag: TAG.clients,
     title: <>Chaque nouvel abonné <b className="text-empire">reçoit ton message.</b></>,
     sub: 'Il part tout seul, dans ses messages privés. Tu écris le message une fois.',
-    stage: (on) => <WelcomeScene profile={profile} followers={profile.followers} on={on} />,
+    stage: (on) => <WelcomeScene profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Activer', action: 'welcome' },
   })
   return out

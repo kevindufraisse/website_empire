@@ -12,7 +12,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { BatteryFull, Repeat2, Signal, ThumbsUp, UserRound } from 'lucide-react'
+import { BatteryFull, Camera, ChevronLeft, Repeat2, Signal, ThumbsUp, UserRound } from 'lucide-react'
 import { SocialIcons } from '@/components/ui/social-icons'
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -198,11 +198,21 @@ function ReelTile({ post, className = '', label }: { post: ScenePost; className?
   )
 }
 
-/** Sa tête qui parle : sa vidéo si on l'a, sinon sa photo qui avance doucement, sinon le cadre « Toi, ici ». */
-function MeFace({ photo, video }: { photo?: string | null; video?: string | null }) {
+/** Sa tête qui parle. En plein cadre 9:16 : sa vidéo. Dans un bandeau (le prompteur), sa vidéo serait coupée
+ * (ses reels ont souvent l'écran en haut et sa tête en bas) : on pose sa photo en entier, sur la même photo floutée. */
+function MeFace({ photo, video, strip = false }: { photo?: string | null; video?: string | null; strip?: boolean }) {
   const [bad, setBad] = useState(false)
-  if (video && !bad) return <video src={video} poster={photo || undefined} autoPlay muted loop playsInline onError={() => setBad(true)} className="absolute inset-0 h-full w-full object-cover" />
-  if (photo) return <motion.img src={photo} alt="" initial={{ scale: 1 }} animate={{ scale: 1.12 }} transition={{ duration: 7, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="absolute inset-0 h-full w-full object-cover" />
+  const [badImg, setBadImg] = useState(false)
+  const usePhoto = photo && !badImg && (strip || !video || bad)
+  if (!usePhoto && video && !bad) return <video src={video} poster={photo || undefined} autoPlay muted loop playsInline onError={() => setBad(true)} className="absolute inset-0 h-full w-full object-cover" />
+  if (usePhoto) return (
+    <span className="absolute inset-0 overflow-hidden bg-neutral-900">
+      <img src={photo!} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-xl" />
+      <motion.span animate={{ scale: [1, 1.06] }} transition={{ duration: 6, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="absolute inset-0 flex items-center justify-center">
+        <img src={photo!} alt="" onError={() => setBadImg(true)} className="h-full max-h-full w-auto object-contain" />
+      </motion.span>
+    </span>
+  )
   return <span className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#2a2d33,#0b0c0e)] text-[12px] font-bold text-neutral-400">Toi, ici</span>
 }
 
@@ -262,7 +272,7 @@ export function CopyScene({ reel, text, photo, video, on }: { reel: SceneReel; t
             {lines.map((l, i) => <p key={i} className={i === k ? 'text-white' : i === k + 1 ? 'text-neutral-500' : 'text-neutral-700'}>{l}</p>)}
           </motion.div>
         </div>
-        <div className="absolute inset-x-0 bottom-0 h-[56%] overflow-hidden"><MeFace photo={photo} video={video} /></div>
+        <div className="absolute inset-x-0 bottom-0 h-[56%] overflow-hidden"><MeFace photo={photo} video={video} strip /></div>
         <span className="absolute bottom-4 right-4 z-10 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white"><motion.span animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1.2, repeat: Infinity }} className="h-2 w-2 rounded-full bg-[#ff3b30]" />REC</span>
         <span className="absolute left-4 bottom-4 z-10 rounded-full bg-[#dafc68] px-2 py-0.5 text-[11px] font-bold text-black">Ton prompteur</span>
       </motion.div>
@@ -396,31 +406,82 @@ export function CascadeScene({ post, profile, toLinkedin, video, on }: { post: S
 /* ------------------------------------------------------------------ */
 
 const D_WELCOME = [1200, 1100, 1100, 3600]
+const WELCOME_MSGS = ['Salut, merci pour l’abonnement\u00a0! 🙌', 'Je t’envoie ma ressource gratuite\u00a0?']
+/** La couleur de ses messages envoyés, comme dans la messagerie de chaque réseau. */
+const BUBBLE: Partial<Record<NetKey, string>> = { instagram: '#3797f0', twitter: '#1d9bf0', facebook: '#0084ff' }
 
-/** Un nouvel abonné arrive ; ton message part tout seul, dans ses messages privés. Le texte est un exemple : il écrit le sien. */
-export function WelcomeScene({ profile, followers, on }: { profile: SceneProfile; followers?: number | null; on: boolean }) {
+/** Les réseaux où Empire envoie le message de bienvenue (followerWelcome.cjs). YouTube n'a pas de messages privés. */
+export const WELCOME_NETS: NetKey[] = ['instagram', 'linkedin', 'tiktok', 'threads', 'twitter']
+
+/** Un nouvel abonné arrive ; ton message part tout seul, dans ses messages privés, dans la messagerie de son réseau.
+ * Le texte est un exemple : il écrit le sien. */
+export function WelcomeScene({ profile, net, on }: { profile: SceneProfile; net?: string | null; on: boolean }) {
   const s = useLoopSteps(D_WELCOME, on)
-  const msgs = ['Salut, merci pour l’abonnement ! 🙌', 'Je t’envoie ma ressource gratuite ?']
+  const n = (net === 'x' ? 'twitter' : net || 'instagram') as NetKey
+  const note = <p className="absolute inset-x-0 bottom-[12px] text-center text-[10.5px] text-neutral-400">Exemple de message : tu écris le tien.</p>
+  const sent = <motion.p initial={false} animate={{ opacity: s >= 3 ? 1 : 0 }} className="flex items-center gap-1 text-[11px] font-semibold text-neutral-500"><span className="rounded bg-[#dafc68] px-1 text-[10px] font-bold text-black">Empire</span>Envoyé tout seul</motion.p>
+
+  /* LinkedIn : la messagerie LinkedIn, des lignes avec sa photo et son nom, pas de bulles. */
+  if (n === 'linkedin') return (
+    <IPhone>
+      <div className="absolute inset-0 bg-white" />
+      <div className="absolute inset-x-0 top-[30px] flex items-center gap-2 border-b border-black/[0.08] px-3 pb-2.5 pt-1.5">
+        <ChevronLeft size={20} className="text-neutral-600" />
+        <Face size={30} />
+        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-tight">Nouvel abonné<span className="block text-[10.5px] font-normal text-neutral-500">LinkedIn</span></p>
+        <Dot n="linkedin" size={18} />
+      </div>
+      <motion.p initial={false} animate={{ opacity: s >= 1 ? 1 : 0 }} className="absolute inset-x-4 bottom-[220px] text-center text-[10.5px] text-neutral-500">
+        <b className="font-semibold text-neutral-700">Nouvel abonné</b> vient de s’abonner à vous · Aujourd’hui
+      </motion.p>
+      <motion.div initial={false} animate={{ opacity: s >= 2 ? 1 : 0, y: s >= 2 ? 0 : 8 }} transition={{ duration: 0.3 }} className="absolute inset-x-4 bottom-[92px] flex gap-2.5">
+        <Face src={profile.photo} size={34} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[12.5px] font-semibold">{profile.name || `@${profile.handle}`} <span className="font-normal text-neutral-500">· 9:41</span></p>
+          <p className="mt-0.5 text-[13px] leading-snug text-neutral-800">{WELCOME_MSGS[0]}</p>
+          <motion.p initial={false} animate={{ opacity: s >= 3 ? 1 : 0 }} className="mt-1.5 text-[13px] leading-snug text-neutral-800">{WELCOME_MSGS[1]}</motion.p>
+          <div className="mt-2">{sent}</div>
+        </div>
+      </motion.div>
+      <div className="absolute inset-x-0 bottom-[34px] border-t border-black/[0.08] px-3 pt-2.5">
+        <p className="rounded-md bg-[#eef3f8] px-3 py-2 text-[12px] text-neutral-500">Écrire un message…</p>
+      </div>
+      {note}
+    </IPhone>
+  )
+
+  /* Instagram, TikTok, Threads, X : une conversation privée, ses messages en bulles à droite. */
+  const bubble = BUBBLE[n]
   return (
     <IPhone>
-      <div className="absolute inset-x-0 top-[34px] flex flex-col items-center gap-1 border-b border-black/[0.06] pb-3">
-        <Face src={profile.photo} size={48} />
-        <p className="text-[13px] font-semibold">{profile.name || `@${profile.handle}`}</p>
-        {followers != null && <p className="text-[11px] text-neutral-500">{fr(followers)} abonnés</p>}
-      </div>
-      <motion.div initial={false} animate={{ opacity: s >= 1 ? 1 : 0, y: s >= 1 ? 0 : -14 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-        className={`${card} absolute inset-x-3.5 top-[150px] flex items-center gap-2.5 p-2.5`}>
+      <div className="absolute inset-0 bg-white" />
+      <div className="absolute inset-x-0 top-[30px] flex items-center gap-2 border-b border-black/[0.06] px-3 pb-2.5 pt-1.5">
+        <ChevronLeft size={20} />
         <Face size={30} />
-        <p className="text-[12px] leading-tight"><b>Nouvel abonné</b><span className="block text-[11px] text-neutral-500">vient de s’abonner à toi</span></p>
-      </motion.div>
-      <div className="absolute inset-x-3.5 top-[226px] grid justify-items-end gap-1.5">
-        {msgs.map((t, i) => (
-          <motion.p key={t} initial={false} animate={{ opacity: s >= i + 2 ? 1 : 0, y: s >= i + 2 ? 0 : 10 }} transition={{ duration: 0.3 }}
-            className="max-w-[86%] rounded-[18px] rounded-br-[4px] bg-[#dafc68] px-3 py-2 text-[13px] font-semibold leading-snug text-black">{t}</motion.p>
-        ))}
-        <motion.p initial={false} animate={{ opacity: s >= 3 ? 1 : 0 }} className="text-[11px] text-neutral-500">✓ Envoyé tout seul</motion.p>
+        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-tight">Nouvel abonné<span className="block text-[10.5px] font-normal text-neutral-500">vient de s’abonner à toi</span></p>
+        <Dot n={n} size={18} />
       </div>
-      <p className="absolute inset-x-0 bottom-[26px] text-center text-[11px] text-neutral-500">Exemple de message : tu écris le tien.</p>
+      <motion.div initial={false} animate={{ opacity: s >= 1 ? 1 : 0, scale: s >= 1 ? 1 : 0.92 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+        className="absolute inset-x-0 top-[130px] flex flex-col items-center gap-1">
+        <Face size={72} />
+        <p className="text-[13px] font-semibold">Nouvel abonné</p>
+        <p className="text-[11px] text-neutral-500">vient de s’abonner à toi</p>
+      </motion.div>
+      <div className="absolute inset-x-3.5 bottom-[88px] grid justify-items-end gap-1.5">
+        {WELCOME_MSGS.map((t, i) => (
+          <motion.p key={t} initial={false} animate={{ opacity: s >= i + 2 ? 1 : 0, y: s >= i + 2 ? 0 : 10 }} transition={{ duration: 0.3 }}
+            style={bubble ? { background: bubble } : undefined}
+            className={`max-w-[80%] rounded-[20px] px-3.5 py-2 text-[13px] leading-snug ${bubble ? 'text-white' : 'bg-[#f0f0f0] text-black'}`}>{t}</motion.p>
+        ))}
+        {sent}
+      </div>
+      <div className="absolute inset-x-3 bottom-[34px] flex items-center gap-2 rounded-full border border-black/[0.1] p-1.5">
+        {n === 'instagram'
+          ? <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#3797f0] text-white"><Camera size={15} /></span>
+          : <span className="h-7 w-1" />}
+        <span className="text-[12.5px] text-neutral-400">Message…</span>
+      </div>
+      {note}
     </IPhone>
   )
 }
