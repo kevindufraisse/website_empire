@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
+import { SITE_CTA_URL } from '@/lib/startTrial'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
 import { useReveal } from '@/hooks/useReveal'
@@ -13,14 +14,14 @@ const COPY: Record<Variant, { fr: { headline: string; sub: string; cta: string }
     fr: {
       headline: 'Tu sais maintenant le faire.',
       sub: 'Empire le fait avec toi.',
-      cta: 'Tester 7 jours gratuitement',
+      cta: 'Analyser mon compte',
     },
     en: {
       headline: 'Now you know how.',
       sub: 'Empire does it with you.',
-      cta: 'Start my 7-day free trial',
+      cta: 'Analyze my account',
     },
-    href: 'https://app.empire-internet.com/onboarding?plan=growth&intent=trial&billing=monthly',
+    href: SITE_CTA_URL,
     textClass: 'text-empire',
     bgClass: 'bg-empire',
   },

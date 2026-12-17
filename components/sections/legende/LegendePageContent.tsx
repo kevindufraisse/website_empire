@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import type { CountryCode } from 'libphonenumber-js/min'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { getEmpParam } from '@/hooks/useCalLink'
-import { TRIAL_URL } from '@/lib/startTrial'
+import { SITE_CTA_URL } from '@/lib/startTrial'
 import { revenueBands, timings } from '@/lib/legende'
 import { type FlowOutcome, type PlanId } from '@/lib/legende-flow'
 import { countryPhone } from '@/lib/legende-phone'
@@ -120,7 +120,7 @@ const copy = {
     founderNote: '700M+ vues générées · #1 Growth & Lead Gen France',
     clientsProof: '+100 dirigeants et fondateurs accompagnés',
     notReady: 'Tu préfères garder la main en autonomie ?',
-    solo: 'Essayer l’app Empire 7 jours →',
+    solo: 'Analyser mon compte →',
     steps: ['Tes coordonnées', 'Ton activité', 'Ton créneau'],
     contactTitle: 'Réserver mon appel 1-to-1',
     firstName: 'Prénom',
@@ -164,7 +164,7 @@ const copy = {
     founderNote: '700M+ views generated · #1 Growth & Lead Gen France',
     clientsProof: '+100 founders and executives served',
     notReady: 'Prefer to stay hands-on?',
-    solo: 'Try the Empire app free for 7 days →',
+    solo: 'Analyze my account →',
     steps: ['Your details', 'Your business', 'Your slot'],
     contactTitle: 'Book my 1-to-1 call',
     firstName: 'First name',
@@ -477,7 +477,7 @@ export default function LegendePageContent({ initialPlan }: { initialPlan?: Plan
 
           <p className="mt-4 text-xs text-neutral-500">
             {t.notReady}{' '}
-            <a href={TRIAL_URL} className="font-medium text-neutral-300 underline underline-offset-4 hover:text-white">
+            <a href={SITE_CTA_URL} className="font-medium text-neutral-300 underline underline-offset-4 hover:text-white">
               {t.solo}
             </a>
           </p>

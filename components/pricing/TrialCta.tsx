@@ -33,7 +33,7 @@ export function CardTrialButton({ cart }: { cart: TrialCart }) {
       <button type="button" data-trial-cta onClick={checkout} disabled={opening} className={`!min-h-[52px] !text-base ${ORDER_CTA}`}>
         {opening ? (fr ? 'Ouverture…' : 'Opening…') : (
           <>
-            {liveDeal ? (fr ? 'Continuer' : 'Continue') : (fr ? 'Démarrer mon essai gratuit' : 'Start my free trial')}
+            {liveDeal ? (fr ? 'Continuer' : 'Continue') : (fr ? 'Analyser mon compte' : 'Analyze my account')}
             <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.5} />
           </>
         )}
@@ -98,7 +98,7 @@ export default function TrialCta({ cart, withTrialLine = false, withCall = false
       <button type="button" data-trial-cta onClick={checkout} disabled={opening} className={`!min-h-[54px] !text-base ${ORDER_CTA}`}>
         {opening ? (fr ? 'Ouverture…' : 'Opening…') : (
           <>
-            {liveDeal ? (fr ? 'Continuer' : 'Continue') : (fr ? 'Démarrer mon essai gratuit' : 'Start my free trial')}
+            {liveDeal ? (fr ? 'Continuer' : 'Continue') : (fr ? 'Analyser mon compte' : 'Analyze my account')}
             <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.5} />
           </>
         )}

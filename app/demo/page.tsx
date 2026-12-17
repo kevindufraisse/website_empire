@@ -231,9 +231,9 @@ export default function DemoPage() {
             </div>
 
             <div className={`${card} mt-4 flex flex-col items-center p-5 text-center sm:mt-6 sm:p-8 lg:mt-0 lg:p-6`}>
-              <p className="text-balance text-lg font-bold leading-snug text-white sm:text-xl">{fr ? 'Essaie Empire sur ton propre contenu.' : 'Try Empire on your own content.'}</p>
+              <p className="text-balance text-lg font-bold leading-snug text-white sm:text-xl">{fr ? 'Vois ce qu’Empire ferait sur ton compte.' : 'See what Empire would do on your account.'}</p>
               <button type="button" onClick={trial} disabled={trialLoading} className={`${primaryButton} mt-4 w-full sm:max-w-[360px] lg:max-w-none lg:px-3 lg:text-[15px]`}>
-                {trialLoading ? (fr ? 'Ouverture…' : 'Opening…') : (fr ? 'Tester gratuitement' : 'Try it for free')}
+                {trialLoading ? (fr ? 'Ouverture…' : 'Opening…') : (fr ? 'Analyser mon compte' : 'Analyze my account')}
                 {!trialLoading && arrow}
               </button>
               <TrialReassurance fr={fr} stacked className="mt-2.5" />

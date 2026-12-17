@@ -51,7 +51,7 @@ export default function MissionClient() {
           }
           secondary={
             <OnboardingLink className={CTA_SECONDARY}>
-              {fr ? 'Tester 7 jours gratuitement' : 'Start my 7-day free trial'}
+              {fr ? 'Analyser mon compte' : 'Analyze my account'}
             </OnboardingLink>
           }
         />

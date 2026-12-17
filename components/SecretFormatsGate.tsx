@@ -26,7 +26,7 @@ export default function SecretFormatsGate({ staticMode = false }: { staticMode?:
       <div className={s.secretAction}>
         {requested === null ? <div className={s.placeholder} aria-busy="true"/> : requested ? <>
           <p className={s.confirmation} role={justRequested ? 'status' : undefined}>{justRequested ? 'Ta demande de masterclass est enregistrée.' : 'Ta masterclass a déjà été demandée.'}</p>
-          <button className={s.trial} onClick={() => startFreeTrial()}>Tester gratuitement<ArrowRight size={18}/></button>
+          <button className={s.trial} onClick={() => startFreeTrial()}>Analyser mon compte<ArrowRight size={18}/></button>
           <TrialReassurance fr stacked className="mt-2.5"/>
         </> : <><div className={s.secretThumbnail}><MasterclassThumbnail/></div><MasterclassForm idPrefix="secret" onReady={confirmed}/></>}
       </div>

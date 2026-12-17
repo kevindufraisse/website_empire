@@ -82,7 +82,7 @@ export default function StoryBreakthrough() {
                     {lang === 'fr' ? 'Réserver ma démo' : 'Book my demo'}
                   </a>
                   <OnboardingLink className="inline-block px-8 py-4 border border-white/40 text-white font-bold rounded-xl hover:border-white transition-all">
-                    {lang === 'fr' ? 'Tester 7 jours gratuitement' : 'Start my 7-day free trial'}
+                    {lang === 'fr' ? 'Analyser mon compte' : 'Analyze my account'}
                   </OnboardingLink>
                 </div>
                 <CtaReassurance className="mt-4 px-2" />

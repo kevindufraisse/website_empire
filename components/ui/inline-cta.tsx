@@ -25,7 +25,7 @@ export function InlineCTA({
   const resolvedPrimary = primaryText ?? (lang === 'fr' ? 'Réserver ma démo' : 'Book my demo')
   const trialLink = (
     <OnboardingLink className="mt-3 block text-sm font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
-      {lang === 'fr' ? 'Ou tester 7 jours gratuitement' : 'Or start my 7-day free trial'}
+      {lang === 'fr' ? 'Ou analyser mon compte' : 'Or analyze my account'}
     </OnboardingLink>
   )
 

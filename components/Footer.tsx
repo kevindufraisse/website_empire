@@ -121,7 +121,7 @@ export default function Footer() {
                   {lang === 'fr' ? 'Réserver ma démo' : 'Book my demo'}
                 </a>
                 <OnboardingLink className={`${CTA_SECONDARY} !px-4 !text-[15px]`}>
-                  {lang === 'fr' ? 'Tester 7 jours gratuitement' : 'Start my 7-day free trial'}
+                  {lang === 'fr' ? 'Analyser mon compte' : 'Analyze my account'}
                 </OnboardingLink>
                 <TrialReassurance fr={lang === 'fr'} stacked className="-mt-1 !text-xs" />
               </div>

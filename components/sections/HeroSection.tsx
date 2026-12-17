@@ -7,7 +7,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
 import HeroBeforeAfter from '@/components/sections/HeroBeforeAfter'
 import { trackAmplitude, withAmplitudeDeviceId } from '@/lib/amplitude'
-import { startFreeTrial, TRIAL_URL } from '@/lib/startTrial'
+import { startFreeTrial, SITE_CTA_URL, TRIAL_ENDED, TRIAL_URL } from '@/lib/startTrial'
 import { CTA_PRIMARY, CtaPair } from '@/components/ui/cta'
 
 const HERO_CREATORS = [
@@ -104,7 +104,7 @@ export default function HeroSection() {
       setLaunching(true)
       markOnboardingStarted()
       trackAmplitude('home_hero_trial_clicked', { source: 'home-hero-empty-submit' })
-      window.location.href = withAmplitudeDeviceId(TRIAL_URL)
+      window.location.href = withAmplitudeDeviceId(SITE_CTA_URL)
       return
     }
 
@@ -121,7 +121,7 @@ export default function HeroSection() {
     setLaunching(true)
     markOnboardingStarted()
     trackAmplitude('home_hero_site_submitted', { site: parsed.cleanDest })
-    const target = `${TRIAL_URL}&url=${encodeURIComponent(parsed.fullUrl)}`
+    const target = TRIAL_ENDED ? SITE_CTA_URL : `${TRIAL_URL}&url=${encodeURIComponent(parsed.fullUrl)}`
     window.location.href = withAmplitudeDeviceId(target)
   }
 
@@ -240,8 +240,8 @@ export default function HeroSection() {
               <CtaPair
                 fr={fr}
                 primary={
-                  <a href={TRIAL_URL} onClick={onTrial} className={CTA_PRIMARY}>
-                    {fr ? 'Essai gratuit 7 jours' : '7-day free trial'}
+                  <a href={SITE_CTA_URL} onClick={onTrial} className={CTA_PRIMARY}>
+                    {fr ? 'Analyser mon compte' : 'Analyze my account'}
                     <span aria-hidden className="inline-block transition-transform group-hover:translate-x-1">→</span>
                   </a>
                 }
@@ -325,7 +325,7 @@ export default function HeroSection() {
                       </>
                     ) : (
                       <>
-                        <span>{fr ? 'Commencer gratuitement' : 'Start for free'}</span>
+                        <span>{fr ? 'Analyser mon compte' : 'Analyze my account'}</span>
                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                       </>
                     )}

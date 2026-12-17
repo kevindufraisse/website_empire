@@ -27,7 +27,7 @@ export default function AnnouncementBanner() {
             className="flex flex-col items-center gap-0 px-2 py-1 bg-black text-empire font-bold rounded hover:scale-105 transition-all ml-1"
           >
             <span className="leading-none text-[10px] sm:text-xs whitespace-nowrap">
-              {lang === 'fr' ? 'Tester 7 jours gratuitement →' : 'Start my 7-day free trial →'}
+              {lang === 'fr' ? 'Analyser mon compte →' : 'Analyze my account →'}
             </span>
             <span className="text-[7px] sm:text-[8px] font-semibold text-empire/90 leading-tight text-center max-w-[8rem] sm:max-w-[10rem]">
               {lang === 'fr' ? '500 crédits inclus' : '500 credits included'}

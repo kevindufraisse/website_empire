@@ -101,7 +101,7 @@ export default function ComparePage(props: ComparePageProps) {
               Réserver ma démo
             </a>
             <OnboardingLink className="rounded-lg border border-white/40 px-6 py-3 font-semibold text-white transition hover:border-white">
-              Tester 7 jours gratuitement
+              Analyser mon compte
             </OnboardingLink>
             <a href="#formule" className="rounded-lg border border-white/15 px-6 py-3 font-semibold text-white transition hover:border-white/30">
               Comparer terme par terme
@@ -285,13 +285,13 @@ export default function ComparePage(props: ComparePageProps) {
       <section className="w-full pb-24 pt-8">
         <div className="container max-w-3xl text-center">
           <h2 className="mb-4 text-3xl font-extrabold md:text-4xl">Le bon message, dans le bon format, partout</h2>
-          <p className="mb-8 text-neutral-300">Crée tes premiers contenus avec 7 jours gratuits et 500 crédits.</p>
+          <p className="mb-8 text-neutral-300">On lit ton compte, puis on te dit quelle offre te va.</p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <a href="/join-us" className="inline-block rounded-lg bg-empire px-8 py-3.5 font-semibold text-black transition hover:opacity-90">
               Réserver ma démo
             </a>
             <OnboardingLink className="inline-block rounded-lg border border-white/40 px-8 py-3.5 font-semibold text-white transition hover:border-white">
-              Tester 7 jours gratuitement
+              Analyser mon compte
             </OnboardingLink>
           </div>
         </div>

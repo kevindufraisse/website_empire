@@ -26,7 +26,7 @@ export default function EmpireSalesCta({ source, showDemo = false }: { source: s
             trackAmplitude('empire_trial_clicked', { source })
             startFreeTrial()
           }} className={CTA_SECONDARY}>
-            {fr ? 'Essai gratuit 7 jours' : '7-day free trial'}
+            {fr ? 'Analyser mon compte' : 'Analyze my account'}
           </button>
         }
       />
@@ -39,7 +39,7 @@ export default function EmpireSalesCta({ source, showDemo = false }: { source: s
             trackAmplitude('empire_trial_clicked', { source })
             startFreeTrial()
           }} className={CTA_PRIMARY}>
-            {fr ? 'Essai gratuit 7 jours' : '7-day free trial'} <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
+            {fr ? 'Analyser mon compte' : 'Analyze my account'} <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
           </button>
         }
       />

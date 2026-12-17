@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { FORMATS, FormatScreen, KIND_LABEL, NetworkRow, type Format } from '@/components/sections/FormatsShowcaseSection'
-import { startFreeTrial, TRIAL_CREDITS } from '@/lib/startTrial'
+import { startFreeTrial, TRIAL_CREDITS, TRIAL_ENDED } from '@/lib/startTrial'
 import { TrialReassurance } from '@/components/ui/cta'
 import { trackAmplitude } from '@/lib/amplitude'
 
@@ -88,9 +88,11 @@ export default function FormatsClient() {
             {fr ? 'Essaie-les sur tes propres sujets.' : 'Try them on your own topics.'}
           </h2>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-neutral-400">
-            {fr
-              ? `7 jours ou ${TRIAL_CREDITS} crédits gratuits sur la formule Growth. Annule avant : 0 €.`
-              : `7 days or ${TRIAL_CREDITS} credits free on the Growth plan. Cancel before: €0.`}
+            {TRIAL_ENDED
+              ? (fr ? 'On lit ton compte, puis on te dit quelle offre te va.' : 'We read your account, then tell you which plan fits.')
+              : fr
+                ? `7 jours ou ${TRIAL_CREDITS} crédits gratuits sur la formule Growth. Annule avant : 0 €.`
+                : `7 days or ${TRIAL_CREDITS} credits free on the Growth plan. Cancel before: €0.`}
           </p>
           {/* Démo en principal, essai gratuit à côté (choix de Kevin, 25 novembre 2026). */}
           <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -108,7 +110,7 @@ export default function FormatsClient() {
               disabled={opening}
               className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-white/60 bg-[#0a0a0a] px-6 text-sm font-semibold text-white transition hover:border-white disabled:opacity-60"
             >
-              {opening ? (fr ? 'Ouverture…' : 'Opening…') : (fr ? 'Tester 7 jours gratuitement' : 'Start my 7-day free trial')}
+              {opening ? (fr ? 'Ouverture…' : 'Opening…') : (fr ? 'Analyser mon compte' : 'Analyze my account')}
             </button>
           </div>
           <TrialReassurance fr={fr} className="mt-2.5" />

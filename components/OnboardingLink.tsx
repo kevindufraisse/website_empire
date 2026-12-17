@@ -1,6 +1,6 @@
 'use client'
 
-import { TRIAL_URL } from '@/lib/startTrial'
+import { SITE_CTA_URL } from '@/lib/startTrial'
 import { ReactNode } from 'react'
 import posthog from 'posthog-js'
 import { trackAmplitude, withAmplitudeDeviceId } from '@/lib/amplitude'
@@ -8,10 +8,10 @@ import { trackAmplitude, withAmplitudeDeviceId } from '@/lib/amplitude'
 /** Inscription Empire. */
 export const ONBOARDING_URL = 'https://app.empire-internet.com/onboarding'
 
-/** CTA principal Empire : inscription avec l’intention d’essai conservée. */
-export const APPLY_URL = TRIAL_URL
+/** CTA principal Empire : l'analyse du compte (l'essai gratuit est fini, voir `TRIAL_ENDED`). */
+export const APPLY_URL = SITE_CTA_URL
 
-// CTA principal : l’essai gratuit. Capture le clic dans PostHog avant la navigation.
+// CTA principal : l'analyse du compte. Capture le clic dans PostHog avant la navigation.
 export default function OnboardingLink({
   className,
   children,
@@ -19,7 +19,7 @@ export default function OnboardingLink({
 }: {
   className?: string
   children: ReactNode
-  /** Override destination. Default = free trial signup. */
+  /** Override destination. Default = account analysis on the home page. */
   href?: string
 }) {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {

@@ -2,7 +2,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import LoomEmbed from '@/components/LoomEmbed'
-import { TRIAL_URL } from '@/lib/startTrial'
+import { SITE_CTA_URL } from '@/lib/startTrial'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { Reveal } from './LegendeWeekScroll'
 import LegendeMethodScroll from './LegendeMethodScroll'
@@ -261,7 +261,7 @@ export default function LegendeMarketing({ lang, onApply }: { lang: 'fr' | 'en';
               <li className="flex gap-2.5 text-[14.5px] font-semibold leading-snug text-[#e7c49c]">{t.plansIncluded}</li>
             </ul>
             {plan.href === 'trial'
-              ? <a href={TRIAL_URL} className={`mt-6 ${styles.ghost} justify-center`}>{plan.cta}</a>
+              ? <a href={SITE_CTA_URL} className={`mt-6 ${styles.ghost} justify-center`}>{plan.cta}</a>
               : <button type="button" onClick={() => onApply(plan.href as 'kevin' | 'hoc')} className={`mt-6 ${styles.pill} justify-center`}>{plan.cta}</button>}
           </div>)}
         </div>

@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { ArrowRight, X } from 'lucide-react'
 import YtLeadForm from '@/components/YtLeadForm'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { startFreeTrial, TRIAL_URL } from '@/lib/startTrial'
+import { startFreeTrial, SITE_CTA_URL } from '@/lib/startTrial'
 import { trackAmplitude } from '@/lib/amplitude'
 
 const FORM_PAGES = ['/join-us', '/decouverte', '/candidature', '/postuler', '/legende', '/tarifs', '/academy']
@@ -135,7 +135,7 @@ export default function DemoPopup() {
         {mode === 'exit' && (
           <div className="mt-4 border-t border-white/[0.07] pt-3.5 text-center">
             <a
-              href={TRIAL_URL}
+              href={SITE_CTA_URL}
               onClick={(e) => {
                 if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
                   e.preventDefault()

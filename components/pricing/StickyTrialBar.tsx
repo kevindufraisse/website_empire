@@ -76,7 +76,7 @@ export default function StickyTrialBar({ cart }: { cart: TrialCart }) {
           </p>
         </div>
         <button type="button" onClick={checkout} disabled={opening} tabIndex={hidden ? -1 : 0} className={`!w-auto shrink-0 !px-4 min-[380px]:!px-5 ${ORDER_CTA}`}>
-          {opening ? (fr ? 'Ouverture…' : 'Opening…') : liveDeal ? (fr ? 'Continuer' : 'Continue') : (fr ? 'Essai gratuit' : 'Free trial')}
+          {opening ? (fr ? 'Ouverture…' : 'Opening…') : liveDeal ? (fr ? 'Continuer' : 'Continue') : (fr ? 'Analyser mon compte' : 'Analyze my account')}
         </button>
       </div>
     </div>

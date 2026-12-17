@@ -1,5 +1,7 @@
 'use client'
 
+import { SITE_CTA_URL, TRIAL_ENDED } from '@/lib/startTrial'
+
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -283,11 +285,11 @@ const RESULTS: Record<OfferId, {
     labelEn: 'Empire',
     titleFr: 'Parle 1 heure. Nous créons un mois de contenus.',
     titleEn: 'Talk for 1 hour. We create a month of content.',
-    descFr: 'Parle 1 heure. Nous créons un mois de contenus. Teste Empire gratuitement pendant 7 jours.',
-    descEn: 'Talk for 1 hour. We create a month of content. Try Empire free for 7 days.',
-    ctaFr: 'Tester 7 jours gratuitement',
-    ctaEn: 'Start my 7-day free trial',
-    href: 'https://app.empire-internet.com/onboarding?plan=growth&intent=trial&billing=monthly',
+    descFr: 'Parle 1 heure. Nous créons un mois de contenus.',
+    descEn: 'Talk for 1 hour. We create a month of content.',
+    ctaFr: 'Analyser mon compte',
+    ctaEn: 'Analyze my account',
+    href: SITE_CTA_URL,
   },
   legende: {
     icon: Crown,
@@ -433,7 +435,7 @@ export function OfferQuizGlobal({ fr }: { fr: boolean }) {
   // Prix par place, hors remise de volume : la réponse "2 à 4 personnes" ne dit
   // pas le nombre exact, et la remise ne démarre qu'à 3 places. Mieux vaut
   // annoncer le tarif plein et laisser l'onboarding appliquer la remise.
-  const empireHref = `https://app.empire-internet.com/onboarding?plan=${planId}&intent=trial&billing=monthly`
+  const empireHref = TRIAL_ENDED ? SITE_CTA_URL : `https://app.empire-internet.com/onboarding?plan=${planId}&intent=trial&billing=monthly`
 
   const modal = (
     <AnimatePresence>

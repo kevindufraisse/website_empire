@@ -334,7 +334,7 @@ export default function FormulaBar() {
             }}
             className="hidden min-h-[32px] min-w-[150px] items-center justify-center whitespace-nowrap rounded-lg border-[1.5px] border-white/60 bg-[#0a0a0a] px-3 py-1 text-xs font-bold text-white transition hover:border-white hover:bg-[#151515] sm:flex"
           >
-            {fr ? 'Tester gratuitement' : 'Try it free'}
+            {fr ? 'Analyser mon compte' : 'Analyze my account'}
           </button>
           </div>
         )}

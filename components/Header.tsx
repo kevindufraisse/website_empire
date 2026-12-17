@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { partnerPayHref } from '@/lib/partner-festival-pricing'
 import JoinPartnersLabel from '@/components/JoinPartnersLabel'
 import { trackAmplitude } from '@/lib/amplitude'
-import { startFreeTrial, TRIAL_URL } from '@/lib/startTrial'
+import { startFreeTrial, SITE_CTA_URL } from '@/lib/startTrial'
 import SeasonalPromoPill from '@/components/SeasonalPromoPill'
 
 // Programme d'affiliation : un second compte Instagram qui publie les reels
@@ -96,7 +96,7 @@ export default function Header() {
     </a>
   ) : (
     <a
-      href={TRIAL_URL}
+      href={SITE_CTA_URL}
       onClick={(e) => {
         if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
           e.preventDefault()
@@ -108,7 +108,7 @@ export default function Header() {
       }}
       className="inline-flex whitespace-nowrap items-center justify-center cursor-pointer rounded-lg bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110"
     >
-      {fr ? 'Commencer gratuitement' : 'Start for free'}
+      {fr ? 'Analyser mon compte' : 'Analyze my account'}
     </a>
   )
 

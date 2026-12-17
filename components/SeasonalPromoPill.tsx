@@ -34,7 +34,7 @@ export default function SeasonalPromoPill({ className = '', full = false }: { cl
       data-seasonal-promo={promo.id}
       onClick={() => {
         trackAmplitude('seasonal_promo_clicked', { promo_id: promo.id })
-        void startFreeTrial() // même onboarding que « Tester 7 jours gratuitement » ; la promo s'affiche sur la page de prix
+        void startFreeTrial() // même onboarding que « Analyser mon compte » ; la promo s'affiche sur la page de prix
       }}
       className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#8B4A1C] bg-[#FDF6E3] px-3 py-0.5 text-[13px] leading-6 text-[#5A2E0E] transition hover:bg-[#F8EBCB] ${className}`}
     >

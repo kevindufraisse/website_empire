@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Script from 'next/script'
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Check, ArrowRight, ChevronDown, RotateCcw } from 'lucide-react'
 import { trackAmplitude } from '@/lib/amplitude'
-import { startFreeTrial, TRIAL_TERMS_FR } from '@/lib/startTrial'
+import { startFreeTrial, TRIAL_ENDED, TRIAL_TERMS_FR } from '@/lib/startTrial'
 import { CTA_PRIMARY, CTA_SECONDARY, CtaPair } from '@/components/ui/cta'
 import VideoEmailGate, { adoptEmailFromUrl, storedVideoEmail } from '@/components/VideoEmailGate'
 import { AudioPlayerCard, TextVersionSection, ExitFormatsPopup } from '@/components/ListenReadFormats'
@@ -57,10 +57,12 @@ const WHAT_YOU_GET = [
 
 const FAQ = [
   {
+    trial: true,
     q: 'L\u2019essai est vraiment gratuit ?',
     a: 'Oui. Tu as 7 jours et 500 crédits pour créer tes premiers contenus. Si tu arrêtes avant, tu ne paies rien. L\u2019abonnement Growth (499 €/mois) démarre au 8e jour, ou plus tôt si tu utilises plus que tes 500 crédits : tu paies seulement quand tu veux aller au-delà.',
   },
   {
+    trial: true,
     q: 'Pourquoi une carte pour un essai gratuit ?',
     a: 'Pour que tu ne sois jamais bloqué : si tu dépasses tes 500 crédits ou si tu restes après 7 jours, l\u2019abonnement démarre sans coupure. Tant que tu restes dans l\u2019essai, rien n\u2019est prélevé.',
   },
@@ -438,7 +440,7 @@ function Ctas({ location }: { location: string }) {
         }
         secondary={
           <button type="button" onClick={startTrial} disabled={loading} className={CTA_SECONDARY}>
-            {loading ? 'Ouverture…' : 'Commencer gratuitement'}
+            {loading ? 'Ouverture…' : 'Analyser mon compte'}
           </button>
         }
       />
@@ -627,7 +629,7 @@ export default function VslClient() {
 
       <section className="relative py-12 md:py-16">
         <div className="container max-w-5xl mx-auto px-4">
-          <h2 className="text-center text-2xl md:text-3xl font-bold mb-2">Ce que tu testes pendant 7 jours</h2>
+          <h2 className="text-center text-2xl md:text-3xl font-bold mb-2">{TRIAL_ENDED ? 'Ce qu’Empire fait pour toi' : 'Ce que tu testes pendant 7 jours'}</h2>
           <p className="text-center text-neutral-400 mb-8">La formule de la vidéo, appliquée pour toi</p>
           <div className="grid gap-4 md:grid-cols-3">
             {WHAT_YOU_GET.map((item, i) => (
@@ -659,7 +661,7 @@ export default function VslClient() {
         <div className="container max-w-2xl mx-auto px-4">
           <h2 className="text-center text-2xl md:text-3xl font-bold mb-6">Questions fréquentes</h2>
           <div className="border-t border-white/10">
-            {FAQ.map((f) => (
+            {FAQ.filter((f) => !(TRIAL_ENDED && 'trial' in f)).map((f) => (
               <FaqItem key={f.q} q={f.q} a={f.a} />
             ))}
           </div>
