@@ -11,7 +11,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, Check, Loader2, Smartphone, UserRound } from 'lucide-react'
 import { Modal } from './gates'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { SELLS, contextOffer, giftStart, offerById, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
+import { SELLS, clearPrefillEmail, contextOffer, giftStart, offerById, prefillEmail, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
 import { WowList, useWowCards, useWowSnapshot, type ContentIdea } from './wow'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { type FilmAsk } from './film'
@@ -714,7 +714,8 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
   snapRef.current = snapshot
   const keep = useKeepScroll(profile.handle)
   const known = useMemo(() => savedEmail(), [])
-  const [email, setEmail] = useState(known)
+  // Venu du quiz : son email est déjà là, il n'a qu'à cliquer.
+  const [email, setEmail] = useState(() => known || prefillEmail())
   const [state, setState] = useState<'idle' | 'busy' | 'going' | 'exists' | 'done'>(known ? 'done' : 'idle')
   const [login, setLogin] = useState('')
   const [err, setErr] = useState('')
@@ -730,6 +731,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
     if (!okEmail) { setErr('Ton email, pour voir toute ton analyse'); return }
     setErr(''); setState('busy')
     saveEmail(email.trim().toLowerCase())
+    clearPrefillEmail()
     fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), feature: 'Analyse gratuite', handle: a.handle }) }).catch(() => {})
     if (!OPEN_IN_APP) { setState('done'); return }
     // L'email crée son compte et l'ouvre dans l'app, connecté. Si l'app ne répond pas, l'analyse s'ouvre ici comme avant.

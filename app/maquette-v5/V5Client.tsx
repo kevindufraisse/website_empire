@@ -1422,6 +1422,16 @@ function Shell() {
     // On reste sur sa carte : ce qu'Empire trouve s'y affiche en direct (la barre du bas y ramène).
     if (scroll) bringScan()
   }
+  // Venu du quiz avec son lien (`/?compte=`) : l'analyse de ce compte démarre tout de suite, sans qu'il le recolle.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const raw = url.searchParams.get('compte')
+    if (!raw) return
+    url.searchParams.delete('compte')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    const h = handleOf(raw)
+    if (/^[^\s/]{2,60}$/.test(h)) go({ handle: h, net: netOf(raw) || 'instagram' })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const change = () => { setLoadStart(0); setExampleMode(false); setAccount(null); setProfile(null); setOffer(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
   /** Lancer quelque chose : voir était gratuit, obtenir demande un compte, garder demande une formule. Déjà payé : c'est lancé tout de suite. */
   const launch: Launch = (what) => {

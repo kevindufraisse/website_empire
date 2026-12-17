@@ -19,6 +19,8 @@ import {
 import { useLanguage } from '@/contexts/LanguageContext'
 import LoomEmbed from '@/components/LoomEmbed'
 import QuizShareButtons from './QuizShareButtons'
+import { analysisHref, setPrefillEmail } from '@/app/maquette-v5/offers'
+import { trackAmplitude } from '@/lib/amplitude'
 
 export interface QuizResultPayload {
   archetype: ArchetypeId
@@ -297,6 +299,65 @@ const OFFER_COLORS: Record<RecommendedOffer, { accent: string; glow: string; bg:
   nurture:   { accent: '#fca5a5', glow: 'shadow-[0_0_28px_rgba(252,165,165,0.45)]', bg: 'from-[#fca5a5]/15 via-[#fca5a5]/5 to-transparent', border: 'border-[#fca5a5]/40', text: 'text-[#fca5a5]' },
 }
 
+/**
+ * Kevin, 17 décembre 2026 : après le résultat, on demande son lien de réseau et on lance l'analyse de son compte sur
+ * l'accueil. Son email du quiz y arrive déjà rempli : un clic crée son compte Empire avec son analyse dedans.
+ * À false, le résultat reprend la vidéo et le bouton « Demander une démo » d'avant.
+ */
+const QUIZ_ANALYSE = true
+
+function QuizAnalyse({ email, lang, color }: { email: string; lang: IconLang; color: { accent: string; glow: string; bg: string; border: string; text: string } }) {
+  const fr = lang === 'fr'
+  const [link, setLink] = useState('')
+  const [err, setErr] = useState('')
+  const go = () => {
+    const v = link.trim()
+    if (v.replace(/^@/, '').length < 2 || /\s/.test(v)) { setErr(fr ? 'Colle ton @ ou le lien de ton compte' : 'Paste your @ or your account link'); return }
+    trackAmplitude('quiz_analysis_started', {})
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) setPrefillEmail(email.trim().toLowerCase())
+    window.location.href = analysisHref(v)
+  }
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 1.3, duration: 0.5 }}
+      className={`relative rounded-2xl p-6 sm:p-7 mb-6 bg-gradient-to-br ${color.bg} ${color.border} border overflow-hidden`}
+    >
+      <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(circle at top right, ${color.accent}26, transparent 60%)` }} />
+      <div className="relative">
+        <p className={`text-[10px] uppercase tracking-[0.2em] font-black mb-2 ${color.text}`}>{fr ? 'Ta prochaine étape' : 'Your next step'}</p>
+        <h3 className="text-2xl sm:text-3xl font-black text-white mb-2 leading-tight">{fr ? 'Analyse ton compte' : 'Analyze your account'}</h3>
+        <p className="text-neutral-200 text-[15px] mb-5 leading-relaxed">
+          {fr
+            ? 'Colle ton lien Instagram, TikTok, LinkedIn ou YouTube. Empire lit ton compte et te montre ce qu’il ferait pour toi.'
+            : 'Paste your Instagram, TikTok, LinkedIn or YouTube link. Empire reads your account and shows you what it would do for you.'}
+        </p>
+        <form onSubmit={(e) => { e.preventDefault(); go() }} className="flex flex-col gap-2 sm:flex-row">
+          <input
+            value={link}
+            onChange={(e) => { setLink(e.target.value); setErr('') }}
+            placeholder={fr ? '@toncompte ou ton lien' : '@youraccount or your link'}
+            aria-label={fr ? 'Ton compte' : 'Your account'}
+            autoComplete="off"
+            className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/50 px-4 py-3.5 text-base text-white placeholder:text-neutral-500 focus:border-white/40 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className={`group inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-bold text-base text-black transition-all hover:scale-[1.02] active:scale-100 ${color.glow}`}
+            style={{ backgroundColor: color.accent }}
+          >
+            {fr ? 'Analyser mon compte' : 'Analyze my account'}
+            <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
+          </button>
+        </form>
+        {err && <p className="mt-2 text-sm text-red-400">{err}</p>}
+        {email && <p className="mt-3 text-center text-[12px] text-neutral-400">{fr ? 'Ton email du quiz est gardé : pas besoin de le retaper.' : 'Your quiz email is kept: no need to type it again.'}</p>}
+      </div>
+    </motion.div>
+  )
+}
+
 export default function QuizResult({ result, email, firstName, answers, onRestart }: Props) {
   const { lang } = useLanguage()
   const profile = getLocalizedArchetype(result.archetype, lang)
@@ -514,66 +575,70 @@ export default function QuizResult({ result, email, firstName, answers, onRestar
           </div>
 
           {/* ── PRIMARY CTA ── */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.3, duration: 0.5 }}
-            className={`relative rounded-2xl p-6 sm:p-7 mb-6 bg-gradient-to-br ${offerColor.bg} ${offerColor.border} border overflow-hidden`}
-          >
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{ background: `radial-gradient(circle at top right, ${offerColor.accent}26, transparent 60%)` }}
-            />
-
-            <div className="relative">
-              <p className={`text-[10px] uppercase tracking-[0.2em] font-black mb-2 ${offerColor.text}`}>
-                {lang === 'fr' ? 'À regarder maintenant' : 'Watch this now'}
-              </p>
-              <h3 className="text-2xl sm:text-3xl font-black text-white mb-2 leading-tight">
-                {lang === 'fr'
-                  ? 'Comment Empire fonctionne, en 20 minutes'
-                  : 'How Empire works, in 20 minutes'}
-              </h3>
-              <p className="text-neutral-200 text-[15px] mb-5 leading-relaxed">
-                {lang === 'fr'
-                  ? <>{greeting}voici le système exact qu&apos;on installe chez nos clients pour transformer leur expertise en clients. Regarde-la avant de réserver ton appel.</>
-                  : <>{greeting}here&apos;s the exact system we install for our clients to turn their expertise into customers. Watch it before booking your call.</>
-                }
-              </p>
-
-              <LoomEmbed
-                className="mb-6"
-                title={lang === 'fr' ? 'Comment Empire fonctionne' : 'How Empire works'}
+          {QUIZ_ANALYSE ? (
+            <QuizAnalyse email={email} lang={lang} color={offerColor} />
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1.3, duration: 0.5 }}
+              className={`relative rounded-2xl p-6 sm:p-7 mb-6 bg-gradient-to-br ${offerColor.bg} ${offerColor.border} border overflow-hidden`}
+            >
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{ background: `radial-gradient(circle at top right, ${offerColor.accent}26, transparent 60%)` }}
               />
 
-              <Link
-                href={offer.cta.href}
-                className={`group inline-flex items-center justify-center gap-2 w-full px-6 py-4 rounded-xl font-bold text-base sm:text-lg hover:scale-[1.02] active:scale-100 transition-all text-black ${offerColor.glow}`}
-                style={{ backgroundColor: offerColor.accent }}
-              >
-                {offer.cta.label}
-                <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-
-              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-3 text-[11px] sm:text-xs text-neutral-400">
-                <span className="inline-flex items-center gap-1">
-                  <Clock size={11} /> {lang === 'fr' ? 'Appel gratuit' : 'Free call'}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Shield size={11} /> {lang === 'fr' ? 'Appel gratuit' : 'Free call'}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Users size={11} /> {lang === 'fr' ? '+700 entrepreneurs' : '+700 entrepreneurs'}
-                </span>
-              </div>
-
-              {offer.lossLine && (
-                <p className="text-center text-[12px] text-neutral-500 italic mt-4 max-w-md mx-auto">
-                  {offer.lossLine}
+              <div className="relative">
+                <p className={`text-[10px] uppercase tracking-[0.2em] font-black mb-2 ${offerColor.text}`}>
+                  {lang === 'fr' ? 'À regarder maintenant' : 'Watch this now'}
                 </p>
-              )}
-            </div>
-          </motion.div>
+                <h3 className="text-2xl sm:text-3xl font-black text-white mb-2 leading-tight">
+                  {lang === 'fr'
+                    ? 'Comment Empire fonctionne, en 20 minutes'
+                    : 'How Empire works, in 20 minutes'}
+                </h3>
+                <p className="text-neutral-200 text-[15px] mb-5 leading-relaxed">
+                  {lang === 'fr'
+                    ? <>{greeting}voici le système exact qu&apos;on installe chez nos clients pour transformer leur expertise en clients. Regarde-la avant de réserver ton appel.</>
+                    : <>{greeting}here&apos;s the exact system we install for our clients to turn their expertise into customers. Watch it before booking your call.</>
+                  }
+                </p>
+
+                <LoomEmbed
+                  className="mb-6"
+                  title={lang === 'fr' ? 'Comment Empire fonctionne' : 'How Empire works'}
+                />
+
+                <Link
+                  href={offer.cta.href}
+                  className={`group inline-flex items-center justify-center gap-2 w-full px-6 py-4 rounded-xl font-bold text-base sm:text-lg hover:scale-[1.02] active:scale-100 transition-all text-black ${offerColor.glow}`}
+                  style={{ backgroundColor: offerColor.accent }}
+                >
+                  {offer.cta.label}
+                  <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-3 text-[11px] sm:text-xs text-neutral-400">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock size={11} /> {lang === 'fr' ? 'Appel gratuit' : 'Free call'}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Shield size={11} /> {lang === 'fr' ? 'Appel gratuit' : 'Free call'}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Users size={11} /> {lang === 'fr' ? '+700 entrepreneurs' : '+700 entrepreneurs'}
+                  </span>
+                </div>
+
+                {offer.lossLine && (
+                  <p className="text-center text-[12px] text-neutral-500 italic mt-4 max-w-md mx-auto">
+                    {offer.lossLine}
+                  </p>
+                )}
+              </div>
+            </motion.div>
+          )}
 
           {/* ── PREMIUM BANNER (shown to top-tier profiles eligible for full delegation) ── */}
           {result.premiumEligible && (result.recommendedOffer === 'copilot' || result.recommendedOffer === 'autopilot') && (

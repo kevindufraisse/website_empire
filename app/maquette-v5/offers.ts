@@ -155,6 +155,23 @@ export function saveEmail(e: string) {
   try { localStorage.setItem(EMAIL_KEY, e) } catch { /* l'email vaut pour cette visite */ }
 }
 
+/**
+ * L'email donné au quiz (Kevin, 17 décembre 2026) : il arrive déjà rempli dans la barre de l'analyse, pour qu'il n'ait
+ * pas à le retaper. Ce n'est pas `saveEmail` : un email déjà gardé ouvrirait l'analyse sans créer son compte.
+ */
+const PREFILL_KEY = 'empire_v5_prefill_email'
+export function setPrefillEmail(e: string) {
+  try { sessionStorage.setItem(PREFILL_KEY, e) } catch { /* il le retapera */ }
+}
+export function prefillEmail(): string {
+  try { return sessionStorage.getItem(PREFILL_KEY) || '' } catch { return '' }
+}
+export function clearPrefillEmail() {
+  try { sessionStorage.removeItem(PREFILL_KEY) } catch { /* rien à retirer */ }
+}
+/** Le lien de l'accueil qui lance l'analyse de ce compte (un @ ou un lien de réseau). */
+export const analysisHref = (account: string) => `/?compte=${encodeURIComponent(account.trim())}`
+
 /** Les actions de l'analyse : chacune est une ligne d'une offre (ou de la bande « Ce qui change »). */
 export type ActionKey = 'copy' | 'clone' | 'format' | 'reaction' | 'watch' | 'cascade' | 'repost' | 'trial' | 'nets' | 'welcome' | 'keyword' | 'sales' | 'mail' | 'long' | 'link' | 'shoot' | 'api'
 export const ACTION_FEATURE: Record<ActionKey, { offer: OfferId; row?: string; change?: string }> = {
