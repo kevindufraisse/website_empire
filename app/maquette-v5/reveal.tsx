@@ -695,8 +695,8 @@ function useKeepScroll(key: string) {
  */
 /** L'email crée son compte et l'ouvre dans l'app (16 décembre 2026). false : l'analyse s'ouvre sur le site, comme avant. */
 const OPEN_IN_APP = true
-/** La fenêtre email au milieu de l'analyse floutée (17 décembre 2026). false : la barre email en haut, comme avant. */
-const EMAIL_POPUP = true
+/** La fenêtre email au milieu de l'analyse floutée (17 décembre 2026). Retirée le jour même (Kevin : « pourquoi tu as rajouté une carte ? juste tu blurs tout et tu demandes l'email ») : la barre email en haut, comme avant. */
+const EMAIL_POPUP = false
 
 export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onFilm?: (a: FilmAsk) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
@@ -763,7 +763,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
             <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]">Tiens{profile.firstName ? `, ${profile.firstName}` : ''}. Je t’ai trouvé {cards.length} choses à faire avec ton contenu.</h2>
-            <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus · {a.competitors.length} concurrents trouvés{a.what ? ` · ${a.what}` : ''}</p>
+            <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus{a.competitors.length ? ` · ${a.competitors.length} concurrents trouvés` : ''}{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>
 
