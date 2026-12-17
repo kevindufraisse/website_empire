@@ -12,7 +12,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { BatteryFull, Camera, Check, ChevronLeft, EyeOff, Mic, Pause, Repeat2, Signal, SlidersHorizontal, ThumbsUp, UserRound } from 'lucide-react'
+import { BatteryFull, CalendarDays, Camera, Check, ChevronLeft, EyeOff, Mic, Pause, Repeat2, Signal, SlidersHorizontal, ThumbsUp, UserRound } from 'lucide-react'
 import { SocialIcons } from '@/components/ui/social-icons'
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -120,6 +120,41 @@ export function ruleOf(post: ScenePost, li: boolean) {
 /* ------------------------------------------------------------------ */
 
 const D_REPOST = [1400, 1600, 2200, 2600]
+// Kevin (Loom du 17 décembre 2026) : « montrer que ça va se republier dans un calendrier ». false : la petite carte « Republié automatiquement ».
+const REPOST_CALENDAR = true
+
+/**
+ * Deux semaines de son Calendrier : le post vient se ranger dans une case, republié tout seul.
+ * Pas de date écrite : Empire choisit le jour (au moins 30 jours après la publication, selon ses réglages).
+ */
+function RepostCalendar({ post, image, li, on }: { post: ScenePost; image: boolean; li: boolean; on: boolean }) {
+  const HIT = 10
+  return (
+    <div className={`${card} z-10 px-3 pb-3 pt-2.5`}>
+      <div className="flex items-center gap-2">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#dafc68]"><CalendarDays size={11} strokeWidth={2.4} /></span>
+        <p className="whitespace-nowrap text-[12px] font-semibold">Ton Calendrier</p>
+      </div>
+      <div className="mt-2 grid grid-cols-7 gap-1">
+        {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="text-center text-[9px] font-semibold text-neutral-400">{d}</span>)}
+        {Array.from({ length: 14 }, (_, i) => (
+          <span key={i} className="relative h-[30px] rounded-md bg-black/[0.045]">
+            {i === HIT && (
+              <motion.span initial={false} animate={on ? { scale: 1, opacity: 1, y: 0 } : { scale: 0.4, opacity: 0, y: -60 }} transition={{ type: 'spring', stiffness: 360, damping: 20 }}
+                className="absolute inset-0 overflow-hidden rounded-md ring-2 ring-[#dafc68]">
+                {image ? <Media post={{ ...post, video: null }} /> : <span className="flex h-full w-full items-center justify-center bg-[#dafc68]"><Repeat2 size={13} strokeWidth={2.6} /></span>}
+              </motion.span>
+            )}
+          </span>
+        ))}
+      </div>
+      <motion.div initial={false} animate={{ opacity: on ? 1 : 0 }} transition={{ duration: 0.3, delay: on ? 0.3 : 0 }} className="mt-2 leading-tight">
+        <p className="flex items-center gap-1.5 text-[11.5px] font-semibold"><Repeat2 size={12} strokeWidth={2.6} /> Republié automatiquement</p>
+        <p className="mt-0.5 text-[10px] text-neutral-500">Ta règle : {ruleOf(post, li)}</p>
+      </motion.div>
+    </div>
+  )
+}
 
 /**
  * Son post, quelques mois plus tard : il s'endort (gris). Empire voit qu'il passe sa règle et le republie tout seul :
@@ -151,7 +186,7 @@ export function RepostScene({ post, profile, net, on }: { post: ScenePost; profi
               </div>
             </div>
             {text && <p className={`px-3 text-[12px] leading-snug ${image ? 'line-clamp-2' : 'line-clamp-[9] pb-3'}`}>{text}</p>}
-            {image && <div className="relative mt-2 h-[230px] overflow-hidden"><Media post={post} /></div>}
+            {image && <div className={`relative mt-2 overflow-hidden ${REPOST_CALENDAR ? 'h-[190px]' : 'h-[230px]'}`}><Media post={post} /></div>}
             <div className="flex h-[42px] items-center gap-2 border-t border-black/[0.05] px-3">
               <Dot n={n} />
               {li
@@ -160,6 +195,7 @@ export function RepostScene({ post, profile, net, on }: { post: ScenePost; profi
             </div>
           </motion.div>
         </Boom>
+      {REPOST_CALENDAR ? <RepostCalendar post={post} image={image} li={li} on={repub} /> : (
       <motion.div initial={false} animate={repub ? { y: 0, scale: 1, opacity: 1 } : { y: 40, scale: 0.8, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 18 }}
         className={`${card} z-10 flex h-[48px] items-center gap-2.5 px-3`}>
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#dafc68]"><Repeat2 size={13} strokeWidth={2.6} /></span>
@@ -168,6 +204,7 @@ export function RepostScene({ post, profile, net, on }: { post: ScenePost; profi
           <p className="text-[10px] text-neutral-500">Ta règle : {ruleOf(post, li)}</p>
         </div>
       </motion.div>
+      )}
       </div>
       <Flash on={s === 2} />
     </IPhone>
