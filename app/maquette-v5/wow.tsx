@@ -572,7 +572,7 @@ function CascadeOut({ post, profile, toLinkedin, video, on }: { post: ProfilePos
 const SENJA = 'https://cdn.senja.io/public'
 const CASES = 'https://www.empire-internet.com/case-studies'
 type ProofT = { name: string; role: string; photo: string; text: string; /** Étude de cas du site, écrite à la 3e personne : sans guillemets. */ story?: boolean }
-const PROOFS: Record<string, ProofT> = {
+export const PROOFS: Record<string, ProofT> = {
   // Une personne différente par carte (Kevin : « relou qu'il y ait 3 fois le même témoignage »). Avis Senja mot pour mot,
   // dont les créateurs du mur « Top créateurs » du pricing ; leur ligne d'abonnés est celle de Senja.
   calendrier: { name: 'Hugues Trijasse', role: '+1M TikTok, +650K Instagram', photo: `${SENJA}/media/ac449d33-563f-46a5-ad93-f594591285b9_afed5967-6cfe-4df5-90da-3302366bc087_1681892578804.jpeg`, text: 'Ce gars est un crack monumental. À la frontière parfaite entre marketing, growth et dev. Il sait tout faire.' },
