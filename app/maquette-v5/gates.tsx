@@ -6,6 +6,7 @@
  * Compte et paiement sont simulés (rien ne part chez Stripe) ; « Rejoindre la bêta » écrit, lui, dans Systeme.io par la route de la communauté.
  */
 
+import { Proof } from './wow'
 import { useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Gift, Loader2, Lock, Video, X } from 'lucide-react'
@@ -179,13 +180,13 @@ export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { as
 }
 
 /** Après le paiement : ce qui vient d'être lancé, et la porte de l'app. */
-export function LaunchedSheet({ ask, plan, onClose }: { ask: Ask | null; plan: Plan5Id; onClose: () => void }) {
-  const p = PLANS5.find((x) => x.id === plan)!
+export function LaunchedSheet({ ask, onClose }: { ask: Ask | null; plan?: Plan5Id; onClose: () => void }) {
+  // « formule Starter, Growth, Scale » retiré le 17 décembre 2026 : ces noms n'existent plus sur le site.
   return (
     <Modal onClose={onClose}>
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-empire"><Check className="h-6 w-6 text-black" strokeWidth={3} /></span>
       <h2 className={`${display} mt-4 text-2xl sm:text-3xl`}>C’est lancé{ask?.handle ? <> sur <span className="text-empire">@{ask.handle}</span></> : null}.</h2>
-      <p className="mt-3 text-sm text-neutral-400">{ask?.label ?? 'Ta fonctionnalité'} tourne maintenant dans ton Empire, formule {p.name}. Le reste de la page est à toi : chaque bouton lance pour de vrai.</p>
+      <p className="mt-3 text-sm text-neutral-400">{ask?.label ?? 'Ta fonctionnalité'} t’attend dans ton Empire. Le reste de la page est à toi : chaque bouton lance pour de vrai.</p>
       <a href="https://app.empire-internet.com/" className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110">Ouvrir mon Empire <ArrowRight className="h-4 w-4" /></a>
       <button type="button" onClick={onClose} className="mt-2 w-full rounded-xl px-4 py-3 text-sm text-neutral-400 hover:text-white">Continuer sur la page</button>
     </Modal>
@@ -265,6 +266,9 @@ export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | nu
             {err && <p className="mt-2 text-[13px] text-red-400">{err}</p>}
           </div>
         </div>
+        {/* Le même avis que l'offre à 49 € de /tarifs, et les 3 offres à un clic (Kevin : « aligné pour tout, avec les témoignages »). */}
+        <Proof k="vues" />
+        <a href="/tarifs" target="_blank" rel="noopener" className="mt-4 inline-flex items-center gap-1.5 text-[13px] text-neutral-400 underline decoration-white/20 underline-offset-4 hover:text-white">Voir les 3 offres et leurs prix <ArrowRight className="h-3.5 w-3.5" /></a>
       </motion.div>
     </Modal>
   )
@@ -272,10 +276,33 @@ export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | nu
 
 /* Les 3 offres (Idées en vues, Vues en abonnés, Abonnés en clients) : la fenêtre qui s'ouvre quand il débloque ses recommandations. */
 export type Checkout = { offer: OfferId; tier?: ClientsTier; email?: string; handle?: string | null; gift?: boolean; loom?: boolean; take?: string }
+/**
+ * Le code de parrainage `?ref=` est gardé 90 jours : avant, il se perdait dès qu'on changeait de page (/ puis /tarifs).
+ */
+const REF_KEY = 'empire_site_ref'
+export function storedRef(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('ref')
+    if (fromUrl && /^[A-Za-z0-9_-]{2,40}$/.test(fromUrl)) { localStorage.setItem(REF_KEY, JSON.stringify({ v: fromUrl, at: Date.now() })); return fromUrl }
+    const saved = JSON.parse(localStorage.getItem(REF_KEY) || 'null') as { v?: string; at?: number } | null
+    if (saved?.v && saved.at && Date.now() - saved.at < 90 * 86_400_000) return saved.v
+  } catch { /* navigation privée */ }
+  return undefined
+}
+/** Les UTM du visiteur et son clic d'affilié (cookie `empire_attr` de captureAttribution, `empire_emp`). */
+function visitAttribution(): Record<string, string> {
+  if (typeof document === 'undefined') return {}
+  const read = (name: string) => { const hit = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${name}=`)); return hit ? decodeURIComponent(hit.slice(name.length + 1)) : '' }
+  const out: Record<string, string> = {}
+  try { const a = JSON.parse(read('empire_attr') || '{}') as Record<string, unknown>; for (const [k, v] of Object.entries(a)) if (typeof v === 'string') out[k] = v } catch { /* cookie illisible */ }
+  const emp = read('empire_emp') || (() => { try { return localStorage.getItem('empire_emp') || '' } catch { return '' } })()
+  if (emp) out.emp = emp
+  return out
+}
 export async function startOfferCheckout(c: Checkout): Promise<string | null> {
   try {
-    const ref = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('ref') || undefined : undefined
-    const r = await fetch('/api/maquette/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...c, ref }) })
+    const r = await fetch('/api/maquette/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...c, ref: storedRef(), attribution: visitAttribution() }) })
     const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string }
     if (j.url) { window.location.href = j.url; return null }
     return j.error || 'Paiement indisponible, réessaie dans un instant'

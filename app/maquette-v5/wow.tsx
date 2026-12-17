@@ -371,6 +371,27 @@ function QaPreview({ question, hook, photo, video, on }: { question: string; hoo
   )
 }
 
+/** Citation : une phrase de son propre post en grand, lui derrière (format « Citation » de l'app, Kevin le 17 décembre 2026 : il manquait). */
+function QuotePreview({ quote, photo, video, on }: { quote: string; photo?: string | null; video?: string | null; on: boolean }) {
+  return (
+    <Phone className={PHONE_W}>
+      <FaceFill src={photo} video={video} />
+      <div className="absolute inset-0 bg-black/45" />
+      <motion.div initial={{ y: 16, opacity: 0 }} animate={on ? { y: 0, opacity: 1 } : {}} transition={{ type: 'spring', stiffness: 220, damping: 18, delay: 0.25 }}
+        className="absolute inset-x-[10%] top-[30%] z-10 text-center">
+        <span className="block font-serif text-[34px] leading-none text-empire">“</span>
+        <p className="mt-1 font-serif text-[14px] font-semibold italic leading-snug text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.7)]">{quote}</p>
+      </motion.div>
+    </Phone>
+  )
+}
+
+/** La première phrase de son post, entre 20 et 110 caractères ; sinon rien (pas de citation inventée). */
+function firstSentence(caption: string): string {
+  const one = caption.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s/)[0]?.trim() || ''
+  return one.length >= 20 && one.length <= 110 ? one : ''
+}
+
 /** Réagir à une vidéo : lui sur le tiers du haut, la vraie vidéo du reel en dessous, l'accroche en pastilles blanches sur la jonction. */
 function ReactionPreview({ hook, reel, photo, video, on }: { hook: string; reel: Reel; photo?: string | null; video?: string | null; on: boolean }) {
   const lines = hook.match(/.{1,26}(\s|$)/g)?.map((l) => l.trim()).filter(Boolean).slice(0, 3) || [hook]
@@ -588,7 +609,7 @@ export const PROOFS: Record<string, ProofT> = {
   clients: { name: 'Marguerite Demoures', role: 'Experte CRM B2B', photo: `${CASES}/marguerite-demoures.png`, text: 'J’ai fait x2 sur mon pipe en 1 mois.' },
 }
 /** Sous le bouton d'une carte : l'avis d'un client sur la même chose. */
-function Proof({ k }: { k?: string }) {
+export function Proof({ k }: { k?: string }) {
   const p = k ? PROOFS[k] : null
   const [bad, setBad] = useState(false)
   if (!p) return null
@@ -869,10 +890,11 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (top && (remakes.length || remake)) {
     const by = (f: string) => remakes.find((x) => x.format === f)
     const tl = by('classement'), dv = by('devine'), qa = by('questions'), pc = by('pourcontre')
+    const quote = firstSentence(top.caption || '')
     out.push({
       key: 'formats', proof: 'vues', tag: TAG.idees, wide: !NEW_FORMATS,
       title: <>Ton post à <b className="text-empire">{li ? `${fmtViews(top.likes || 0)} réactions` : `${fmtViews(top.views)} vues`}</b>, raconté autrement.</>,
-      sub: 'Même sujet, plusieurs formats qui font des vues : classement, devine, question… Tu choisis le tien, tu te filmes, Empire fait le montage.',
+      sub: 'Même sujet, plusieurs formats qui font des vues : classement, devine, question, citation… Tu choisis le tien, tu te filmes, Empire fait le montage.',
       // Avant et après, nommés, comme le reel de la niche : son post, puis ses versions une par une.
       src: NEW_FORMATS && top.thumb ? (
         <div className="hidden justify-items-center gap-2 sm:grid">
@@ -886,6 +908,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
             dv && { n: 'Devine', d: 'Des cases floues se dévoilent une par une pendant que tu parles.', el: (o: boolean) => <GuessPreview title={dv.title} items={dv.items} hook={dv.hook} photo={photo} video={video} on={o} /> },
             qa && { n: 'Questions', d: 'Tu réponds à une question que ton client se pose vraiment.', el: (o: boolean) => <QaPreview question={qa.title} hook={qa.hook} photo={photo} video={video} on={o} /> },
             remake && { n: 'Réagir à une vidéo', d: 'Choisis une vidéo, filme ton avis et choisis ton montage.', el: (o: boolean) => <ReactionPreview hook={remake.about || shortCaption(remake.reel.caption, 70) || 'Ma réaction'} reel={remake.reel} photo={photo} video={video} on={o} /> },
+            quote && { n: 'Citation', d: 'Une phrase forte de ton post en grand, ton avis en dessous.', el: (o: boolean) => <QuotePreview quote={quote} photo={photo} video={video} on={o} /> },
             pc && { n: 'Pour ou contre', d: 'Tu tries des idées en deux ou trois colonnes : oui, non, ça dépend.', el: (o: boolean) => <ProsConsPreview title={pc.title} items={pc.items} hook={pc.hook} photo={photo} video={video} on={o} /> },
           ].filter(Boolean) as FormatItem[]} />
       ),

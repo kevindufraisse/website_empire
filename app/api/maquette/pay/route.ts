@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
 
 /**
  * Offre exclusive de l'accueil : -50 % les 2 premiers mois (Starter, Growth, Scale, mensuel).
@@ -12,10 +13,27 @@ export const maxDuration = 30
 const EMPIRE_API = (process.env.EMPIRE_API_URL || 'https://empire-tracking.onrender.com').replace(/\/$/, '')
 const PLANS = new Set(['starter', 'growth', 'scale'])
 const OFFERS_V2 = new Set(['idees', 'vues', 'clients'])
+/**
+ * Le clic d'affilié (cookie `empire_emp`, posé par graab.me) part avec le paiement : sans lui, la vente n'était
+ * créditée à personne (audit du 17 décembre 2026). L'app ne garde que sa forme et vérifie que le clic existe.
+ * Les UTM du visiteur suivent aussi, l'app les filtre selon son consentement (checkoutAttribution.cjs).
+ */
+function attribution(body: { attribution?: unknown }): Record<string, string> {
+  const out: Record<string, string> = {}
+  const raw = body.attribution && typeof body.attribution === 'object' && !Array.isArray(body.attribution) ? (body.attribution as Record<string, unknown>) : {}
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbc', 'fbp', 'source_url', 'marketing_consent']) {
+    if (typeof raw[k] === 'string' && raw[k]) out[k] = (raw[k] as string).slice(0, 300)
+  }
+  let emp = ''
+  try { emp = cookies().get('empire_emp')?.value ?? '' } catch { /* pas de cookie */ }
+  if (!/^EMP_[A-Za-z0-9_-]{4,150}$/.test(emp) && typeof raw.emp === 'string') emp = raw.emp
+  if (/^EMP_[A-Za-z0-9_-]{4,150}$/.test(emp)) out.emp = emp
+  return out
+}
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => ({}))) as { plan?: unknown; ref?: unknown; offer?: unknown; tier?: unknown; email?: unknown; handle?: unknown; gift?: unknown; loom?: unknown; take?: unknown }
+  const body = (await req.json().catch(() => ({}))) as { plan?: unknown; ref?: unknown; offer?: unknown; tier?: unknown; email?: unknown; handle?: unknown; gift?: unknown; loom?: unknown; take?: unknown; attribution?: unknown }
   const offer = String(body.offer || '').toLowerCase()
   const plan = String(body.plan || '').toLowerCase()
   const v2 = OFFERS_V2.has(offer)
@@ -28,7 +46,7 @@ export async function POST(req: NextRequest) {
     const r = await fetch(`${EMPIRE_API}/api/wa-setter/empire-pay`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(ip ? { 'x-forwarded-for': ip } : {}) },
-      body: JSON.stringify({ ...payload, ...(typeof body.ref === 'string' && body.ref ? { ref: body.ref.slice(0, 40) } : {}) }),
+      body: JSON.stringify({ ...payload, attribution: attribution(body), ...(typeof body.ref === 'string' && body.ref ? { ref: body.ref.slice(0, 40) } : {}) }),
       signal: AbortSignal.timeout(25_000),
       cache: 'no-store',
     })
