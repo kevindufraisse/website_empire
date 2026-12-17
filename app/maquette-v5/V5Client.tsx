@@ -165,6 +165,20 @@ function StartHint() {
   )
 }
 
+/** Au-dessus du champ du Hero, à la main : « Ajoute ton compte pour voir comment on fait », et une flèche vers le champ. */
+function AddAccountArrow() {
+  const still = useReducedMotion()
+  return (
+    <div aria-hidden className="pointer-events-none -mt-2 mb-1 flex items-end justify-center gap-1 text-empire">
+      <motion.span initial={still ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease, delay: 1.4 }} className="-rotate-3 text-[1.25rem] leading-none sm:text-[1.85rem]" style={{ fontFamily: 'var(--font-caveat)' }}>Ajoute ton compte pour voir comment on fait</motion.span>
+      <svg width="44" height="46" viewBox="0 0 44 46" fill="none" className="mb-[-14px] shrink-0">
+        <motion.path d="M4 6 C 26 4, 36 16, 32 40" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" initial={still ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, ease, delay: 1.8 }} />
+        <motion.path d="M24 32 L 32 41 L 39 31" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" initial={still ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.3, ease, delay: 2.35 }} />
+      </svg>
+    </div>
+  )
+}
+
 function AccountField({ onGo, cta = 'Analyser mon compte', hint = false, stacked = false, big = false }: { onGo: (a: Account | null) => void; cta?: string; hint?: boolean; stacked?: boolean; big?: boolean }) {
   const [h, setH] = useState('')
   // Le réseau se devine tout seul : un lien dit d'où il vient, un @ seul est un Instagram. Les icônes ne servent qu'à corriger.
@@ -612,9 +626,11 @@ function HeroH1() {
     return <motion.span key={i} initial={still ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease, delay: i * 0.08 }} className={`inline-block whitespace-pre ${cls}`}>{w} </motion.span>
   }
   return (
-    <h1 className={`${display} mt-6 text-[2.75rem] sm:text-7xl xl:text-[5rem]`}>
-      <span className="block">{'Transforme ton contenu'.split(' ').map((w) => word(w))}</span>
-      <span className="block text-empire">{'en clients.'.split(' ').map((w) => word(w))}</span>
+    <h1 className={`${display} mt-6 text-[2.1rem] leading-[1.08] sm:text-6xl xl:text-[4.25rem]`}>
+      {/* Kevin, 17 décembre 2026 : « Transforme tes idées en vues, tes vues en abonnés et tes abonnés en clients ». Les 3 offres, dans l'ordre. */}
+      <span className="block">{'Transforme tes idées en'.split(' ').map((w) => word(w))}{word('vues,', 'text-empire')}</span>
+      <span className="block">{'tes vues en'.split(' ').map((w) => word(w))}{word('abonnés', 'text-empire')}</span>
+      <span className="block">{'et tes abonnés en'.split(' ').map((w) => word(w))}{word('clients.', 'text-empire')}</span>
     </h1>
   )
 }
@@ -623,7 +639,8 @@ function HeroH1() {
  * Le H2 : la phrase que Kevin a retenue (« Empire helps you discover what works… »), d'un seul ton.
  * Le vert est déjà dans le H1 : ici rien n'est surligné.
  */
-const SUB = 'Empire te montre ce qui marche, crée tes contenus, fait grandir ton audience et transforme l’attention en clients.'.split(' ')
+// Kevin, 17 décembre 2026 : « en 15 min par semaine (oui oui c'est possible) ». L'ancienne phrase : « Empire te montre ce qui marche, crée tes contenus, fait grandir ton audience et transforme l’attention en clients. »
+const SUB = 'En 15 minutes par semaine (oui oui, c’est possible).'.split(' ')
 function HeroSub() {
   const still = useReducedMotion()
   return (
@@ -650,7 +667,7 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
         <HeroH1 />
         <HeroSub />
         <div id="scan-anchor" className="mt-9 flex w-full scroll-mt-24 flex-col items-center">
-          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AccountField onGo={onGo} /><ReelWall /></>}
+          {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AddAccountArrow /><AccountField onGo={onGo} /><ReelWall /></>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
           {account && (profile || profileLoading) && onMonth && <LiveReveal profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
           {scan && comp && onFormats && onWatch && <ScanReveal key={`${scan.profile.handle}-${scan.example ? 'ex' : 'me'}`} scan={scan} comp={comp} onFormats={onFormats} onWatch={onWatch} failedNet={account?.net} />}
