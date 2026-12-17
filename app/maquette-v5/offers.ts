@@ -36,6 +36,9 @@ export const OFFERS: readonly Offer[] = [
     rows: [
       { label: 'Contenus en cascade', desc: 'Ta vidéo devient un post, et l’inverse' },
       { label: 'Repartage automatique', desc: 'Tes posts à +10 000 vues, republiés' },
+      // Kevin (17 décembre 2026) : la réaction auto et l'écran « Abonne-toi » sont dans la 2e offre, pas la 1re.
+      { label: 'Réagir sans te filmer', desc: 'Tu filmes tes prises une fois, Empire monte tes réactions' },
+      { label: 'Écran de fin « Abonne-toi »', desc: 'Animé à la fin de chaque reel, tout seul' },
       { label: 'Reels d’essai automatiques', desc: 'Partagés tout seuls sur Instagram' },
       { label: 'Clipping par ton équipe', desc: 'Elle repartage tes posts automatiquement' },
       { label: 'Shooting photo IA', desc: 'Des photos pro de toi, sans photographe' },
