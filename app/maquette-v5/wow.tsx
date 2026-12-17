@@ -17,7 +17,7 @@ import { fmtViews, shortCaption, useBridge, useCompetitors, useInsight, useLinke
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
-import { BridgeScene, CascadeScene, CopyScene, LinkedInPostScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
+import { BridgeScene, CascadeScene, ruleOf, CopyScene, LinkedInPostScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
 
 const ease = [0.22, 1, 0.36, 1] as const
 export type WowBlock = { key: string; visual?: Visual; formats?: Remake[] }
@@ -540,6 +540,9 @@ const PROOFS: Record<string, ProofT> = {
   idees: { name: 'Sophie Guibaud', role: 'Board-Level Growth Advisor', photo: `${SENJA}/media/0cda52ed-877f-4140-87b4-071fc072168b_1745464531125.jpeg?width=80&height=80&format=webp`, text: 'Il me permet de partager mes idées et concepts de façon rapide, claire et systématique.' },
   partout: { name: 'Olivier Sarezinski', role: 'Gérant associé', photo: `${CASES}/olivier-sarezinski.jpg`, text: 'Empire m’a permis de poster quotidiennement des contenus que je n’aurais pas pu produire seul. Et cela en une heure de travail par semaine.' },
   linkedin: { name: 'Caroline Blivet', role: 'Créatrice de contenu', photo: `${CASES}/caroline-blivet.jpg`, text: 'Son premier post avec Empire a généré 8 000 impressions. Son record précédent était 361.', story: true },
+  strategie: { name: 'Olivier Sarezinski', role: 'Gérant associé', photo: `${CASES}/olivier-sarezinski.jpg`, text: 'Avant de travailler avec Empire, mon activité sur les réseaux sociaux était irrégulière, amatrice et sans stratégie. Empire m’a permis de structurer ma stratégie.' },
+  oser: { name: 'Gaidig D.', role: 'Avocate', photo: `${CASES}/gaidig-d.jpg`, text: 'Il m’oblige à oser me montrer et à dire vraiment ce que j’ai à dire.' },
+  clients: { name: 'Marguerite Demoures', role: 'Experte CRM B2B', photo: `${CASES}/marguerite-demoures.png`, text: 'A doublé son pipeline commercial en un seul mois grâce aux contenus générés par Empire.', story: true },
   vues: { name: 'Evelyne Guitard', role: 'Formatrice', photo: `${CASES}/evelyne-guitard.jpg`, text: 'En 21 jours après son onboarding, elle a dépassé les 100 000 vues sur ses contenus LinkedIn.', story: true },
 }
 /** Sous le bouton d'une carte : l'avis d'un client sur la même chose. */
@@ -635,6 +638,8 @@ function FollowBtn({ handle }: { handle: string }) {
 const TAG = { idees: 'Idées en vues', vues: 'Vues en abonnés', clients: 'Abonnés en clients' }
 
 /** Le format où transvaser le reel le plus vu de sa niche : classement d'abord, puis devine, questions, pour ou contre. */
+/** Ce qu'Empire ajoute à l'écran, par format. */
+const NICHE_SCREEN: Record<string, string> = { classement: 'le classement', devine: 'les cases à deviner', questions: 'la question', pourcontre: 'les colonnes pour et contre' }
 const NICHE_FMT: { key: Remake['format']; n: string }[] = [{ key: 'classement', n: 'classement' }, { key: 'devine', n: 'devine' }, { key: 'questions', n: 'question' }, { key: 'pourcontre', n: 'pour ou contre' }]
 function pickNicheFormat(list: Remake[]) {
   for (const f of NICHE_FMT) {
@@ -716,7 +721,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     title: li
       ? <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> repart tout seul.</>
       : <>Ton post à <b className="text-empire">{fmtViews(top.views)} vues</b> repart tout seul.</>,
-    sub: 'Empire le republie tout seul quand il passe ta règle. Tu la fixes une fois.',
+    sub: `Ta règle, fixée une fois : « republier mes posts à ${ruleOf(top, li)} ». Celui-ci la dépasse, alors quelques mois plus tard Empire le republie tout seul.`,
     // Design de la molette (Kevin, 17 décembre 2026) ; l'ancien rendu reste dans RepostOut.
     stage: (on) => <RepostScene post={top} profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Le republier', action: 'repost' },
@@ -729,7 +734,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     out.push({
       key: 'copy', proof: 'excuses', tag: TAG.idees,
       title: <>Refais le reel à <b className="text-empire">{fmtViews(r.views)} vues</b> de @{r.author}.</>,
-      sub: 'Son texte devient ton prompteur. Tu le redis avec tes mots, Empire monte.',
+      sub: 'Empire récupère ce qu’il dit et te l’affiche en prompteur. Tu le redis face caméra avec tes mots, Empire fait le montage.',
       stage: (on) => <CopyScene reel={{ thumb: r.thumb, video: r.video, views: r.views, author: r.author || '', authorPhoto: r.authorPhoto }} text={text} photo={photo} video={video} on={on} />,
       btn: { label: 'Le refaire avec ma tête', action: 'copy' },
       more: [{ label: 'Me filmer maintenant', action: 'copy', film }, { label: 'Le cloner sans me filmer', action: 'clone' }],
@@ -741,7 +746,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (li && lp) out.push({
     key: 'lipost', proof: 'linkedin', tag: TAG.idees,
     title: <>Ce post LinkedIn a fait <b className="text-empire">{fmtViews(lp.likes + lp.comments)} réactions</b> dans ta niche.</>,
-    sub: 'Tu le reprends avec tes mots : Empire écrit ta version, tu valides.',
+    sub: 'Empire écrit ta version du même post, avec tes mots. Tu relis et tu publies.',
     stage: (on) => <LinkedInPostScene post={lp} profile={profile} on={on} />,
     btn: { label: 'Le reprendre', action: 'watch' },
   })
@@ -753,9 +758,9 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     out.push({
       key: 'bridge', proof: 'idees', tag: TAG.idees,
       title: <>Ton idée, racontée avec <b className="text-empire">{pont.sujet}</b>.</>,
-      sub: `Un sujet que tout le monde connaît fait passer ton message. Empire pose ton titre sur le reel le plus vu sur ${pont.sujet} : un post illustré, sans te filmer.`,
+      sub: `Empire copie le montage du reel le plus vu sur ${pont.sujet}${reel.author ? ` (@${reel.author})` : ''} et met ton titre dessus. Ton idée passe par un sujet que tout le monde connaît, sans te filmer.`,
       stage: (on) => <BridgeScene bridge={{ ...pont, others, reel: { thumb: reel.thumb, video: reel.video, views: reel.views, author: reel.author } }} on={on} />,
-      btn: { label: 'Créer ce post illustré', action: 'format' },
+      btn: { label: 'Copier ce montage', action: 'copy' },
     })
   }
 
@@ -765,11 +770,22 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (remake && nicheFmt && remake.reel.views >= 10000) {
     const r = remake.reel
     out.push({
-      key: 'nichefmt', tag: TAG.idees,
-      title: <>Le reel à {fmtViews(r.views)} vues de ta niche, <b className="text-empire">refait en {nicheFmt.name}.</b></>,
-      sub: `${r.author ? `Il est de @${r.author}` : 'Il est de ta niche'}. Empire en garde le sujet et l'écrit dans un format qui marche : tu le tournes avec ta tête.`,
-      src: <Source thumb={r.thumb} video={r.video} views={r.views} handle={r.author} photo={r.authorPhoto} className="hidden w-[110px] sm:block sm:w-[124px]" />,
-      stage: (on) => <NicheFormatPreview f={nicheFmt} photo={photo} video={video} on={on} />,
+      key: 'nichefmt', proof: 'oser', tag: TAG.idees,
+      title: <>Le reel à {fmtViews(r.views)} vues {r.author ? <>de @{r.author}</> : 'de ta niche'}, <b className="text-empire">refait en {nicheFmt.name}.</b></>,
+      sub: `Même sujet, autre format : tu te filmes en donnant ton avis, Empire ajoute ${NICHE_SCREEN[nicheFmt.format] || 'le format'} à l’écran.`,
+      // Avant et après, nommés : son reel, puis ta version (Kevin : « j'arrive pas trop à me projeter »).
+      src: (
+        <div className="hidden justify-items-center gap-2 sm:grid">
+          <Source thumb={r.thumb} video={r.video} views={r.views} handle={r.author} photo={r.authorPhoto} className="w-[124px]" />
+          <p className="text-[12px] font-medium text-neutral-400">Son reel</p>
+        </div>
+      ),
+      stage: (on) => (
+        <div className="grid justify-items-center gap-2">
+          <NicheFormatPreview f={nicheFmt} photo={photo} video={video} on={on} />
+          <p className="text-[12px] font-medium text-empire">Ta version, en {nicheFmt.name}</p>
+        </div>
+      ),
       btn: { label: `Le refaire en ${nicheFmt.name}`, action: 'format' },
     })
   }
@@ -779,7 +795,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     const tl = by('classement'), dv = by('devine'), qa = by('questions'), pc = by('pourcontre')
     out.push({
       key: 'formats', proof: 'vues', tag: TAG.idees, wide: true,
-      title: <>Ton sujet, dans <b className="text-empire">les formats qui font des millions de vues.</b></>,
+      title: <>Ton meilleur post, <b className="text-empire">refait dans les formats qui font des vues.</b></>,
+      sub: 'Même sujet, plusieurs façons de le raconter. Tu choisis la tienne, tu te filmes, Empire fait le montage.',
       stage: (on) => (
         <FormatShow on={on} items={[
             tl && { n: 'Classement', d: 'Tu ranges des noms du meilleur au pire, en expliquant pourquoi.', el: (o: boolean) => <TierPreview title={tl.title} items={tl.items} hook={tl.hook} photo={photo} video={video} on={o} /> },
@@ -797,9 +814,9 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (ideas.length >= 2) {
     const what = ['En post LinkedIn', 'En tier list', 'Refait avec ta tête', 'En faux Q&A', 'En pour ou contre', 'En réaction']
     out.push({
-      key: 'watch', tag: TAG.idees,
+      key: 'watch', proof: 'strategie', tag: TAG.idees,
       title: <>Ce qui a marché chez <b className="text-empire">tes concurrents</b>, prêt à reprendre.</>,
-      sub: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis.',
+      sub: 'Chaque matin, Empire te montre les posts qui ont le plus marché chez les comptes que tu suis. Tu choisis celui que tu refais.',
       stage: (on) => <WatchScene items={ideas.map((c) => ({ handle: c.handle, photo: c.photo, thumb: c.best.thumb, video: c.best.video, views: c.best.views, caption: c.best.caption }))} on={on} />,
       btn: { label: 'En recevoir chaque matin', action: 'watch' },
     })
@@ -810,7 +827,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     title: li
       ? <>Ton post LinkedIn, <b className="text-empire">sur 7 réseaux : tel quel sur 4, en reel sur 3.</b></>
       : <>Ton post à {fmtViews(top.views)} vues, <b className="text-empire">publié sur 7 réseaux d’un coup.</b></>,
-    sub: 'Tu dis oui une fois à ton contenu.',
+    sub: 'Tu publies une fois, Empire l’envoie aussi sur les 6 autres réseaux.',
     est: li ? undefined : <Estimate posts={reach.posts} views={reach.views} net={profile.net} />,
     stage: (on) => <NetsScene post={top} profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Publier partout', action: 'nets' },
@@ -824,7 +841,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       title: toLi
         ? <>Ta vidéo à <b className="text-empire">{fmtViews(top.views)} vues</b> devient un post LinkedIn.</>
         : <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> devient une vidéo.</>,
-      sub: toLi ? 'Empire écrit le post à partir de ce que tu dis dans ta vidéo.' : 'Ta tête, tes mots, sous-titrés.',
+      sub: toLi ? 'Empire écrit le post à partir de ce que tu dis dans ta vidéo.' : 'Ton texte devient une vidéo avec ta tête, sous-titrée.',
       est: toLi ? <ClicksEstimate posts={reach.posts} views={reach.views} /> : undefined,
       stage: (on) => <CascadeScene post={top} profile={profile} toLinkedin={toLi} video={video} on={on} />,
       btn: { label: toLi ? 'En faire un post LinkedIn' : 'En faire une vidéo', action: 'cascade' },
@@ -833,9 +850,9 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
 
   // YouTube n'a pas de messages privés : pas de carte de bienvenue.
   if (WELCOME_NETS.includes((profile.net || 'instagram') as never)) out.push({
-    key: 'welcome', tag: TAG.clients,
+    key: 'welcome', proof: 'clients', tag: TAG.clients,
     title: <>Chaque nouvel abonné <b className="text-empire">reçoit ton message.</b></>,
-    sub: 'Il part tout seul, dans ses messages privés. Tu écris le message une fois.',
+    sub: 'Tu écris ton message une fois. Empire l’envoie en message privé à chaque nouvel abonné.',
     stage: (on) => <WelcomeScene profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Activer', action: 'welcome' },
   })

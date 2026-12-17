@@ -104,7 +104,7 @@ function useLoopSteps(durations: number[], on: boolean) {
 }
 
 /** Sa règle de republication, tirée de son propre post : il dépasse la règle, donc il repart. */
-function ruleOf(post: ScenePost, li: boolean) {
+export function ruleOf(post: ScenePost, li: boolean) {
   if (li) {
     const r = post.likes || 0
     const n = r >= 100 ? Math.floor(r / 50) * 50 : Math.max(10, Math.floor(r / 10) * 10)
@@ -605,7 +605,7 @@ export function BridgeScene({ bridge, on }: { bridge: SceneBridge; on: boolean }
           </Boom>
         </motion.div>
         <motion.p initial={false} animate={{ opacity: s >= 2 ? 1 : 0 }} className="text-center text-[10.5px] text-neutral-500">
-          Le reel le plus vu sur {b.sujet}{b.reel.author ? <> (@{b.reel.author})</> : null}, avec ton titre.
+          {b.reel.author ? <>Le montage de @{b.reel.author}</> : <>Le reel le plus vu sur {b.sujet}</>}, avec ton titre.
         </motion.p>
         {b.others.length ? (
           <motion.div initial={false} animate={{ opacity: s >= 3 ? 1 : 0, y: s >= 3 ? 0 : 10 }} className="grid w-full gap-1">
