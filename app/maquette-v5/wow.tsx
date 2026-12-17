@@ -773,13 +773,14 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (remake) {
     const r = remake.reel
     const text = remakeText
-    const film: FilmAsk = { kind: 'copy', title: `Refais le reel de @${r.author}`, intro: 'Son texte, à redire avec tes mots :', transcriptOf: r.url, script: [text], handle: profile.handle }
+    const film: FilmAsk = { kind: 'copy', title: `Copie le reel de @${r.author}`, intro: 'Son texte, à lire face caméra :', transcriptOf: r.url, script: [text], handle: profile.handle }
     out.push({
       key: 'copy', proof: 'excuses', tag: TAG.idees,
-      title: <>Refais le reel à <b className="text-empire">{fmtViews(r.views)} vues</b> de @{r.author}.</>,
-      sub: 'Empire récupère ce qu’il dit et te l’affiche en prompteur. Tu le redis face caméra avec tes mots, Empire fait le montage.',
+      // Kevin (17 décembre 2026) : « ce n'est pas refait, c'est copier le script et le montage à 100 % ».
+      title: <>Copie le script et le montage du reel à <b className="text-empire">{fmtViews(r.views)} vues</b> de @{r.author}.</>,
+      sub: 'Empire récupère son texte mot pour mot et te l’affiche en prompteur. Tu le lis face caméra, Empire refait exactement son montage.',
       stage: (on) => <CopyScene reel={{ thumb: r.thumb, video: r.video, views: r.views, author: r.author || '', authorPhoto: r.authorPhoto }} text={text} photo={photo} video={video} on={on} />,
-      btn: { label: 'Le refaire avec ma tête', action: 'copy' },
+      btn: { label: 'Copier ce reel', action: 'copy' },
       more: [{ label: 'Me filmer maintenant', action: 'copy', film }, { label: 'Le cloner sans me filmer', action: 'clone' }],
     })
   }

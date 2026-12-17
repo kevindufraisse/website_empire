@@ -620,7 +620,7 @@ function BlockDetail({ b, profile, feature, onGo, onFilm }: { b: Block; profile:
       onFilm({ kind: 'reaction', title: `Réagis au reel de ${who}`, script: [film.about || shortCaption(film.reel.caption, 120) || `Le reel de ${who}`, 'Ce que tu en penses, en 30 secondes : d’accord, pas d’accord, et pourquoi.'], handle: profile.handle })
       return
     }
-    onFilm({ kind: 'copy', title: `Refais le reel de ${who}`, intro: 'Son texte, à redire avec tes mots :', transcriptOf: film.reel.url, script: [film.about || shortCaption(film.reel.caption, 120) || `Le reel de ${who}`], handle: profile.handle })
+    onFilm({ kind: 'copy', title: `Copie le reel de ${who}`, intro: 'Son texte, à lire face caméra :', transcriptOf: film.reel.url, script: [film.about || shortCaption(film.reel.caption, 120) || `Le reel de ${who}`], handle: profile.handle })
   }
   return (
     <motion.div key={b.key} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease }} className="grid gap-5 md:grid-cols-[1fr_auto]">
