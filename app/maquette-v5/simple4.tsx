@@ -8,7 +8,7 @@
  * pas de chiffre inventé sur les résultats, les vues de l'équipe sont celles de la scène des reels d'essai.
  */
 
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarCheck, Check, Film, Mic, Radio, RotateCw, Send, StickyNote, UserPlus } from 'lucide-react'
 import { Avatar, Clip, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
@@ -247,7 +247,22 @@ function WatchingFace() {
     </div>
   )
 }
-export const D_AUTOREAC_HOME = [2600, 2800, 2400, 2400, 2800]
+export const D_AUTOREAC_HOME = [3800, 3000, 2600, 2600, 3000]
+/** Le chrono de la prise : 0:00 à 2:00 en accéléré, puis « Prise enregistrée ». */
+function RecTimer({ run }: { run: boolean }) {
+  const [sec, setSec] = useState(0)
+  useEffect(() => {
+    if (!run) return
+    setSec(0)
+    const t0 = Date.now()
+    const id = setInterval(() => { const n = Math.min(120, Math.round(((Date.now() - t0) / 1800) * 120)); setSec(n); if (n >= 120) clearInterval(id) }, 50)
+    return () => clearInterval(id)
+  }, [run])
+  const saved = sec >= 120
+  return saved
+    ? <span className="inline-flex items-center gap-1 rounded-full bg-empire px-2 py-0.5 text-[10.5px] font-bold text-black"><Check size={11} strokeWidth={3} />Prise enregistrée</span>
+    : <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] font-semibold text-white"><motion.span className="h-2 w-2 rounded-full bg-red-500" animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1, repeat: Infinity }} />REC {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</span>
+}
 export function AutoReactHomeScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_AUTOREAC_HOME, play, onDone)
   const split = s >= 1
@@ -257,40 +272,40 @@ export function AutoReactHomeScene({ play, onDone }: SceneProps) {
     <div className="absolute inset-0 overflow-hidden bg-[#0b0b0c] text-white">
       <div className={`absolute inset-0 flex flex-col ${split ? 'justify-start' : 'justify-center'}`}>
         <motion.div layout transition={{ duration: 0.7, ease }} className={split ? 'relative z-10 border-b-2 border-empire' : 'relative z-10 mx-3 overflow-hidden rounded-2xl ring-2 ring-empire'}>
+          {/* Chaque nouvelle vidéo : la même prise se repose dessus (petit rebond). */}
           <WatchingFace />
-          <AnimatePresence>
-            {!split && (
-              <motion.span key="rec" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] font-semibold">
-                <motion.span className="h-2 w-2 rounded-full bg-red-500" animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1, repeat: Infinity }} />REC
-              </motion.span>
-            )}
-          </AnimatePresence>
+          {split && <motion.span key={v} aria-hidden initial={{ opacity: 0.85 }} animate={{ opacity: 0 }} transition={{ duration: 0.9 }} className="absolute inset-0 bg-empire/40" />}
+          <span className={`absolute left-2 ${split ? 'bottom-2' : 'top-2'}`}>{split ? <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10.5px] font-semibold text-white"><Check size={11} className="text-empire" strokeWidth={3} />Ta prise enregistrée, la même</span> : <RecTimer run={play && s === 0} />}</span>
         </motion.div>
         {split && (
           <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="relative flex-1 overflow-hidden">
             <AnimatePresence initial={false}>
               <motion.div key={v} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '-20%', opacity: 0 }} transition={{ duration: 0.55, ease }} className="absolute inset-0">
                 <Clip src={VIRALS[v].src} poster={VIRALS[v].poster} />
+                <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10.5px] font-semibold text-white">Vidéo virale d’Internet n°{v + 1}</span>
               </motion.div>
             </AnimatePresence>
           </motion.div>
         )}
       </div>
-      <Show on={!split} className="absolute inset-x-0 bottom-[72px] px-5 text-center">
-        <p className="text-[17px] font-semibold leading-snug tracking-tight">Tu te filmes une fois</p>
+      <Show on={!split} className="absolute inset-x-0 bottom-[64px] px-5 text-center">
+        <p className="text-[17px] font-semibold leading-snug tracking-tight">Tu te filmes une seule fois</p>
         <p className="mt-1 text-[12px] text-white/70">2 minutes, en regardant ton téléphone</p>
+      </Show>
+      <Show on={!split} className="absolute inset-x-0 top-[44px] text-center">
+        <p className="text-[12px] font-semibold text-white/80">Étape 1 : ta prise</p>
       </Show>
       <AnimatePresence mode="wait">
         {split && !done && (
           <motion.div key={v} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={POP} className="absolute inset-x-0 bottom-5 z-20 flex justify-center">
-            <Badge className="whitespace-nowrap"><RotateCw size={12} /> Vidéo virale {v + 1} : réaction montée</Badge>
+            <Badge className="whitespace-nowrap"><RotateCw size={12} /> Ta prise posée dessus, sans refilmer</Badge>
           </motion.div>
         )}
       </AnimatePresence>
       <Show on={done} className="absolute inset-x-3 bottom-4 z-20">
         <div className={`${card} flex items-center gap-2.5 p-2.5 text-black`}>
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-empire"><CalendarCheck size={16} /></span>
-          <span className="min-w-0"><span className="block text-[12px] font-semibold">Présent sur toutes les vidéos</span><span className="block text-[10.5px] text-neutral-500">Une seule prise, zéro tournage en plus</span></span>
+          <span className="min-w-0"><span className="block text-[12px] font-semibold">Une prise, toutes les vidéos virales</span><span className="block text-[10.5px] text-neutral-500">Chaque réaction montée et rangée dans ton calendrier</span></span>
         </div>
       </Show>
     </div>
