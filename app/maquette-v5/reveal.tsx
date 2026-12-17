@@ -8,14 +8,28 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowDown, ArrowRight, Check, Loader2, Smartphone } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, Loader2, Smartphone, UserRound } from 'lucide-react'
 import { Modal } from './gates'
+import { NetIcon, type Net } from '../maquette-v2/ui'
 import { SELLS, contextOffer, giftStart, offerById, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
 import { WowList, useWowCards, useWowSnapshot } from './wow'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { type FilmAsk } from './film'
 import { median } from './insight'
 import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
+
+/** Sa photo, et l'icône de son réseau. Si la photo ne charge pas : une icône, jamais un rond vide. */
+function Avatar({ src, net }: { src?: string | null; net: Net }) {
+  const [bad, setBad] = useState(false)
+  return (
+    <span className="relative h-14 w-14 shrink-0">
+      {src && !bad
+        ? <img src={src} alt="" onError={() => setBad(true)} className="h-14 w-14 rounded-full object-cover" />
+        : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/[0.06] text-neutral-400"><UserRound className="h-6 w-6" /></span>}
+      <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#0d0d0e] bg-[#17181b] [&_svg]:h-3.5 [&_svg]:w-3.5"><NetIcon n={net} /></span>
+    </span>
+  )
+}
 
 const ease = [0.22, 1, 0.36, 1] as const
 
@@ -729,15 +743,13 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
   const rec = contextOffer(profile).offer
   return (
     <Modal onClose={onClose} wide="xl" steady>
-      <div ref={keep} className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_30%_0%,rgba(218,252,104,0.18),transparent_70%),radial-gradient(40%_80%_at_90%_0%,rgba(64,200,160,0.14),transparent_70%)]" />
+      <div ref={keep} className="pointer-events-none absolute inset-x-0 top-0 h-0" />
       <div className="relative">
         <div className="flex items-center gap-4">
-          {profile.photo
-            ? <motion.img initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} src={profile.photo} alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-empire ring-offset-4 ring-offset-[#0d0d0e]" />
-            : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-empire text-xl font-bold uppercase text-black">{a.handle[0]}</span>}
+          <Avatar src={profile.photo} net={profile.net} />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-[2rem]">Tiens{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-empire">Je t’ai trouvé {cards.length} choses à faire</span> avec ton contenu.</h2>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]">Tiens{profile.firstName ? `, ${profile.firstName}` : ''}. Je t’ai trouvé {cards.length} choses à faire avec ton contenu.</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus · {a.competitors.length} concurrents trouvés{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>
@@ -752,7 +764,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
         {state === 'exists' && (
           <div className="sticky top-0 z-20 -mx-1 mt-5 flex flex-col gap-2 rounded-2xl border border-empire/40 bg-[#141611]/95 p-3 backdrop-blur sm:flex-row sm:items-center">
             <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Tu as déjà un compte Empire avec cet email. <span className="text-neutral-400">Connecte-toi pour retrouver tout ça.</span></p>
-            <a href={login} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110">Me connecter <ArrowRight className="h-4 w-4" /></a>
+            <a href={login} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90">Me connecter <ArrowRight className="h-4 w-4" /></a>
           </div>
         )}
         {!open && state !== 'going' && (
@@ -761,7 +773,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
               <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Débloque tout, gratuitement.</span></p>
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
                 className="min-w-0 rounded-xl border border-white/10 bg-black/50 px-3.5 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none sm:w-64" />
-              <button type="submit" disabled={state === 'busy'} className="offer-shine inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3 font-bold text-black transition hover:brightness-110 disabled:opacity-70">Tout débloquer <ArrowRight className="h-4 w-4" /></button>
+              <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90 disabled:opacity-70">Tout débloquer <ArrowRight className="h-4 w-4" /></button>
             </div>
             {err && <p className="mt-1.5 px-2 text-[13px] text-red-400">{err}</p>}
           </form>

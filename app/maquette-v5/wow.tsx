@@ -106,9 +106,8 @@ function Source({ thumb, video, views, handle, photo, className = 'w-[124px] sm:
 
 function Magic() {
   return (
-    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-empire text-black shadow-[0_0_34px_rgba(218,252,104,0.55)]">
-      <motion.span className="absolute inset-0 rounded-full border-2 border-empire" animate={{ scale: [1, 1.7], opacity: [0.7, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }} />
-      <ArrowRight className="h-4 w-4" strokeWidth={3} />
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-neutral-300">
+      <ArrowRight className="h-4 w-4" />
     </span>
   )
 }
@@ -606,8 +605,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
           {ideas.map((c, i) => (
             <motion.div key={c.handle} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12, duration: 0.4, ease }} className="grid justify-items-center gap-2">
               <Source thumb={c.best.thumb} video={c.best.video} views={c.best.views} handle={c.handle} photo={c.photo} className="w-[104px]" />
-              <span className="flex items-center gap-1 rounded-full bg-empire px-2.5 py-1 text-[11.5px] font-extrabold text-black"><ArrowRight className="h-3 w-3" strokeWidth={3} />{what[i]}</span>
-              <FollowBtn handle={c.handle} />
+              <span className="text-[12px] font-medium text-neutral-400">{what[i]}</span>
+              {SHOW_FOLLOW && <FollowBtn handle={c.handle} />}
             </motion.div>
           ))}
         </div>
@@ -645,24 +644,26 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   return out
 }
 
+/** Un seul bouton par carte : les autres actions (me filmer, cloner, suivre) se font dans l'app, après le clic. Gardé derrière ces drapeaux. */
+const SHOW_MORE = false
+const SHOW_FOLLOW = false
+
 function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: boolean; onGo: (b: Btn) => void; onFilm?: (a: FilmAsk) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const seen = useInView(ref, { amount: 0.35 })
   const hide = locked && i > 0
   return (
     <motion.div initial={{ opacity: 0, y: 26 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.55, ease, delay: Math.min(i, 3) * 0.08 }}
-      className={i === 0 ? 'offer-glow' : ''} style={i === 0 ? { borderRadius: 30 } : undefined}>
+      >
     <article ref={ref}
-      className={`relative overflow-hidden rounded-[30px] p-5 sm:p-7 ${i === 0 ? 'bg-[radial-gradient(90%_120%_at_0%_0%,rgba(218,252,104,0.14),transparent_60%),#0f1114]' : 'border border-white/[0.08] bg-[#0f1114]'}`}>
+      className={`relative overflow-hidden rounded-2xl border bg-[#0f1114] p-5 sm:p-7 ${i === 0 ? 'border-empire/30' : 'border-white/[0.08]'}`}>
       <div className={`grid items-center gap-6 ${c.wide ? '' : 'md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'}`}>
         <div className="min-w-0">
-          <p className="flex items-center gap-2.5 text-[12.5px] font-semibold text-neutral-500">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-[12px] font-black text-black">{i + 1}</span>{i === 0 ? <span className="text-empire">À faire en premier</span> : null}
-          </p>
-          <h3 className="mt-3 text-balance text-[1.6rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-[2rem]">{c.title}</h3>
+          {i === 0 && <p className="mb-2 text-[13px] font-medium text-empire">À faire en premier</p>}
+          <h3 className="text-balance text-[1.4rem] font-semibold leading-[1.15] tracking-[-0.02em] text-white sm:text-[1.7rem] [&_b]:font-semibold [&_b]:text-white">{c.title}</h3>
           <div className={`mt-5 flex flex-wrap items-center gap-2 ${hide ? 'pointer-events-none opacity-30' : ''}`}>
-            <button type="button" onClick={() => onGo(c.btn)} className="offer-shine inline-flex items-center gap-2 rounded-2xl bg-empire px-5 py-3.5 text-[15px] font-extrabold text-black transition hover:brightness-110">{c.btn.label} <ArrowRight className="h-4 w-4" /></button>
-            {c.more?.map((m) => (
+            <button type="button" onClick={() => onGo(c.btn)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90">{c.btn.label} <ArrowRight className="h-4 w-4" /></button>
+            {SHOW_MORE && c.more?.map((m) => (
               <button key={m.label} type="button" onClick={() => (m.film && onFilm ? onFilm(m.film) : onGo(m))}
                 className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 px-4 py-3.5 text-[14px] font-bold text-white transition hover:border-empire/60">
                 {m.film && <Smartphone className="h-4 w-4 text-empire" />}{m.label}
