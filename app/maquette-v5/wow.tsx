@@ -159,65 +159,104 @@ function PrompterOut({ text, photo, video }: { text: string; photo?: string | nu
   )
 }
 
-/** Les formats : un seul aperçu en grand qui joue, les autres à côté, ça tourne tout seul. Fini le slider. */
-function FormatShow({ items, on }: { items: { n: string; el: ReactNode }[]; on: boolean }) {
-  const [pick, setPick] = useState<number | null>(null)
-  const auto = useLoop(Math.max(items.length, 1), 3200, on && pick === null)
-  const cur = pick ?? auto
-  if (!items.length) return null
+/** Sa phrase en sous-titres, mot à mot, comme sur ses reels montés : blanc, gras, ombré (les sous-titres de l'app se règlent). */
+function Subs({ text, on, className = '' }: { text: string; on: boolean; className?: string }) {
+  const words = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
+    .reduce<string[]>((acc, w) => { if (/^[?!:;»]+$/.test(w) && acc.length) acc[acc.length - 1] += `\u00a0${w}`; else acc.push(w); return acc }, []).slice(0, 18)
+  const k = useLoop(words.length + 5, 340, on)
+  if (!words.length) return null
+  const cur = Math.min(k, words.length - 1)
+  const start = Math.floor(cur / 3) * 3
   return (
-    <div className="grid justify-items-center gap-4">
-      <div className="relative flex h-[330px] w-full items-center justify-center sm:h-[360px]">
+    <div className={`pointer-events-none absolute inset-x-2 z-20 flex flex-wrap justify-center gap-x-1 text-center ${className}`}>
+      {words.slice(start, start + 3).map((w, i) => (
+        <motion.span key={`${start}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: start + i <= cur ? 1 : 0.4, opacity: start + i <= cur ? 1 : 0 }} transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+          className="text-[15px] font-black leading-tight text-white [text-shadow:0_2px_0_#000,0_0_10px_rgba(0,0,0,.8)]">{w}</motion.span>
+      ))}
+    </div>
+  )
+}
+
+type FormatItem = { n: string; d: string; el: (on: boolean) => ReactNode }
+
+/**
+ * Les formats, avec le nom et la phrase de l'app (Studio) pour qu'on comprenne ce que c'est.
+ * Un téléphone en grand qui joue le format ; à côté la liste, l'onglet actif se remplit comme une story puis passe au suivant.
+ */
+function FormatShow({ items, on }: { items: FormatItem[]; on: boolean }) {
+  const [cur, setCur] = useState(0)
+  const [held, setHeld] = useState(false)
+  const MS = 6500
+  useEffect(() => {
+    if (!on || held || items.length < 2) return
+    const t = setTimeout(() => setCur((c) => (c + 1) % items.length), MS)
+    return () => clearTimeout(t)
+  }, [cur, on, held, items.length])
+  if (!items.length) return null
+  const it = items[Math.min(cur, items.length - 1)]
+  return (
+    <div className="grid w-full items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10">
+      <div className="order-2 grid gap-2 md:order-1">
         {items.map((x, i) => {
-          const d = ((i - cur) % items.length + items.length) % items.length
-          const off = d === 0 ? 0 : d === 1 ? 1 : d === items.length - 1 ? -1 : null
-          if (off === null) return null
+          const act = i === cur
           return (
-            <motion.div key={x.n} initial={false} animate={{ x: off * 150, scale: off === 0 ? 1 : 0.78, opacity: off === 0 ? 1 : 0.35, zIndex: off === 0 ? 2 : 1 }} transition={{ duration: 0.5, ease }}
-              className="absolute cursor-pointer" onClick={() => setPick(i)}>
-              {x.el}
-            </motion.div>
+            <button key={x.n} type="button" onClick={() => { setCur(i); setHeld(true) }}
+              className={`relative overflow-hidden rounded-2xl border px-4 py-3 text-left transition ${act ? 'border-empire/50 bg-empire/[0.07]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'}`}>
+              <span className={`block text-[15px] font-extrabold ${act ? 'text-empire' : 'text-white'}`}>{x.n}</span>
+              <span className={`mt-0.5 block text-[13px] leading-snug ${act ? 'text-neutral-200' : 'text-neutral-500'}`}>{x.d}</span>
+              {act && !held && on && items.length > 1 && (
+                <motion.span key={`bar-${cur}`} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: MS / 1000, ease: 'linear' }} style={{ originX: 0 }}
+                  className="absolute inset-x-0 bottom-0 h-[3px] bg-empire" />
+              )}
+            </button>
           )
         })}
       </div>
-      <div className="flex flex-wrap justify-center gap-2">
-        {items.map((x, i) => (
-          <button key={x.n} type="button" onClick={() => setPick(i)} className={`rounded-full px-3 py-1.5 text-[13px] font-bold transition ${i === cur ? 'bg-empire text-black' : 'border border-white/15 text-neutral-300 hover:border-empire/60'}`}>{x.n}</button>
-        ))}
+      <div className="order-1 flex justify-center md:order-2">
+        <AnimatePresence mode="wait">
+          <motion.div key={it.n} initial={{ opacity: 0, y: 24, rotate: -2, scale: 0.94 }} animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }} exit={{ opacity: 0, y: -18, rotate: 2, scale: 0.96 }} transition={{ duration: 0.45, ease }}>
+            {it.el(on)}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   )
 }
 
 const TIER = [['S', '#FF7F7F'], ['A', '#FFBF7F'], ['B', '#FFDF7F'], ['C', '#BFFF7F'], ['D', '#7FBFFF']] as const
+const PHONE_W = 'w-[210px] sm:w-[230px]'
 
-/** Tier list : visage en haut, tableau S à D en bas, les éléments tombent un à un, la carte « Quel tier ? ». */
-function TierPreview({ title, items, photo, video, on }: { title: string; items: string[]; photo?: string | null; video?: string | null; on: boolean }) {
-  const k = useLoop(items.length + 2, 1000, on)
-  const where = [0, 0, 1, 2, 3, 1, 4]
+/** Classement : son visage en haut, le tableau S à D en bas ; chaque nom arrive en grand puis file dans sa ligne. */
+function TierPreview({ title, items, hook, photo, video, on }: { title: string; items: string[]; hook: string; photo?: string | null; video?: string | null; on: boolean }) {
+  const list = items.slice(0, 5)
+  const k = useLoop(list.length * 2 + 3, 900, on)
+  const placed = Math.floor(k / 2)
+  const asking = k % 2 === 0 && placed < list.length
+  const where = [0, 1, 1, 2, 3]
   return (
-    <Phone className="w-[180px]">
-      <div className="absolute inset-x-0 top-0 h-[40.6%]"><FaceFill src={photo} video={video} /></div>
-      <div className="absolute inset-x-0 bottom-0 top-[40.6%] flex flex-col bg-[#1a1a1d]">
-        <p className="line-clamp-2 px-2 py-1 text-center text-[10px] font-bold leading-tight text-white/90">{title}</p>
+    <Phone className={PHONE_W}>
+      <div className="absolute inset-x-0 top-0 h-[42%]"><FaceFill src={photo} video={video} /></div>
+      <Subs text={hook} on={on} className="top-[30%]" />
+      <div className="absolute inset-x-0 bottom-0 top-[42%] flex flex-col bg-[#1a1a1d]">
+        <p className="line-clamp-2 px-2 py-1.5 text-center text-[11px] font-bold leading-tight text-white/90">{title}</p>
         <div className="grid flex-1 grid-rows-5 border-t-2 border-[#0a0a0a]">
           {TIER.map(([l, c], r) => (
             <div key={l} className="flex items-center gap-1 border-b-2 border-[#0a0a0a] pr-1">
-              <span className="flex h-full w-6 shrink-0 items-center justify-center text-[12px] font-black text-black" style={{ background: c }}>{l}</span>
-              {items.map((it, i) => where[i % where.length] === r && (
-                <motion.span key={it} initial={false} animate={{ opacity: k > i ? 1 : 0, scale: k > i ? 1 : 0.4 }} transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-                  className="max-w-[64px] truncate rounded-[4px] bg-white px-1 py-0.5 text-[8.5px] font-bold text-black">{it}</motion.span>
+              <span className="flex h-full w-7 shrink-0 items-center justify-center text-[13px] font-black text-black" style={{ background: c }}>{l}</span>
+              {list.map((it, i) => where[i] === r && i < placed && (
+                <motion.span key={it} layoutId={`tier-${it}`} transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                  className="max-w-[72px] truncate rounded-[4px] bg-white px-1.5 py-0.5 text-[9.5px] font-bold text-black">{it}</motion.span>
               ))}
             </div>
           ))}
         </div>
       </div>
       <AnimatePresence>
-        {k < items.length && (
-          <motion.div key={k} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6, y: 20 }} transition={{ duration: 0.25 }}
-            className="absolute right-[8%] top-[46%] grid justify-items-center gap-1">
-            <span className="rounded-full bg-[#fcd34d] px-2 py-0.5 text-[8.5px] font-black text-black">QUEL TIER ?</span>
-            <span className="flex h-12 w-16 items-center justify-center rounded-xl bg-white px-1 text-center text-[9px] font-extrabold leading-tight text-black shadow-[0_0_0_3px_#fcd34d]">{items[k]}</span>
+        {asking && (
+          <motion.div key={`ask-${placed}`} initial={{ opacity: 0, scale: 0.5, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.06 } }} transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+            className="absolute inset-x-0 top-[47%] z-10 grid justify-items-center gap-1">
+            <span className="rounded-full bg-[#fcd34d] px-2.5 py-0.5 text-[9.5px] font-black text-black">QUEL TIER ?</span>
+            <motion.span layoutId={`tier-${list[placed]}`} className="flex min-h-[54px] w-[92px] items-center justify-center rounded-xl bg-white px-1.5 text-center text-[11px] font-extrabold leading-tight text-black shadow-[0_0_0_3px_#fcd34d,0_14px_30px_rgba(0,0,0,.5)]">{list[placed]}</motion.span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -225,75 +264,93 @@ function TierPreview({ title, items, photo, video, on }: { title: string; items:
   )
 }
 
-/** Devine : la grille floutée sur ton visage, une case se révèle. */
-function GuessPreview({ title, items, photo, video, on }: { title: string; items: string[]; photo?: string | null; video?: string | null; on: boolean }) {
-  const k = useLoop(items.length + 1, 1300, on)
+/** Devine : des cases floues sur son visage, elles se dévoilent une par une pendant qu'il parle (avec un flash). */
+function GuessPreview({ title, items, hook, photo, video, on }: { title: string; items: string[]; hook: string; photo?: string | null; video?: string | null; on: boolean }) {
   const tiles = items.slice(0, 6)
+  const k = useLoop(tiles.length + 3, 1250, on)
   const bg = ['from-[#7b5cff] to-[#4f2bd9]', 'from-[#ff8a4c] to-[#e2502b]', 'from-[#2dd4bf] to-[#0e9488]', 'from-[#f472b6] to-[#be185d]', 'from-[#facc15] to-[#ca8a04]', 'from-[#60a5fa] to-[#2563eb]']
   return (
-    <Phone className="w-[180px]">
+    <Phone className={PHONE_W}>
       <FaceFill src={photo} video={video} />
-      <div className="absolute inset-x-[9%] top-[12%] grid grid-cols-3 gap-1.5">
-        {tiles.map((t, i) => (
-          <span key={t + i} className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br p-1 text-center ring-1 ring-white/40 ${bg[i % bg.length]}`}>
-            <motion.span initial={false} animate={{ filter: k > i ? 'blur(0px)' : 'blur(6px)' }} transition={{ duration: 0.4 }} className="text-[9px] font-extrabold leading-tight text-white">{t}</motion.span>
-          </span>
-        ))}
+      <p className="absolute inset-x-3 top-[5%] text-center text-[12px] font-black leading-tight text-white [text-shadow:0_2px_6px_#000]">{title}</p>
+      <div className="absolute inset-x-[9%] top-[14%] grid grid-cols-3 gap-1.5">
+        {tiles.map((t, i) => {
+          const shown = k > i
+          return (
+            <motion.span key={t + i} animate={{ scale: k === i + 1 ? [1, 1.18, 1] : 1 }} transition={{ duration: 0.45 }}
+              className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br p-1 text-center ring-1 ring-white/40 ${bg[i % bg.length]}`}>
+              <motion.span initial={false} animate={{ filter: shown ? 'blur(0px)' : 'blur(7px)', opacity: shown ? 1 : 0.7 }} transition={{ duration: 0.35 }} className="text-[10px] font-extrabold leading-tight text-white">{t}</motion.span>
+              {k === i + 1 && <motion.span initial={{ opacity: 0.9 }} animate={{ opacity: 0 }} transition={{ duration: 0.6 }} className="absolute inset-0 bg-white" />}
+            </motion.span>
+          )
+        })}
       </div>
-      <p className="absolute inset-x-2 bottom-[10%] text-center text-[12px] font-black leading-tight text-white [text-shadow:0_2px_6px_#000]">{title}</p>
+      <Subs text={hook} on={on} className="bottom-[16%]" />
     </Phone>
   )
 }
 
-/** Faux Q&A : le sticker question d'Instagram, comme le montage de l'app (bandeau sombre collé sur le corps blanc). */
-function QaPreview({ question, photo, video, me }: { question: string; photo?: string | null; video?: string | null; me?: string | null }) {
+/** Questions : le sticker de l'app à l'identique (74 % de large, à 13 % du haut, bandeau sombre « Posez-moi une question » collé au corps blanc). */
+function QaPreview({ question, hook, photo, video, on }: { question: string; hook: string; photo?: string | null; video?: string | null; on: boolean }) {
   return (
-    <Phone className="w-[180px]">
+    <Phone className={PHONE_W}>
       <FaceFill src={photo} video={video} />
-      <motion.div initial={{ scale: 0.7, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.2 }}
-        className="absolute left-[13%] right-[13%] top-[13%] overflow-hidden rounded-[12px] shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
-        <div className="relative bg-[#262626] px-2 pb-1.5 pt-3 text-center text-[8.5px] font-bold text-white">
-          {me && <Pic src={me} className="absolute left-1/2 top-0 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[#262626]" />}
-          Pose-moi une question
-        </div>
-        <p className="bg-white px-2 py-2.5 text-center text-[11px] font-bold leading-tight text-black">{question}</p>
+      <motion.div initial={{ scale: 0.3, opacity: 0, rotate: -6 }} animate={on ? { scale: 1, opacity: 1, rotate: 0 } : {}} transition={{ type: 'spring', stiffness: 300, damping: 15, delay: 0.25 }}
+        className="absolute left-[13%] right-[13%] top-[13%] z-10 overflow-hidden rounded-[10px] shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+        <div className="bg-[#262626] px-2 py-1.5 text-center text-[9.5px] font-bold text-white">Posez-moi une question</div>
+        <p className="bg-white px-2.5 py-2.5 text-center text-[12px] font-bold leading-tight text-black">{question}</p>
       </motion.div>
+      <Subs text={hook} on={on} className="bottom-[16%]" />
     </Phone>
   )
 }
 
-/** Réaction : toi sur le tiers du haut, sa vidéo sur les deux tiers du bas, l'accroche en pastilles blanches sur la jonction. */
-function ReactionPreview({ hook, reel, photo, video }: { hook: string; reel: Reel; photo?: string | null; video?: string | null }) {
+/** Réagir à une vidéo : lui sur le tiers du haut, la vraie vidéo du reel en dessous, l'accroche en pastilles blanches sur la jonction. */
+function ReactionPreview({ hook, reel, photo, video, on }: { hook: string; reel: Reel; photo?: string | null; video?: string | null; on: boolean }) {
   const lines = hook.match(/.{1,26}(\s|$)/g)?.map((l) => l.trim()).filter(Boolean).slice(0, 3) || [hook]
   return (
-    <Phone className="w-[180px]">
+    <Phone className={PHONE_W}>
       <div className="absolute inset-x-0 top-0 h-1/3"><FaceFill src={photo} video={video} /></div>
-      <div className="absolute inset-x-0 bottom-0 top-1/3"><Pic src={reel.thumb} className="h-full w-full" pos="50% 25%" /></div>
+      <div className="absolute inset-x-0 bottom-0 top-1/3"><Clip thumb={reel.thumb} video={reel.video} /></div>
       <div className="absolute inset-x-0 top-1/3 z-10 flex -translate-y-1/3 flex-col items-center gap-0.5">
-        {lines.map((l) => <span key={l} className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold leading-tight text-black">{l}</span>)}
+        {lines.map((l, i) => (
+          <motion.span key={l} initial={{ opacity: 0, y: 8, scale: 0.8 }} animate={on ? { opacity: 1, y: 0, scale: 1 } : {}} transition={{ delay: 0.2 + i * 0.18, type: 'spring', stiffness: 400, damping: 22 }}
+            className="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-bold leading-tight text-black">{l}</motion.span>
+        ))}
       </div>
     </Phone>
   )
 }
 
-/** Pour ou contre : deux colonnes qui se remplissent sur ton visage. */
-function ProsConsPreview({ title, items, photo, video, on }: { title: string; items: string[]; photo?: string | null; video?: string | null; on: boolean }) {
-  const k = useLoop(items.length + 2, 1000, on)
-  const col = (side: number) => items.map((t, i) => ({ t, i })).filter((x) => x.i % 2 === side)
+/** Pour ou contre : chaque idée arrive au centre puis glisse dans sa colonne, pendant qu'il parle. */
+function ProsConsPreview({ title, items, hook, photo, video, on }: { title: string; items: string[]; hook: string; photo?: string | null; video?: string | null; on: boolean }) {
+  const list = items.slice(0, 4)
+  const k = useLoop(list.length * 2 + 3, 850, on)
+  const placed = Math.floor(k / 2)
+  const asking = k % 2 === 0 && placed < list.length
   return (
-    <Phone className="w-[180px]">
+    <Phone className={PHONE_W}>
       <FaceFill src={photo} video={video} />
-      <p className="absolute inset-x-2 top-[5%] text-center text-[11px] font-black leading-tight text-white [text-shadow:0_2px_6px_#000]">{title}</p>
-      <div className="absolute inset-x-[6%] top-[17%] grid grid-cols-2 gap-1.5">
-        {[0, 1].map((s) => (
-          <div key={s} className="grid content-start gap-1 rounded-lg bg-black/55 p-1 backdrop-blur-sm">
-            <span className={`rounded px-1 py-0.5 text-center text-[9px] font-black text-black ${s ? 'bg-[#F87171]' : 'bg-[#34D399]'}`}>{s ? 'CONTRE' : 'POUR'}</span>
-            {col(s).map(({ t, i }) => (
-              <motion.span key={t} initial={false} animate={{ opacity: k > i ? 1 : 0, y: k > i ? 0 : 6 }} transition={{ duration: 0.3 }} className="text-[9px] font-bold leading-tight text-white">{t}</motion.span>
+      <p className="absolute inset-x-2 top-[5%] text-center text-[12px] font-black leading-tight text-white [text-shadow:0_2px_6px_#000]">{title}</p>
+      <div className="absolute inset-x-[6%] top-[16%] grid grid-cols-2 gap-1.5">
+        {[0, 1].map((side) => (
+          <div key={side} className="grid min-h-[96px] content-start gap-1 rounded-lg bg-black/55 p-1 backdrop-blur-sm">
+            <span className={`rounded px-1 py-0.5 text-center text-[10px] font-black text-black ${side ? 'bg-[#F87171]' : 'bg-[#34D399]'}`}>{side ? 'CONTRE' : 'POUR'}</span>
+            {list.map((t, i) => i % 2 === side && i < placed && (
+              <motion.span key={t} layoutId={`pc-${t}`} transition={{ type: 'spring', stiffness: 380, damping: 26 }} className="rounded bg-white/90 px-1 py-0.5 text-[9.5px] font-bold leading-tight text-black">{t}</motion.span>
             ))}
           </div>
         ))}
       </div>
+      <AnimatePresence>
+        {asking && (
+          <motion.div key={`pc-ask-${placed}`} initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.06 } }} transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+            className="absolute inset-x-0 top-[52%] z-10 flex justify-center">
+            <motion.span layoutId={`pc-${list[placed]}`} className="max-w-[120px] rounded-xl bg-white px-2.5 py-2 text-center text-[11.5px] font-extrabold leading-tight text-black shadow-[0_14px_30px_rgba(0,0,0,.5)]">{list[placed]}</motion.span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <Subs text={hook} on={on} className="bottom-[10%]" />
     </Phone>
   )
 }
@@ -409,7 +466,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       net: profile.net, firstName: profile.firstName, photo: abs(profile.photo), followers: profile.followers,
       top: top ? { thumb: abs(top.thumb), views: top.views, video: abs(top.video) } : null,
       copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
-      formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6) })),
+      formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video) })) : [],
       follow,
     }
@@ -452,12 +509,12 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       title: <>Ton sujet, dans <b className="text-empire">les formats qui font des millions de vues.</b></>,
       stage: (on) => (
         <FormatShow on={on} items={[
-            tl && { n: 'Tier list', el: <TierPreview title={tl.title} items={tl.items.slice(0, 6)} photo={photo} video={video} on={on} /> },
-            dv && { n: 'Devine', el: <GuessPreview title={dv.title} items={dv.items} photo={photo} video={video} on={on} /> },
-            qa && { n: 'Faux Q&A', el: <QaPreview question={qa.items[0] || qa.title} photo={photo} video={video} me={photo} /> },
-            remake && { n: 'Réaction', el: <ReactionPreview hook={remake.about || shortCaption(remake.reel.caption, 70) || 'Ma réaction'} reel={remake.reel} photo={photo} video={video} /> },
-            pc && { n: 'Pour ou contre', el: <ProsConsPreview title={pc.title} items={pc.items.slice(0, 4)} photo={photo} video={video} on={on} /> },
-          ].filter(Boolean) as { n: string; el: ReactNode }[]} />
+            tl && { n: 'Classement', d: 'Tu ranges des noms du meilleur au pire, en expliquant pourquoi.', el: (o: boolean) => <TierPreview title={tl.title} items={tl.items} hook={tl.hook} photo={photo} video={video} on={o} /> },
+            dv && { n: 'Devine', d: 'Des cases floues se dévoilent une par une pendant que tu parles.', el: (o: boolean) => <GuessPreview title={dv.title} items={dv.items} hook={dv.hook} photo={photo} video={video} on={o} /> },
+            qa && { n: 'Questions', d: 'Tu réponds à une question que ton client se pose vraiment.', el: (o: boolean) => <QaPreview question={qa.title} hook={qa.hook} photo={photo} video={video} on={o} /> },
+            remake && { n: 'Réagir à une vidéo', d: 'Choisis une vidéo, filme ton avis et choisis ton montage.', el: (o: boolean) => <ReactionPreview hook={remake.about || shortCaption(remake.reel.caption, 70) || 'Ma réaction'} reel={remake.reel} photo={photo} video={video} on={o} /> },
+            pc && { n: 'Pour ou contre', d: 'Tu tries des idées en deux ou trois colonnes : oui, non, ça dépend.', el: (o: boolean) => <ProsConsPreview title={pc.title} items={pc.items} hook={pc.hook} photo={photo} video={video} on={o} /> },
+          ].filter(Boolean) as FormatItem[]} />
       ),
       btn: { label: 'Choisir mon format', action: 'format' },
     })
