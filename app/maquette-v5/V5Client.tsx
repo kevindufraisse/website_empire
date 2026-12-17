@@ -170,8 +170,8 @@ function AddAccountArrow() {
   const still = useReducedMotion()
   return (
     <div aria-hidden className="pointer-events-none -mt-2 mb-1 flex items-end justify-center gap-1 text-empire">
-      <motion.span initial={still ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease, delay: 1.4 }} className="-rotate-3 text-[1.25rem] leading-none sm:text-[1.85rem]" style={{ fontFamily: 'var(--font-caveat)' }}>Ajoute ton compte pour voir comment on fait</motion.span>
-      <svg width="44" height="46" viewBox="0 0 44 46" fill="none" className="mb-[-14px] shrink-0">
+      <motion.span initial={still ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease, delay: 1.4 }} className="-rotate-3 whitespace-nowrap text-[1.08rem] leading-none sm:text-[1.85rem]" style={{ fontFamily: 'var(--font-caveat)' }}>Ajoute ton compte pour voir comment on fait</motion.span>
+      <svg width="44" height="46" viewBox="0 0 44 46" fill="none" className="mb-[-14px] h-[34px] w-[32px] shrink-0 sm:h-[46px] sm:w-[44px]">
         <motion.path d="M4 6 C 26 4, 36 16, 32 40" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" initial={still ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, ease, delay: 1.8 }} />
         <motion.path d="M24 32 L 32 41 L 39 31" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" initial={still ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.3, ease, delay: 2.35 }} />
       </svg>
@@ -608,11 +608,11 @@ function CreatorPill() {
   return (
     <motion.div initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }} className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/[0.11] bg-[#121216] py-1 pr-3.5 pl-1.5">
       <div className="flex shrink-0 -space-x-2">
-        {HERO_CREATORS.map((c) => (
-          <img key={c.name} src={c.img} alt={c.name} title={c.name} className="h-6 w-6 rounded-full border-2 border-[#121216] bg-neutral-800 object-cover sm:h-7 sm:w-7" loading="eager" width={28} height={28} />
+        {HERO_CREATORS.map((c, i) => (
+          <img key={c.name} src={c.img} alt={c.name} title={c.name} className={`h-6 w-6 rounded-full border-2 border-[#121216] bg-neutral-800 object-cover sm:h-7 sm:w-7 ${i >= 4 ? 'hidden sm:block' : i >= 2 ? 'max-[359px]:hidden' : ''}`} loading="eager" width={28} height={28} />
         ))}
       </div>
-      <span className="text-left text-xs leading-snug text-neutral-300 sm:text-[13px]">Le système des plus gros créateurs du monde</span>
+      <span className="whitespace-nowrap text-left text-[11px] leading-snug max-[359px]:text-[10px] text-neutral-300 sm:text-[13px]">Le système des plus gros créateurs du monde</span>
     </motion.div>
   )
 }
@@ -626,11 +626,11 @@ function HeroH1() {
     return <motion.span key={i} initial={still ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease, delay: i * 0.08 }} className={`inline-block whitespace-pre ${cls}`}>{w} </motion.span>
   }
   return (
-    <h1 className={`${display} mt-6 text-[2.1rem] leading-[1.08] sm:text-6xl xl:text-[4.25rem]`}>
+    <h1 className={`${display} mt-4 text-balance text-[1.95rem] leading-[1.1] sm:mt-6 sm:text-6xl sm:leading-[1.08] xl:text-[4.25rem]`}>
       {/* Kevin, 17 décembre 2026 : « Transforme tes idées en vues, tes vues en abonnés et tes abonnés en clients ». Les 3 offres, dans l'ordre. */}
-      <span className="block">{'Transforme tes idées en'.split(' ').map((w) => word(w))}{word('vues,', 'text-empire')}</span>
-      <span className="block">{'tes vues en'.split(' ').map((w) => word(w))}{word('abonnés', 'text-empire')}</span>
-      <span className="block">{'et tes abonnés en'.split(' ').map((w) => word(w))}{word('clients.', 'text-empire')}</span>
+      <span className="sm:block">{'Transforme tes idées en'.split(' ').map((w) => word(w))}{word('vues,', 'text-empire')}</span>
+      <span className="sm:block">{'tes vues en'.split(' ').map((w) => word(w))}{word('abonnés', 'text-empire')}</span>
+      <span className="sm:block">{'et tes abonnés en'.split(' ').map((w) => word(w))}{word('clients.', 'text-empire')}</span>
     </h1>
   )
 }
@@ -644,7 +644,7 @@ const SUB = 'En 15 minutes par semaine (oui oui, c’est possible).'.split(' ')
 function HeroSub() {
   const still = useReducedMotion()
   return (
-    <h2 className={`${display} mt-5 max-w-3xl text-balance text-[1.2rem] leading-snug text-neutral-300 sm:text-2xl xl:text-[1.75rem]`}>
+    <h2 className={`${display} mt-3 max-w-3xl text-balance text-[1.05rem] leading-snug text-neutral-300 sm:mt-5 sm:text-2xl xl:text-[1.75rem]`}>
       {SUB.map((w, i) => (
         <motion.span key={i} initial={still ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.3 + i * 0.035 }} className="inline-block whitespace-pre">{w} </motion.span>
       ))}
@@ -661,12 +661,12 @@ type AccountApi = {
 
 function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onFormats, onWatch, tagline, onMonth }: AccountApi) {
   return (
-    <section className="px-4 pb-14 pt-12 text-center sm:px-6 md:pb-20 md:pt-20">
+    <section className="px-4 pb-14 pt-6 text-center sm:px-6 sm:pt-12 md:pb-20 md:pt-20">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
         <CreatorPill />
         <HeroH1 />
         <HeroSub />
-        <div id="scan-anchor" className="mt-9 flex w-full scroll-mt-24 flex-col items-center">
+        <div id="scan-anchor" className="mt-6 flex w-full scroll-mt-24 flex-col items-center sm:mt-9">
           {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AddAccountArrow /><AccountField onGo={onGo} /><ReelWall /></>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
           {account && (profile || profileLoading) && onMonth && <LiveReveal profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
@@ -1513,7 +1513,7 @@ function Shell() {
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2 md:gap-6">
             <a href="#top" className="text-lg font-bold tracking-tight md:text-xl">Empire</a>
-            <FeaturesMenu onPick={(tab, line) => setJump({ tab, line, k: Date.now() })} />
+            <div className="max-[359px]:hidden"><FeaturesMenu onPick={(tab, line) => setJump({ tab, line, k: Date.now() })} /></div>
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             {account && (
