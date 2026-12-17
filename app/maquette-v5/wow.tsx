@@ -571,16 +571,18 @@ const SENJA = 'https://cdn.senja.io/public'
 const CASES = 'https://www.empire-internet.com/case-studies'
 type ProofT = { name: string; role: string; photo: string; text: string; /** Étude de cas du site, écrite à la 3e personne : sans guillemets. */ story?: boolean }
 const PROOFS: Record<string, ProofT> = {
-  calendrier: { name: 'Emmanuelle J.', role: 'Jazz Communication', photo: `${CASES}/emmanuelle-jazz.jpg`, text: 'Le jour où j’ai vu mon calendrier se remplir tout seul, j’ai compris le potentiel.' },
-  video: { name: 'Emmanuelle J.', role: 'Jazz Communication', photo: `${CASES}/emmanuelle-jazz.jpg`, text: 'En tournant une seule vidéo, j’ai obtenu une pluie de contenus quasi prêts.' },
+  // Une personne différente par carte (Kevin : « relou qu'il y ait 3 fois le même témoignage »). Avis Senja mot pour mot,
+  // dont les créateurs du mur « Top créateurs » du pricing ; leur ligne d'abonnés est celle de Senja.
+  calendrier: { name: 'Hugues Trijasse', role: '+1M TikTok, +650K Instagram', photo: `${SENJA}/media/ac449d33-563f-46a5-ad93-f594591285b9_afed5967-6cfe-4df5-90da-3302366bc087_1681892578804.jpeg`, text: 'Ce gars est un crack monumental. À la frontière parfaite entre marketing, growth et dev. Il sait tout faire.' },
   excuses: { name: 'Gaidig D.', role: 'Avocate', photo: `${CASES}/gaidig-d.jpg`, text: 'Ton système a fait sauter toutes mes excuses : plus besoin d’être designer ni monteur.' },
+  linkedin: { name: 'Caroline Blivet', role: 'Créatrice de contenu', photo: `${CASES}/caroline-blivet.jpg`, text: 'Je suis passée à 159K d’impression ce week-end avec le post sur Canva/Melanie Perkins.' },
   idees: { name: 'Sophie Guibaud', role: 'Board-Level Growth Advisor', photo: `${SENJA}/media/0cda52ed-877f-4140-87b4-071fc072168b_1745464531125.jpeg?width=80&height=80&format=webp`, text: 'Il me permet de partager mes idées et concepts de façon rapide, claire et systématique.' },
-  partout: { name: 'Olivier Sarezinski', role: 'Gérant associé', photo: `${CASES}/olivier-sarezinski.jpg`, text: 'Empire m’a permis de poster quotidiennement des contenus que je n’aurais pas pu produire seul. Et cela en une heure de travail par semaine.' },
-  linkedin: { name: 'Caroline Blivet', role: 'Créatrice de contenu', photo: `${CASES}/caroline-blivet.jpg`, text: 'Son premier post avec Empire a généré 8 000 impressions. Son record précédent était 361.', story: true },
+  oser: { name: 'Ruben Taieb', role: 'Influenceur LinkedIn, 80K abonnés', photo: `${SENJA}/media/6dca586a-09d4-48cf-ae4d-2b97cf8e4537_fb3a5812-a2f7-453d-8eaa-2aaed056fb0c_1683618423927.jpeg`, text: 'C’est le plus grand Growth que je connaisse.' },
+  vues: { name: 'Evelyne Guitard', role: 'Formatrice', photo: `${CASES}/evelyne-guitard.jpg`, text: 'En seulement 21 jours, j’ai franchi le cap des 100 000 vues et des 1 050 abonnés.' },
   strategie: { name: 'Olivier Sarezinski', role: 'Gérant associé', photo: `${CASES}/olivier-sarezinski.jpg`, text: 'Avant de travailler avec Empire, mon activité sur les réseaux sociaux était irrégulière, amatrice et sans stratégie. Empire m’a permis de structurer ma stratégie.' },
-  oser: { name: 'Gaidig D.', role: 'Avocate', photo: `${CASES}/gaidig-d.jpg`, text: 'Il m’oblige à oser me montrer et à dire vraiment ce que j’ai à dire.' },
-  clients: { name: 'Marguerite Demoures', role: 'Experte CRM B2B', photo: `${CASES}/marguerite-demoures.png`, text: 'A doublé son pipeline commercial en un seul mois grâce aux contenus générés par Empire.', story: true },
-  vues: { name: 'Evelyne Guitard', role: 'Formatrice', photo: `${CASES}/evelyne-guitard.jpg`, text: 'En 21 jours après son onboarding, elle a dépassé les 100 000 vues sur ses contenus LinkedIn.', story: true },
+  partout: { name: 'A. C. Bourgau', role: '', photo: `${CASES}/ac-bourgau.jpg`, text: 'J’ai une présence en ligne sharp, régulière et authentique, sans y passer mes semaines.' },
+  video: { name: 'Emmanuelle J.', role: 'Jazz Communication', photo: `${CASES}/emmanuelle-jazz.jpg`, text: 'En tournant une seule vidéo, j’ai obtenu une pluie de contenus quasi prêts.' },
+  clients: { name: 'Marguerite Demoures', role: 'Experte CRM B2B', photo: `${CASES}/marguerite-demoures.png`, text: 'J’ai fait x2 sur mon pipe en 1 mois.' },
 }
 /** Sous le bouton d'une carte : l'avis d'un client sur la même chose. */
 function Proof({ k }: { k?: string }) {
@@ -592,7 +594,7 @@ function Proof({ k }: { k?: string }) {
       {bad ? <span className="h-8 w-8 shrink-0 rounded-full bg-white/10" /> : <img src={p.photo} alt="" loading="lazy" onError={() => setBad(true)} className="h-8 w-8 shrink-0 rounded-full object-cover" />}
       <span className="min-w-0 text-[13px] leading-snug">
         <blockquote className="text-neutral-300">{p.story ? p.text : <>« {p.text} »</>}</blockquote>
-        <figcaption className="mt-1 text-[12px] text-neutral-500">{p.name}, {p.role}</figcaption>
+        <figcaption className="mt-1 text-[12px] text-neutral-500">{p.name}{p.role ? `, ${p.role}` : ''}</figcaption>
       </span>
     </figure>
   )
