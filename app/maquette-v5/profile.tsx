@@ -374,6 +374,32 @@ export function useBridge(ponts: Pont[] | undefined): Bridge | null {
 }
 
 /* ------------------------------------------------------------------ */
+/* Le reel le plus vu de sa niche, refait dans les formats d'Empire     */
+/* ------------------------------------------------------------------ */
+
+/** Les titres et éléments écrits par Empire pour un reel (Render, reel-remakes). Même cache que l'outil Formats. */
+const nicheRemakesMem = new Map<string, Promise<Remake[]>>()
+export function useNicheRemakes(url: string | null | undefined, niche: string): Remake[] {
+  const key = url ? `${url}|${niche}` : ''
+  const [list, setList] = useState<Remake[]>([])
+  useEffect(() => {
+    if (!url) { setList([]); return }
+    let alive = true
+    const kept = cacheGet<Remake[]>(`remakes:${key}`, DAY)
+    if (kept?.length) { setList(kept); return }
+    let pr = nicheRemakesMem.get(key)
+    if (!pr) {
+      pr = fetch(`/api/maquette/remakes?url=${encodeURIComponent(url)}${niche ? `&niche=${encodeURIComponent(niche)}` : ''}`)
+        .then((r) => r.json()).then((j) => (Array.isArray(j?.remakes) ? (j.remakes as Remake[]) : [])).catch(() => [])
+      nicheRemakesMem.set(key, pr)
+    }
+    pr.then((l) => { if (l.length) cacheSet(`remakes:${key}`, l); if (alive) setList(l) })
+    return () => { alive = false }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return url ? list : []
+}
+
+/* ------------------------------------------------------------------ */
 /* Aides pour les scènes                                               */
 /* ------------------------------------------------------------------ */
 

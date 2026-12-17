@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { ArrowRight, Check, Lock, Repeat2, Smartphone, ThumbsUp } from 'lucide-react'
-import { fmtViews, shortCaption, useBridge, useCompetitors, useInsight, useLinkedInViral, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
+import { fmtViews, shortCaption, useBridge, useCompetitors, useInsight, useLinkedInViral, useNicheRemakes, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
@@ -529,12 +529,61 @@ function CascadeOut({ post, profile, toLinkedin, video, on }: { post: ProfilePos
   )
 }
 
+/** Les vrais avis clients (Senja et études de cas du site), mot pour mot, un par carte quand il parle de la même chose. */
+const SENJA = 'https://cdn.senja.io/public'
+const CASES = 'https://www.empire-internet.com/case-studies'
+type ProofT = { name: string; role: string; photo: string; text: string; /** Étude de cas du site, écrite à la 3e personne : sans guillemets. */ story?: boolean }
+const PROOFS: Record<string, ProofT> = {
+  calendrier: { name: 'Emmanuelle J.', role: 'Jazz Communication', photo: `${CASES}/emmanuelle-jazz.jpg`, text: 'Le jour où j’ai vu mon calendrier se remplir tout seul, j’ai compris le potentiel.' },
+  video: { name: 'Emmanuelle J.', role: 'Jazz Communication', photo: `${CASES}/emmanuelle-jazz.jpg`, text: 'En tournant une seule vidéo, j’ai obtenu une pluie de contenus quasi prêts.' },
+  excuses: { name: 'Gaidig D.', role: 'Avocate', photo: `${CASES}/gaidig-d.jpg`, text: 'Ton système a fait sauter toutes mes excuses : plus besoin d’être designer ni monteur.' },
+  idees: { name: 'Sophie Guibaud', role: 'Board-Level Growth Advisor', photo: `${SENJA}/media/0cda52ed-877f-4140-87b4-071fc072168b_1745464531125.jpeg?width=80&height=80&format=webp`, text: 'Il me permet de partager mes idées et concepts de façon rapide, claire et systématique.' },
+  partout: { name: 'Olivier Sarezinski', role: 'Gérant associé', photo: `${CASES}/olivier-sarezinski.jpg`, text: 'Empire m’a permis de poster quotidiennement des contenus que je n’aurais pas pu produire seul. Et cela en une heure de travail par semaine.' },
+  linkedin: { name: 'Caroline Blivet', role: 'Créatrice de contenu', photo: `${CASES}/caroline-blivet.jpg`, text: 'Son premier post avec Empire a généré 8 000 impressions. Son record précédent était 361.', story: true },
+  vues: { name: 'Evelyne Guitard', role: 'Formatrice', photo: `${CASES}/evelyne-guitard.jpg`, text: 'En 21 jours après son onboarding, elle a dépassé les 100 000 vues sur ses contenus LinkedIn.', story: true },
+}
+/** Sous le bouton d'une carte : l'avis d'un client sur la même chose. */
+function Proof({ k }: { k?: string }) {
+  const p = k ? PROOFS[k] : null
+  const [bad, setBad] = useState(false)
+  if (!p) return null
+  return (
+    <figure className="mt-4 flex max-w-md items-start gap-2.5">
+      {bad ? <span className="h-8 w-8 shrink-0 rounded-full bg-white/10" /> : <img src={p.photo} alt="" loading="lazy" onError={() => setBad(true)} className="h-8 w-8 shrink-0 rounded-full object-cover" />}
+      <span className="min-w-0 text-[13px] leading-snug">
+        <blockquote className="text-neutral-300">{p.story ? p.text : <>« {p.text} »</>}</blockquote>
+        <figcaption className="mt-1 text-[12px] text-neutral-500">{p.name}, {p.role}</figcaption>
+      </span>
+    </figure>
+  )
+}
+
+/** Perte estimée (Kevin, 17 décembre 2026) : ses vues sur un seul réseau, et ce qu'il manque ailleurs.
+ * Hypothèse affichée telle quelle : chacun des 6 autres réseaux ne ferait que 10 % de ses vues. Jamais sur LinkedIn (pas de vues lues). */
+const OTHER_NETS = 6
+const SHARE_PER_NET = 0.1
+const roundViews = (n: number) => (n >= 100000 ? Math.round(n / 1000) * 1000 : Math.round(n / 100) * 100)
+const NET_NAME: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', threads: 'Threads', twitter: 'X' }
+function Estimate({ posts, views, net }: { posts: number; views: number; net?: string | null }) {
+  const lost = roundViews(views * OTHER_NETS * SHARE_PER_NET)
+  if (!posts || lost < 1000) return null
+  const where = NET_NAME[net || 'instagram'] || 'ton réseau'
+  return (
+    <div className="mt-4 max-w-md rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+      <p className="text-[12px] font-medium text-neutral-500">Perte estimée</p>
+      <p className="mt-0.5 text-[1.35rem] font-semibold leading-tight text-white">≈ {fmtViews(lost)} vues manquées</p>
+      <p className="mt-1 text-[13px] leading-snug text-neutral-400">Sur tes {posts} derniers posts ({fmtViews(views)} vues), publiés seulement sur {where}. Avec Empire, chaque post part aussi sur les 6 autres réseaux, sans rien refaire.</p>
+      <p className="mt-1.5 text-[11.5px] text-neutral-500">Estimation, pas une promesse : si chacun des {OTHER_NETS} autres réseaux ne faisait que {Math.round(SHARE_PER_NET * 100)} % de tes vues.</p>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Les cartes                                                          */
 /* ------------------------------------------------------------------ */
 
 type Btn = { label: string; action: ActionKey; film?: FilmAsk }
-type Card = { key: string; tag: string; title: ReactNode; sub?: string; src?: ReactNode; stage: (on: boolean) => ReactNode; btn: Btn; more?: Btn[]; wide?: boolean }
+type Card = { key: string; tag: string; title: ReactNode; sub?: string; src?: ReactNode; stage: (on: boolean) => ReactNode; btn: Btn; more?: Btn[]; wide?: boolean; est?: ReactNode; proof?: string }
 
 /** Suivre un concurrent : gardé dans le navigateur, ajouté à sa Veille quand son compte Empire est créé. */
 const FOLLOW_KEY = 'empire_follow'
@@ -553,6 +602,28 @@ function FollowBtn({ handle }: { handle: string }) {
 }
 
 const TAG = { idees: 'Idées en vues', vues: 'Vues en abonnés', clients: 'Abonnés en clients' }
+
+/** Le format où transvaser le reel le plus vu de sa niche : classement d'abord, puis devine, questions, pour ou contre. */
+const NICHE_FMT: { key: Remake['format']; n: string }[] = [{ key: 'classement', n: 'classement' }, { key: 'devine', n: 'devine' }, { key: 'questions', n: 'question' }, { key: 'pourcontre', n: 'pour ou contre' }]
+function pickNicheFormat(list: Remake[]) {
+  for (const f of NICHE_FMT) {
+    const r = list.find((x) => x.format === f.key && x.title && (f.key === 'questions' || x.items.length >= 3))
+    if (r) return { ...r, name: f.n }
+  }
+  return null
+}
+function NicheFormatPreview({ f, photo, video, on }: { f: Remake; photo?: string | null; video?: string | null; on: boolean }) {
+  if (f.format === 'classement') return <TierPreview title={f.title} items={f.items} hook={f.hook} photo={photo} video={video} on={on} />
+  if (f.format === 'devine') return <GuessPreview title={f.title} items={f.items} hook={f.hook} photo={photo} video={video} on={on} />
+  if (f.format === 'questions') return <QaPreview question={f.title} hook={f.hook} photo={photo} video={video} on={on} />
+  return <ProsConsPreview title={f.title} items={f.items} hook={f.hook} photo={photo} video={video} on={on} />
+}
+
+/** Ses posts lus et leurs vues : la base de la perte estimée (site et app). */
+function reachOf(profile: Profile) {
+  const list = profile.posts.filter((p) => p.views > 0)
+  return { posts: list.length, views: list.reduce((n, p) => n + p.views, 0) }
+}
 
 /** Ce que les cartes montrent, choisi une seule fois : les cartes du site et le résumé envoyé à l'app partent de là. */
 function pickWow(profile: Profile, blocks: WowBlock[], compList: ReturnType<typeof useCompetitors>['list']) {
@@ -574,6 +645,8 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
   const ins = useInsight().value
   const liViral = useLinkedInViral(ins?.competitorQueries, profile.net === 'linkedin')
   const bridge = useBridge(ins?.ponts)
+  const nicheReel = pickWow(profile, blocks, comp.list).remake?.reel
+  const nicheFmt = pickNicheFormat(useNicheRemakes(nicheReel?.url, (comp.niche || ins?.niche || '').trim()))
   return () => {
     const { top, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
     const abs = (u?: string | null) => { if (!u) return null; try { return new URL(u, window.location.origin).href } catch { return null } }
@@ -587,6 +660,8 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       lipost: liViral[0] ? { url: liViral[0].url, text: liViral[0].text, likes: liViral[0].likes, comments: liViral[0].comments, author: liViral[0].author, authorPhoto: abs(liViral[0].authorPhoto), authorHeadline: liViral[0].authorHeadline, image: abs(liViral[0].image) } : null,
       bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
+      nichefmt: nicheReel && nicheFmt ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
+      reach: profile.net === 'linkedin' ? null : reachOf(profile),
       watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video) })) : [],
       follow,
     }
@@ -598,13 +673,15 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   const ins = useInsight().value
   const liViral = useLinkedInViral(ins?.competitorQueries, profile.net === 'linkedin')
   const bridge = useBridge(ins?.ponts)
+  const nicheFmt = pickNicheFormat(useNicheRemakes(pickWow(profile, blocks, comp.list).remake?.reel.url, (comp.niche || ins?.niche || '').trim()))
   const { top, video, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
   const photo = profile.photo
   const li = profile.net === 'linkedin'
   const out: Card[] = []
+  const reach = reachOf(profile)
 
   if (top) out.push({
-    key: 'repost', tag: TAG.vues,
+    key: 'repost', proof: 'calendrier', tag: TAG.vues,
     title: li
       ? <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> repart tout seul.</>
       : <>Ton post à <b className="text-empire">{fmtViews(top.views)} vues</b> repart tout seul.</>,
@@ -619,7 +696,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     const text = remakeText
     const film: FilmAsk = { kind: 'copy', title: `Refais le reel de @${r.author}`, intro: 'Son texte, à redire avec tes mots :', transcriptOf: r.url, script: [text], handle: profile.handle }
     out.push({
-      key: 'copy', tag: TAG.idees,
+      key: 'copy', proof: 'excuses', tag: TAG.idees,
       title: <>Refais le reel à <b className="text-empire">{fmtViews(r.views)} vues</b> de @{r.author}.</>,
       sub: 'Son texte devient ton prompteur. Tu le redis avec tes mots, Empire monte.',
       stage: (on) => <CopyScene reel={{ thumb: r.thumb, video: r.video, views: r.views, author: r.author || '', authorPhoto: r.authorPhoto }} text={text} photo={photo} video={video} on={on} />,
@@ -631,7 +708,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   // Un compte LinkedIn : le post LinkedIn qui marche le plus dans sa niche, à reprendre avec ses mots (Kevin, 17 décembre 2026).
   const lp = liViral[0]
   if (li && lp) out.push({
-    key: 'lipost', tag: TAG.idees,
+    key: 'lipost', proof: 'linkedin', tag: TAG.idees,
     title: <>Ce post LinkedIn a fait <b className="text-empire">{fmtViews(lp.likes + lp.comments)} réactions</b> dans ta niche.</>,
     sub: 'Tu le reprends avec tes mots : Empire écrit ta version, tu valides.',
     stage: (on) => <LinkedInPostScene post={lp} profile={profile} on={on} />,
@@ -643,7 +720,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (bridge) {
     const { pont, reel, others } = bridge
     out.push({
-      key: 'bridge', tag: TAG.idees,
+      key: 'bridge', proof: 'idees', tag: TAG.idees,
       title: <>Ton idée, racontée avec <b className="text-empire">{pont.sujet}</b>.</>,
       sub: `Un sujet que tout le monde connaît fait passer ton message. Empire pose ton titre sur le reel le plus vu sur ${pont.sujet} : un post illustré, sans te filmer.`,
       stage: (on) => <BridgeScene bridge={{ ...pont, others, reel: { thumb: reel.thumb, video: reel.video, views: reel.views, author: reel.author } }} on={on} />,
@@ -651,11 +728,25 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     })
   }
 
+  // Le reel le plus vu de sa niche, transvasé dans un format d'Empire (Kevin, 17 décembre 2026).
+  // Titres et éléments écrits par Empire pour ce reel ; rien tant qu'ils ne sont pas là.
+  if (remake && nicheFmt) {
+    const r = remake.reel
+    out.push({
+      key: 'nichefmt', tag: TAG.idees,
+      title: <>Le reel le plus vu de ta niche, <b className="text-empire">refait en {nicheFmt.name}.</b></>,
+      sub: `${r.author ? `Celui de @${r.author}` : 'Il'} a fait ${fmtViews(r.views)} vues. Empire en garde le sujet et l'écrit dans un format qui marche : tu le tournes avec ta tête.`,
+      src: <Source thumb={r.thumb} video={r.video} views={r.views} handle={r.author} photo={r.authorPhoto} className="hidden w-[110px] sm:block sm:w-[124px]" />,
+      stage: (on) => <NicheFormatPreview f={nicheFmt} photo={photo} video={video} on={on} />,
+      btn: { label: `Le refaire en ${nicheFmt.name}`, action: 'format' },
+    })
+  }
+
   if (top && (remakes.length || remake)) {
     const by = (f: string) => remakes.find((x) => x.format === f)
     const tl = by('classement'), dv = by('devine'), qa = by('questions'), pc = by('pourcontre')
     out.push({
-      key: 'formats', tag: TAG.idees, wide: true,
+      key: 'formats', proof: 'vues', tag: TAG.idees, wide: true,
       title: <>Ton sujet, dans <b className="text-empire">les formats qui font des millions de vues.</b></>,
       stage: (on) => (
         <FormatShow on={on} items={[
@@ -683,11 +774,12 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   }
 
   if (top) out.push({
-    key: 'nets', tag: TAG.vues,
+    key: 'nets', proof: 'partout', tag: TAG.vues,
     title: li
       ? <>Ton post LinkedIn, <b className="text-empire">sur 7 réseaux : tel quel sur 4, en reel sur 3.</b></>
       : <>Ton post à {fmtViews(top.views)} vues, <b className="text-empire">publié sur 7 réseaux d’un coup.</b></>,
     sub: 'Tu dis oui une fois à ton contenu.',
+    est: li ? undefined : <Estimate posts={reach.posts} views={reach.views} net={profile.net} />,
     stage: (on) => <NetsScene post={top} profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Publier partout', action: 'nets' },
   })
@@ -696,7 +788,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (top && (top.caption || '').trim().length >= 20) {
     const toLi = !li
     out.push({
-      key: 'cascade', tag: TAG.vues,
+      key: 'cascade', proof: 'video', tag: TAG.vues,
       title: toLi
         ? <>Ta vidéo à <b className="text-empire">{fmtViews(top.views)} vues</b> devient un post LinkedIn.</>
         : <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> devient une vidéo.</>,
@@ -735,6 +827,7 @@ function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: 
           {i === 0 && <p className="mb-2 text-[13px] font-medium text-empire">À faire en premier</p>}
           <h3 className="text-balance text-[1.4rem] font-semibold leading-[1.15] tracking-[-0.02em] text-white sm:text-[1.7rem] [&_b]:font-semibold [&_b]:text-white">{c.title}</h3>
           {c.sub && <p className="mt-3 max-w-md text-[16px] leading-relaxed text-neutral-400">{c.sub}</p>}
+          {c.est}
           <div className={`mt-5 flex flex-wrap items-center gap-2 ${hide ? 'pointer-events-none opacity-30' : ''}`}>
             <button type="button" onClick={() => onGo(c.btn)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-3 font-semibold text-black transition hover:brightness-110">{c.btn.label} <ArrowRight className="h-4 w-4" /></button>
             {SHOW_MORE && c.more?.map((m) => (
@@ -744,6 +837,7 @@ function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: 
               </button>
             ))}
           </div>
+          <Proof k={c.proof} />
         </div>
         <div className="flex min-w-0 items-center justify-center gap-3 sm:gap-4">
           {c.src}
