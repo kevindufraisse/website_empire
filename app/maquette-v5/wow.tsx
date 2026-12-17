@@ -483,6 +483,49 @@ function WelcomeOut({ profile, on }: { profile: Profile; on: boolean }) {
   )
 }
 
+/**
+ * Contenus en cascade : son contenu qui a marché change de forme.
+ * Sa vidéo devient un post LinkedIn illustré (son image, ses mots), ou, s'il est sur LinkedIn,
+ * son post devient une vidéo à sa tête, sous-titrée. Le texte montré est sa vraie légende :
+ * Empire écrit le post final à partir de la vidéo.
+ */
+function CascadeOut({ post, profile, toLinkedin, video, on }: { post: ProfilePost; profile: Pick<Profile, 'photo' | 'name' | 'handle'>; toLinkedin: boolean; video?: string | null; on: boolean }) {
+  const text = (post.caption || '').replace(/\s+/g, ' ').trim()
+  // Ce qui tient dans 4 lignes de la carte : le texte s'écrit en entier, sans être coupé au milieu.
+  const words = text.split(' ').filter(Boolean).reduce<string[]>((acc, w) => (acc.join(' ').length + w.length < 150 ? [...acc, w] : acc), [])
+  const k = useLoop(words.length + 10, 110, on && toLinkedin)
+  if (!toLinkedin) return (
+    <div className="grid justify-items-center gap-2">
+      <Phone className="w-[150px] sm:w-[170px]">
+        <FaceFill src={profile.photo} video={video} />
+        <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">Ton post, en vidéo</span>
+        <Subs text={text} on={on} className="bottom-[16%]" />
+      </Phone>
+      <p className="max-w-[200px] text-center text-[11px] text-neutral-500">Ta tête, tes mots, sous-titrés.</p>
+    </div>
+  )
+  const shown = Math.min(k, words.length)
+  return (
+    <div className="grid justify-items-center gap-2">
+      <div className="w-[250px] overflow-hidden rounded-xl bg-white text-left text-neutral-900 shadow-[0_16px_40px_rgba(0,0,0,0.5)]">
+        <div className="flex items-center gap-2 px-3 pt-3">
+          <Pic src={profile.photo} className="h-8 w-8 shrink-0 rounded-full" />
+          <span className="min-w-0"><b className="block truncate text-[12.5px]">{profile.name || profile.handle}</b><span className="block text-[10.5px] text-neutral-500">LinkedIn</span></span>
+        </div>
+        <p className="h-[82px] px-3 py-2 text-[12px] leading-snug">
+          {words.slice(0, shown).join(' ')}{shown >= words.length && words.join(' ').length < text.length ? '…' : ''}
+          {shown < words.length && <motion.span animate={{ opacity: [1, 0, 1] }} transition={{ duration: 0.8, repeat: Infinity }} className="ml-0.5 inline-block h-3 w-[2px] translate-y-0.5 bg-neutral-900" />}
+        </p>
+        <Pic src={post.thumb} className="h-28 w-full" pos="50% 25%" />
+        <motion.div initial={false} animate={{ opacity: shown >= words.length ? 1 : 0.3 }} className="flex items-center gap-1.5 border-t border-neutral-200 px-3 py-2 text-[11px] font-semibold text-[#0a66c2]">
+          <Check className="h-3.5 w-3.5" /> Prêt à publier
+        </motion.div>
+      </div>
+      <p className="max-w-[230px] text-center text-[11px] text-neutral-500">Ici ta légende : Empire écrit le post à partir de ce que tu dis.</p>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Les cartes                                                          */
 /* ------------------------------------------------------------------ */
@@ -624,6 +667,22 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     stage: (on) => (li ? <LinkedInNetsOut post={top} profile={profile} bg={remake?.reel || ideas[0]?.best || null} on={on} /> : <NetsOut post={top} profile={profile} on={on} />),
     btn: { label: 'Publier partout', action: 'nets' },
   })
+
+  // Contenus en cascade : seulement avec une vraie légende, celle qu'on montre.
+  if (top && (top.caption || '').trim().length >= 20) {
+    const toLi = !li
+    out.push({
+      key: 'cascade', tag: TAG.vues,
+      title: toLi
+        ? <>Ta vidéo à <b className="text-empire">{fmtViews(top.views)} vues</b> devient un post LinkedIn.</>
+        : <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> devient une vidéo.</>,
+      src: toLi
+        ? <><Source thumb={top.thumb} video={top.video} views={top.views} className="hidden w-[110px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>
+        : <><LinkedInCard post={top} profile={profile} className="hidden w-[200px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>,
+      stage: (on) => <CascadeOut post={top} profile={profile} toLinkedin={toLi} video={video} on={on} />,
+      btn: { label: toLi ? 'En faire un post LinkedIn' : 'En faire une vidéo', action: 'cascade' },
+    })
+  }
 
   out.push({
     key: 'welcome', tag: TAG.clients,
