@@ -563,3 +563,57 @@ export function LinkedInPostScene({ post, profile, on }: { post: SceneLinkedInPo
     </IPhone>
   )
 }
+
+/* ------------------------------------------------------------------ */
+/* Idée légère : son idée racontée avec un sujet que tout le monde      */
+/* connaît, sur le reel le plus vu de ce sujet (le post illustré de l'app) */
+/* ------------------------------------------------------------------ */
+
+export type SceneBridge = { idee: string; mecanisme: string; sujet: string; titre: string; reel: ScenePost & { author?: string }; others: string[] }
+const D_BRIDGE = [1600, 1600, 1700, 4200]
+
+/**
+ * 1. son idée ; 2. le pont (« comme X : … ») ; 3. le reel le plus vu sur X, avec son titre dans la bande noire,
+ * à la même place que le post illustré de l'app (haut à 15,6 %, 90 % de large) ; 4. prêt à publier, et deux autres idées.
+ */
+export function BridgeScene({ bridge, on }: { bridge: SceneBridge; on: boolean }) {
+  const s = useLoopSteps(D_BRIDGE, on)
+  const b = bridge
+  return (
+    <IPhone>
+      <Pill top={44}>Une idée pour toi</Pill>
+      <div className="absolute inset-x-3.5 bottom-[20px] top-[80px] flex flex-col items-center justify-center gap-2">
+        <div className={`${card} w-full p-2.5`}>
+          <p className="text-[10.5px] font-semibold uppercase tracking-wide text-neutral-400">Ton idée</p>
+          <p className="mt-0.5 line-clamp-2 text-[12.5px] font-semibold leading-snug">{b.idee}</p>
+          <motion.div initial={false} animate={{ height: s >= 1 ? 'auto' : 0, opacity: s >= 1 ? 1 : 0 }} transition={{ duration: 0.35 }} className="overflow-hidden">
+            <p className="mt-1.5 border-t border-black/[0.06] pt-1.5 text-[11.5px] leading-snug text-neutral-700">
+              <span className="rounded bg-[#dafc68] px-1 py-px font-bold text-black">Comme {b.sujet}</span> {b.mecanisme}
+            </p>
+          </motion.div>
+        </div>
+        <motion.span initial={false} animate={{ scaleY: s >= 2 ? 1 : 0 }} transition={{ duration: 0.3 }} className="h-[12px] w-[3px] origin-top rounded bg-[#dafc68]" />
+        <motion.div initial={false} animate={{ opacity: s >= 2 ? 1 : 0, scale: s >= 2 ? 1 : 0.92 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
+          <Boom on={s === 2}>
+            <div className="relative aspect-[9/16] w-[150px] overflow-hidden rounded-xl bg-black shadow-[0_18px_40px_rgba(0,0,0,0.25)]">
+              <Media post={b.reel} />
+              <div className="absolute inset-x-[5%] top-[15.625%]">
+                <p className="break-words bg-black px-2 py-1.5 text-center text-[11px] font-black leading-tight text-white">{b.titre}</p>
+              </div>
+              {b.reel.views ? <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2 py-0.5 text-[10.5px] font-bold text-white">{fr(b.reel.views)} vues</span> : null}
+            </div>
+          </Boom>
+        </motion.div>
+        <motion.p initial={false} animate={{ opacity: s >= 2 ? 1 : 0 }} className="text-center text-[10.5px] text-neutral-500">
+          Le reel le plus vu sur {b.sujet}{b.reel.author ? <> (@{b.reel.author})</> : null}, avec ton titre.
+        </motion.p>
+        {b.others.length ? (
+          <motion.div initial={false} animate={{ opacity: s >= 3 ? 1 : 0, y: s >= 3 ? 0 : 10 }} className="grid w-full gap-1">
+            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-neutral-400">Autres idées</p>
+            {b.others.slice(0, 2).map((t) => <p key={t} className={`${card} truncate px-2.5 py-1.5 text-[11.5px] font-semibold`}>{t}</p>)}
+          </motion.div>
+        ) : null}
+      </div>
+    </IPhone>
+  )
+}

@@ -250,7 +250,11 @@ export type Insight = {
   /** Son post refait dans les formats d'Empire, avec les règles de titre de l'app. */
   remakes: Remake[]
   newsletter: { subject: string; body: string } | null
+  /** Ses idées racontées avec un sujet que tout le monde connaît (la logique des idées de l'app, en léger). */
+  ponts?: Pont[]
 }
+/** Idée, mécanisme, sujet connu (1 à 3 mots, cherchable sur Instagram), titre du post illustré. */
+export type Pont = { idee: string; mecanisme: string; sujet: string; titre: string }
 export type InsightState = {
   value: Insight | null
   loading: boolean
@@ -336,6 +340,37 @@ export function useLinkedInViral(queries: string[] | undefined, on: boolean): Li
     return () => { alive = false }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return key ? list : []
+}
+
+/* ------------------------------------------------------------------ */
+/* Idée légère : un pont et le reel le plus vu sur son sujet            */
+/* ------------------------------------------------------------------ */
+
+export type Bridge = { pont: Pont; reel: Reel; others: string[] }
+/** Le premier pont dont le sujet a un vrai reel qui a percé : ses ponts un par un, jamais plus de 3 recherches. Lu une fois par page. */
+const bridgeCache = new Map<string, Promise<Bridge | null>>()
+export function useBridge(ponts: Pont[] | undefined): Bridge | null {
+  const list = (ponts || []).filter((p) => p.sujet && p.titre).slice(0, 3)
+  const key = list.map((p) => p.sujet.toLowerCase()).join('|')
+  const [b, setB] = useState<Bridge | null>(null)
+  useEffect(() => {
+    if (!key) { setB(null); return }
+    let alive = true
+    let pr = bridgeCache.get(key)
+    if (!pr) {
+      pr = (async () => {
+        for (const p of list) {
+          const reel = (await fetchViral(p.sujet)).filter((r) => r.thumb).sort((x, y) => y.views - x.views)[0]
+          if (reel) return { pont: p, reel, others: list.filter((q) => q !== p).map((q) => q.titre) }
+        }
+        return null
+      })()
+      bridgeCache.set(key, pr)
+    }
+    pr.then((r) => { if (alive) setB(r) })
+    return () => { alive = false }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return key ? b : null
 }
 
 /* ------------------------------------------------------------------ */

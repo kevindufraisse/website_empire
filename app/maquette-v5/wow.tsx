@@ -13,11 +13,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { ArrowRight, Check, Lock, Repeat2, Smartphone, ThumbsUp } from 'lucide-react'
-import { fmtViews, shortCaption, useCompetitors, useInsight, useLinkedInViral, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
+import { fmtViews, shortCaption, useBridge, useCompetitors, useInsight, useLinkedInViral, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
-import { CascadeScene, CopyScene, LinkedInPostScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
+import { BridgeScene, CascadeScene, CopyScene, LinkedInPostScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
 
 const ease = [0.22, 1, 0.36, 1] as const
 export type WowBlock = { key: string; visual?: Visual; formats?: Remake[] }
@@ -571,7 +571,9 @@ function pickWow(profile: Profile, blocks: WowBlock[], compList: ReturnType<type
 /** Le résumé de l'analyse pour son compte Empire : l'Accueil de l'app remontre les mêmes cartes. Liens rendus absolus. */
 export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
   const comp = useCompetitors()
-  const liViral = useLinkedInViral(useInsight().value?.competitorQueries, profile.net === 'linkedin')
+  const ins = useInsight().value
+  const liViral = useLinkedInViral(ins?.competitorQueries, profile.net === 'linkedin')
+  const bridge = useBridge(ins?.ponts)
   return () => {
     const { top, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
     const abs = (u?: string | null) => { if (!u) return null; try { return new URL(u, window.location.origin).href } catch { return null } }
@@ -584,6 +586,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
       formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       lipost: liViral[0] ? { url: liViral[0].url, text: liViral[0].text, likes: liViral[0].likes, comments: liViral[0].comments, author: liViral[0].author, authorPhoto: abs(liViral[0].authorPhoto), authorHeadline: liViral[0].authorHeadline, image: abs(liViral[0].image) } : null,
+      bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
       watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video) })) : [],
       follow,
     }
@@ -592,7 +595,9 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
 
 export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   const comp = useCompetitors()
-  const liViral = useLinkedInViral(useInsight().value?.competitorQueries, profile.net === 'linkedin')
+  const ins = useInsight().value
+  const liViral = useLinkedInViral(ins?.competitorQueries, profile.net === 'linkedin')
+  const bridge = useBridge(ins?.ponts)
   const { top, video, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
   const photo = profile.photo
   const li = profile.net === 'linkedin'
@@ -632,6 +637,19 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     stage: (on) => <LinkedInPostScene post={lp} profile={profile} on={on} />,
     btn: { label: 'Le reprendre', action: 'watch' },
   })
+
+  // Idée légère (Kevin, 17 décembre 2026) : son idée racontée avec un sujet que tout le monde connaît,
+  // posée sur le reel le plus vu de ce sujet, comme le post illustré de l'app. Rien sans un vrai reel trouvé.
+  if (bridge) {
+    const { pont, reel, others } = bridge
+    out.push({
+      key: 'bridge', tag: TAG.idees,
+      title: <>Ton idée, racontée avec <b className="text-empire">{pont.sujet}</b>.</>,
+      sub: `Un sujet que tout le monde connaît fait passer ton message. Empire pose ton titre sur le reel le plus vu sur ${pont.sujet} : un post illustré, sans te filmer.`,
+      stage: (on) => <BridgeScene bridge={{ ...pont, others, reel: { thumb: reel.thumb, video: reel.video, views: reel.views, author: reel.author } }} on={on} />,
+      btn: { label: 'Créer ce post illustré', action: 'format' },
+    })
+  }
 
   if (top && (remakes.length || remake)) {
     const by = (f: string) => remakes.find((x) => x.format === f)
