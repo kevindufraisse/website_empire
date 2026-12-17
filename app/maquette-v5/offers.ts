@@ -211,3 +211,14 @@ export function actionIn(offer: OfferId, action: ActionKey): { ok: boolean; labe
   }
   return { ok, label: f.row! }
 }
+
+/** Le nom de l'offre du moment, d'après le mois : le même que dans l'app (src/lib/trialOffer.ts, seasonOfferName). */
+export function seasonOfferName(d = new Date()): string {
+  const m = d.getMonth() + 1
+  if (m === 12) return 'Offre de Noël'
+  if (m <= 2) return 'Offre d’hiver'
+  if (m <= 5) return 'Offre de printemps'
+  if (m <= 8) return 'Offre d’été'
+  if (m === 9) return 'Offre de rentrée'
+  return 'Offre d’automne'
+}

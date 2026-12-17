@@ -10,7 +10,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ComponentT
 import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
 import {
   ArrowDown, ArrowRight, Bot, Camera, Check, ChevronDown, Clapperboard, Eye, Film, Hand, LayoutGrid, Link as LinkIcon,
-  Mail, MessageSquare, Pencil, Plus, RefreshCw, Share2, ShoppingBag, Sparkles, Users, X,
+  Mail, MessageSquare, Pencil, Plus, RefreshCw, RotateCw, Share2, ShoppingBag, Sparkles, Users, X,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
@@ -29,6 +29,7 @@ import { MonthBeforeAfter } from './month'
 import { ChainCtx, Phone, SpeedCtx } from './phone'
 import { D_KEYWORD, D_LINK, D_MAIL, D_SALES, D_WELCOME, KeywordScene, LinkScene, MailScene, SalesScene, WelcomeScene } from './simple3'
 import { CloneScene, CopyScene, D_CLONE, D_COPY, D_FORMATS, D_LONG, D_WATCH, FormatsScene, LongScene, WatchScene } from './simple1'
+import { AutoReactHomeScene, D_AUTOREAC_HOME } from './simple4'
 import { D_MCP, D_NETS, D_RECYCLE, D_SHOOT, D_TRIAL, McpScene, NetworksScene, RecycleScene, ShootScene, TrialScene } from './simple2'
 import { NetDot } from './scenes2'
 import {
@@ -90,8 +91,9 @@ const TABS: Tab[] = [
     lines: [
       { id: 'copy', gain: 'Copie ce qui a déjà fait 1 million de vues', cta: 'Copier un reel qui a percé', label: 'Refaire un reel viral', icon: Clapperboard, a: 'Colle un reel qui a fait un million de vues.', b: 'Empire te donne son script, plan par plan, pour le tourner avec tes mots.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
       { id: 'clone', gain: 'Publie un reel sans allumer ta caméra', cta: 'Cloner un reel', label: 'Clone vidéo IA', icon: Sparkles, a: 'Envoie un reel et une photo de toi.', b: 'Il ressort avec ton visage et ta voix, sans que tu allumes la caméra.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
-      { id: 'watch', gain: 'Sache chaque matin quoi poster', cta: 'Suivre mes concurrents', label: 'Veille concurrents', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un des formats les plus viraux d’Internet. Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
+      { id: 'autoreact', gain: 'Sois présent sur toutes les vidéos virales, sans te refilmer', cta: 'Réagir sans filmer', label: 'Réaction automatique', icon: RotateCw, a: 'Tu te filmes une fois, en regardant ton téléphone.', b: 'Ton visage se pose tout seul sur chaque vidéo virale que tu choisis.', usage: 'Tu filmes une seule prise de 2 minutes en regardant ton téléphone. Ensuite, chaque vidéo virale que tu envoies à Empire devient une réaction : ta tête en haut, la vidéo en bas, montée toute seule et rangée dans ton calendrier. Inclus dans Vues en abonnés.', result: 'Une prise, toutes les vidéos', durations: D_AUTOREAC_HOME, Scene: AutoReactHomeScene },
       { id: 'formats', gain: 'Mets tes idées dans les formats les plus viraux d’Internet', cta: 'Refaire ma meilleure vidéo', label: 'Formats qui percent', icon: LayoutGrid, a: 'Ton idée, mise dans les formats qui font des millions de vues.', b: 'Tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton idée, ou ton post qui a le plus marché, et la met dans les formats qui font le plus de vues sur Internet. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats viraux, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
+      { id: 'watch', gain: 'Sache chaque matin quoi poster', cta: 'Suivre mes concurrents', label: 'Veille concurrents', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un des formats les plus viraux d’Internet. Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
       { id: 'long', gain: 'Délègue le montage de tes vidéos longues à notre équipe', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu filmes 30 minutes, notre équipe fait le reste.', b: 'Montage et découpage inclus : une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
       { id: 'mcp', gain: 'Pilote Empire en une phrase, depuis Claude', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain 8 h », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
     ],
@@ -1504,7 +1506,9 @@ function Shell() {
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>
               : <>
                 <a href="https://app.empire-internet.com/login" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white sm:inline">Se connecter</a>
-                <button type="button" onClick={() => launch({ label: 'Empire' })} className="whitespace-nowrap rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">S’inscrire</button>
+                {/* Kevin, 17 décembre 2026 : « quand tu dis s'inscrire, tu vois le pricing ». La page /tarifs : l'offre du moment à 49 €, puis les 3 offres. */}
+                <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
+                <a href="/tarifs" className="whitespace-nowrap rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">S’inscrire</a>
               </>}
           </div>
         </nav>
@@ -1517,6 +1521,8 @@ function Shell() {
         toolBeta.current = beta
         if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Top des posts Empire' }); return }
         if (id === 'mcp' && !beta) { launch({ label: 'Empire MCP' }); return }
+        // Pas d'outil à essayer pour la réaction automatique : elle se règle dans l'app (une prise filmée), donc l'offre.
+        if (id === 'autoreact') { launch({ label: 'la réaction automatique' }); return }
         // Pas encore de compte : on le demande d'abord, pour que l'outil s'ouvre sur ses vrais posts.
         if (!account) { const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id); setGate({ id, label: l?.label || 'Empire', Icon: l?.icon || Sparkles }); return }
         setTool(id)

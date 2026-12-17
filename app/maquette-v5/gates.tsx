@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Gift, Loader2, Lock, Video, X } from 'lucide-react'
 import { TRIAL_URL } from '@/lib/startTrial'
 import { withAmplitudeDeviceId } from '@/lib/amplitude'
-import { ACTION_FEATURE, CHANGES, GIFTS, OFFERS, actionIn, fmtLeft, giftDeadline, offerById, type ActionKey, type ClientsTier, type GiftOffer, type OfferId } from './offers'
+import { ACTION_FEATURE, CHANGES, GIFTS, OFFERS, actionIn, seasonOfferName, fmtLeft, giftDeadline, offerById, type ActionKey, type ClientsTier, type GiftOffer, type OfferId } from './offers'
 
 const ease = [0.22, 1, 0.36, 1] as const
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
@@ -253,6 +253,7 @@ export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | nu
         <Eyebrow>{ask ? <>Pour {ask.label}</> : 'Ton Empire est prêt'}</Eyebrow>
         <div className="offer-glow mt-4">
           <div className="bg-[#0f1114] p-5 sm:p-6">
+            <p className="mb-2 inline-flex rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black">{seasonOfferName()}</p>
             <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">Tout Empire pendant 7 jours</p>
             <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.6rem] font-extrabold leading-none tracking-[-0.04em] text-white">49 €</span><s className="text-lg text-neutral-500">499 €</s></p>
             <ul className="mt-4 grid gap-2 text-[14px] text-neutral-200">

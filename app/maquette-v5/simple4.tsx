@@ -229,6 +229,74 @@ export function AutoReactionScene({ play, onDone }: SceneProps) {
   )
 }
 
+/**
+ * Accueil du site, juste après « Cloner » (Kevin, 17 décembre 2026 : « ajouter votre visage en train de regarder
+ * automatiquement sur des vidéos virales, filmer une fois et soyez présent sur toutes les vidéos »). Il se filme une
+ * fois en regardant son téléphone, puis sa tête se pose en haut de 3 vidéos virales l'une après l'autre, sans refilmer.
+ */
+const VIRALS = [
+  { src: `${A}/squeezie.mp4`, poster: `${A}/squeezie-raw.jpg` },
+  { src: `${A}/copie-source.mp4`, poster: '/demo/leadmagnet-source-20261104.jpg' },
+  { src: `${A}/clone-flamant.mp4`, poster: `${A}/clone-flamant-avant.jpg` },
+]
+/** Sa tête qui regarde, sans parler : le haut de la vraie réaction LEGO (le bas de la vidéo est le reel). */
+function WatchingFace() {
+  return (
+    <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: '9 / 5.2' }}>
+      <video src={`${A}/reac-lego-raw.mp4`} poster={`${A}/kevin-reac.jpg`} autoPlay muted loop playsInline className="absolute inset-x-0 top-0 w-full" style={{ aspectRatio: '9 / 16' }} />
+    </div>
+  )
+}
+export const D_AUTOREAC_HOME = [2600, 2800, 2400, 2400, 2800]
+export function AutoReactHomeScene({ play, onDone }: SceneProps) {
+  const s = useSteps(D_AUTOREAC_HOME, play, onDone)
+  const split = s >= 1
+  const v = Math.min(2, Math.max(0, s - 1))
+  const done = s >= 4
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-[#0b0b0c] text-white">
+      <div className={`absolute inset-0 flex flex-col ${split ? 'justify-start' : 'justify-center'}`}>
+        <motion.div layout transition={{ duration: 0.7, ease }} className={split ? 'relative z-10 border-b-2 border-empire' : 'relative z-10 mx-3 overflow-hidden rounded-2xl ring-2 ring-empire'}>
+          <WatchingFace />
+          <AnimatePresence>
+            {!split && (
+              <motion.span key="rec" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] font-semibold">
+                <motion.span className="h-2 w-2 rounded-full bg-red-500" animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1, repeat: Infinity }} />REC
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.div>
+        {split && (
+          <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="relative flex-1 overflow-hidden">
+            <AnimatePresence initial={false}>
+              <motion.div key={v} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '-20%', opacity: 0 }} transition={{ duration: 0.55, ease }} className="absolute inset-0">
+                <Clip src={VIRALS[v].src} poster={VIRALS[v].poster} />
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </div>
+      <Show on={!split} className="absolute inset-x-0 bottom-[72px] px-5 text-center">
+        <p className="text-[17px] font-semibold leading-snug tracking-tight">Tu te filmes une fois</p>
+        <p className="mt-1 text-[12px] text-white/70">2 minutes, en regardant ton téléphone</p>
+      </Show>
+      <AnimatePresence mode="wait">
+        {split && !done && (
+          <motion.div key={v} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={POP} className="absolute inset-x-0 bottom-5 z-20 flex justify-center">
+            <Badge className="whitespace-nowrap"><RotateCw size={12} /> Vidéo virale {v + 1} : réaction montée</Badge>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <Show on={done} className="absolute inset-x-3 bottom-4 z-20">
+        <div className={`${card} flex items-center gap-2.5 p-2.5 text-black`}>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-empire"><CalendarCheck size={16} /></span>
+          <span className="min-w-0"><span className="block text-[12px] font-semibold">Présent sur toutes les vidéos</span><span className="block text-[10.5px] text-neutral-500">Une seule prise, zéro tournage en plus</span></span>
+        </div>
+      </Show>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Écran de fin « Abonne-toi »                                         */
 /* ------------------------------------------------------------------ */
