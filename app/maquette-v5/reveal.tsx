@@ -103,7 +103,7 @@ function CompetitorFaces({ list }: { list: AutoCompetitor[] }) {
  * Sous sa carte « Connecté » : ce qu'Empire trouve, en direct. Chaque ligne passe d'attente à en cours à cochée,
  * et la dernière ouvre son mois. Rien d'inventé : chaque ligne vient de son compte ou de ses concurrents.
  */
-/** L'analyse s'ouvre toute seule dès qu'elle est prête. false : il clique sur « Voir mon analyse gratuite ». */
+/** L'analyse s'ouvre toute seule dès qu'elle est prête. false : il clique sur « Voir mon analyse » (Kevin, 17 décembre 2026 : jamais « gratuit » sur le site). */
 const AUTO_OPEN = true
 export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { profile: Profile | null; loading: boolean; tagline?: string; onMonth: () => void; onSee: () => void }) {
   const comp = useCompetitors()
@@ -174,7 +174,7 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
               <motion.button type="button" onClick={onMonth} whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.98 }}
                 className="relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-empire px-4 py-3 font-bold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)]">
                 <motion.span aria-hidden className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/50 to-transparent" animate={{ x: ['-6rem', '36rem'] }} transition={{ duration: 2.2, repeat: 2, repeatDelay: 1.2, ease: 'linear' }} />
-                <span className="relative">Voir mon analyse gratuite</span><ArrowRight className="relative h-4 w-4" />
+                <span className="relative">Voir mon analyse</span><ArrowRight className="relative h-4 w-4" />
               </motion.button>
               <button type="button" onClick={onSee} className="mx-auto mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-neutral-400 hover:text-white">Voir ce qu’Empire fait pour toi <ArrowDown className="h-3.5 w-3.5" /></button>
             </div>
@@ -791,7 +791,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
         {!EMAIL_POPUP && !open && state !== 'going' && (
           <form onSubmit={(e) => { e.preventDefault(); get() }} className="sticky top-0 z-20 -mx-1 mt-5 rounded-2xl border border-empire/40 bg-[#141611]/95 p-2 backdrop-blur sm:p-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Débloque tout, gratuitement.</span></p>
+              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Reçois-la par email.</span></p>
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
                 className="min-w-0 rounded-xl border border-white/10 bg-black/50 px-3.5 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none sm:w-64" />
               <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90 disabled:opacity-70">Tout débloquer <ArrowRight className="h-4 w-4" /></button>
