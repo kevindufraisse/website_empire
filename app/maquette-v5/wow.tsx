@@ -741,7 +741,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
       nichefmt: nicheReel && nicheFmt && nicheReel.views >= 10000 ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
       reach: profile.net === 'linkedin' ? null : reachOf(profile),
-      watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video) })) : [],
+      watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video), url: c.best.url, caption: (c.best.caption || '').slice(0, 300) })) : [],
       follow,
     }
   }
@@ -868,7 +868,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       key: 'watch', proof: 'strategie', tag: TAG.idees,
       title: <>Ce qui a marché chez <b className="text-empire">tes concurrents</b>, prêt à reprendre.</>,
       sub: 'Chaque matin, Empire te montre les posts qui ont le plus marché chez les comptes que tu suis. Tu choisis celui que tu refais.',
-      stage: (on) => <WatchScene items={ideas.map((c) => ({ handle: c.handle, photo: c.photo, thumb: c.best.thumb, video: c.best.video, views: c.best.views, caption: c.best.caption }))} on={on} />,
+      stage: (on) => <WatchScene items={ideas.map((c) => ({ handle: c.handle, photo: c.photo, thumb: c.best.thumb, video: c.best.video, views: c.best.views, caption: c.best.caption, url: c.best.url }))} on={on} />,
       btn: { label: 'En recevoir chaque matin', action: 'watch' },
     })
   }

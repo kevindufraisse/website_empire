@@ -12,7 +12,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { BatteryFull, CalendarDays, Camera, Check, ChevronLeft, EyeOff, Mic, Pause, Repeat2, Signal, SlidersHorizontal, ThumbsUp, UserRound } from 'lucide-react'
+import { BatteryFull, CalendarDays, Camera, Check, Play, ChevronLeft, EyeOff, Mic, Pause, Repeat2, Signal, SlidersHorizontal, ThumbsUp, UserRound } from 'lucide-react'
 import { SocialIcons } from '@/components/ui/social-icons'
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -350,10 +350,18 @@ export function CopyScene({ reel, text, photo, video, on }: { reel: SceneReel; t
 /* Veille concurrents                                                  */
 /* ------------------------------------------------------------------ */
 
-export type SceneRival = { handle: string; photo?: string | null; thumb?: string | null; video?: string | null; views?: number | null; caption?: string }
+export type SceneRival = { handle: string; photo?: string | null; thumb?: string | null; video?: string | null; views?: number | null; caption?: string; url?: string | null }
 
 /** « Tes concurrents, ce matin » : leurs posts qui ont percé arrivent un par un, comme dans la molette. */
+// Kevin (Loom du 17 décembre 2026) : « je peux même pas regarder les vidéos, je peux pas cliquer dessus ; il devrait y en avoir
+// beaucoup plus ; on comprend pas ce qu'ils racontent ». 6 vidéos qui jouent, chacune avec ce qu'elle dit, et un clic l'ouvre.
+// false : les 3 lignes d'avant.
+const WATCH_GRID = true
+/** Ce que dit la vidéo : sa légende sans hashtags ni mentions, coupée court. */
+const sayOf = (t?: string) => cutAt(clean((t || '').replace(/[#@][\p{L}\p{N}_.]+/gu, '')), 60)
+
 export function WatchScene({ items, on }: { items: SceneRival[]; on: boolean }) {
+  if (WATCH_GRID) return <WatchGrid items={items} on={on} />
   const list = items.slice(0, 3)
   const s = useLoopSteps([700, 700, 700, 3800], on)
   return (
@@ -370,6 +378,42 @@ export function WatchScene({ items, on }: { items: SceneRival[]; on: boolean }) 
             </div>
           </motion.div>
         ))}
+      </div>
+    </IPhone>
+  )
+}
+
+/** Les vidéos de ses concurrents, ce matin : jusqu'à 6, qui jouent ; un clic ouvre la vidéo sur son réseau. */
+function WatchGrid({ items, on }: { items: SceneRival[]; on: boolean }) {
+  const list = items.slice(0, 6)
+  const step = useLoopSteps(list.map(() => 380).concat(4200), on)
+  // Elles arrivent une par une la première fois, puis restent : on regarde des vidéos, pas une boucle qui clignote.
+  const [max, setMax] = useState(0)
+  useEffect(() => { if (step > max) setMax(step) }, [step, max])
+  const s = Math.max(step, max)
+  return (
+    <IPhone>
+      <Pill top={46}>Tes concurrents, ce matin</Pill>
+      <div className="absolute inset-x-3 top-[86px] grid grid-cols-3 gap-x-2 gap-y-3">
+        {list.map((c, i) => {
+          const say = sayOf(c.caption)
+          const tile = (
+            <>
+              <div className="relative h-[150px] overflow-hidden rounded-xl bg-[#111]">
+                <Media post={{ thumb: c.thumb, video: c.video }} />
+                <span className="absolute left-1.5 top-1.5 flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/60 py-0.5 pl-0.5 pr-1.5 text-[9px] font-semibold text-white backdrop-blur"><Face src={c.photo} size={13} /><span className="truncate">@{c.handle}</span></span>
+                {c.views ? <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white">{fr(c.views)} vues</span> : null}
+                {c.url ? <span className="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm"><Play size={13} fill="currentColor" className="ml-0.5" /></span> : null}
+              </div>
+              {say ? <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-neutral-700">{say}</p> : null}
+            </>
+          )
+          return (
+            <motion.div key={`${c.handle}-${i}`} initial={false} animate={{ opacity: s > i ? 1 : 0, y: s > i ? 0 : 14 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }} className="min-w-0">
+              {c.url ? <a href={c.url} target="_blank" rel="noopener noreferrer" title="Regarder la vidéo" className="block transition hover:opacity-90">{tile}</a> : tile}
+            </motion.div>
+          )
+        })}
       </div>
     </IPhone>
   )
