@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView } from 'framer-motion'
-import { ArrowRight, Check, Lock, Repeat2, Smartphone } from 'lucide-react'
+import { ArrowRight, Check, Lock, Repeat2, Smartphone, ThumbsUp } from 'lucide-react'
 import { fmtViews, shortCaption, useCompetitors, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
@@ -46,12 +46,20 @@ function useLoop(n: number, ms: number, on: boolean) {
 function FaceFill({ src, video, className = '' }: { src?: string | null; video?: string | null; className?: string }) {
   const [bad, setBad] = useState(false)
   if (video && !bad) return <video src={video} poster={src || undefined} autoPlay muted loop playsInline onError={() => setBad(true)} className={`h-full w-full object-cover ${className}`} />
+  // Sans photo : un cadre caméra vide, là où il apparaîtra une fois filmé.
+  if (!src) return (
+    <span className={`relative block h-full w-full overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#2a2d33,#0b0c0e)] ${className}`}>
+      {['left-2 top-2 border-l-2 border-t-2', 'right-2 top-2 border-r-2 border-t-2', 'bottom-2 left-2 border-b-2 border-l-2', 'bottom-2 right-2 border-b-2 border-r-2'].map((c) => <span key={c} className={`absolute h-4 w-4 border-white/50 ${c}`} />)}
+      <motion.span animate={{ opacity: [0.35, 0.8, 0.35] }} transition={{ duration: 2.2, repeat: Infinity }} className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-neutral-400">Toi, ici</motion.span>
+    </span>
+  )
+  // Sans vidéo : sa photo, qui avance doucement, pour que l'écran vive.
   return (
     <span className={`relative block h-full w-full overflow-hidden bg-neutral-900 ${className}`}>
       <Pic src={src} className="absolute inset-0 h-full w-full scale-125 opacity-70 blur-xl" />
-      <span className="absolute inset-0 flex items-center justify-center">
+      <motion.span animate={{ scale: [1, 1.14] }} transition={{ duration: 7, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="absolute inset-0 flex items-center justify-center">
         <Pic src={src} className="h-full max-h-full w-auto object-contain" />
-      </span>
+      </motion.span>
     </span>
   )
 }
@@ -105,12 +113,29 @@ function Magic() {
   )
 }
 
+/** Un post LinkedIn montré comme un post LinkedIn, jamais dans un téléphone de reel. Les réactions, pas des vues estimées. */
+function LinkedInCard({ post, profile, className = 'w-[250px]' }: { post: ProfilePost; profile: Pick<Profile, 'photo' | 'name' | 'handle'>; className?: string }) {
+  return (
+    <div className={`shrink-0 overflow-hidden rounded-xl bg-white text-left text-neutral-900 shadow-[0_16px_40px_rgba(0,0,0,0.5)] ${className}`}>
+      <div className="flex items-center gap-2 px-3 pt-3">
+        <Pic src={profile.photo} className="h-8 w-8 shrink-0 rounded-full" />
+        <span className="min-w-0"><b className="block truncate text-[12.5px]">{profile.name || profile.handle}</b><span className="block text-[10.5px] text-neutral-500">LinkedIn</span></span>
+      </div>
+      {post.caption && <p className="line-clamp-4 px-3 py-2 text-[12px] leading-snug">{post.caption}</p>}
+      {!post.textOnly && post.thumb && <Pic src={post.thumb} className="h-28 w-full" />}
+      <div className="flex items-center gap-1.5 border-t border-neutral-200 px-3 py-2 text-[11px] text-neutral-600">
+        <ThumbsUp className="h-3.5 w-3.5 text-[#0a66c2]" /><b className="text-neutral-900">{fmtViews(post.likes || 0)}</b> réactions{post.comments ? ` · ${fmtViews(post.comments)} commentaires` : ''}
+      </div>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Les rendus                                                          */
 /* ------------------------------------------------------------------ */
 
 /** Republication : le même post repart, plusieurs fois, tout seul. */
-function RepostOut({ post, on }: { post: ProfilePost; on: boolean }) {
+function RepostOut({ post, on, li = false }: { post: ProfilePost; on: boolean; li?: boolean }) {
   const k = useLoop(4, 1100, on)
   const slots = ['Republié tout seul', 'Puis encore, plus tard', 'Et chaque post qui marche']
   return (
@@ -118,7 +143,7 @@ function RepostOut({ post, on }: { post: ProfilePost; on: boolean }) {
       {slots.map((t, i) => (
         <motion.div key={t} initial={false} animate={{ opacity: k > i ? 1 : 0.25, x: k > i ? 0 : 10, scale: k === i + 1 ? 1.03 : 1 }} transition={{ duration: 0.35, ease }}
           className={`flex items-center gap-2.5 rounded-2xl border p-2 ${k > i ? 'border-empire/50 bg-empire/[0.08]' : 'border-white/10 bg-white/[0.03]'}`}>
-          <Pic src={post.thumb} className="h-14 w-9 shrink-0 rounded-lg" />
+          <Pic src={post.thumb} className={`shrink-0 rounded-lg ${li ? 'h-10 w-10' : 'h-14 w-9'}`} />
           <span className="min-w-0">
             <span className="flex items-center gap-1 text-[13px] font-bold text-white"><Repeat2 className="h-3.5 w-3.5 text-empire" /> {i < 2 ? 'Republié' : 'Ta règle'}</span>
             <span className="block text-[12px] leading-tight text-neutral-400">{t}</span>
@@ -385,13 +410,57 @@ function NetsOut({ post, profile, on }: { post: ProfilePost; profile: Profile; o
                 <Pic src={profile.photo} className="h-4 w-4 shrink-0 rounded-full" />
                 <span className="truncate text-[8.5px] font-bold">{profile.name || profile.handle}</span>
               </div>
-              <p className="line-clamp-3 px-1.5 py-1 text-[8px] leading-snug">{text}</p>
+              <div className="px-1.5 py-1"><p className="line-clamp-3 text-[8px] leading-snug">{text}</p></div>
               {x.n !== 'Threads' && x.n !== 'X' && <Pic src={post.thumb} className="h-10 w-full" pos="50% 20%" />}
               <span className="block px-1.5 py-0.5 text-[7.5px] font-bold" style={{ color: x.n === 'LinkedIn' ? '#0a66c2' : x.n === 'Facebook' ? '#1877f2' : '#999' }}>{x.n}</span>
             </div>
           )}
         </motion.div>
       ))}
+    </div>
+  )
+}
+
+/**
+ * Un post LinkedIn sur 7 réseaux, comme l'app le fait vraiment : le texte part tel quel sur LinkedIn, Threads, X et Facebook ;
+ * Instagram, TikTok et Shorts exigent une vidéo (MEDIA_REQUIRED), donc il devient d'abord un reel avec « Texte sur un reel »
+ * (un reel viral en fond, son message par-dessus, sans caméra).
+ */
+function LinkedInNetsOut({ post, profile, bg, on }: { post: ProfilePost; profile: Pick<Profile, 'photo' | 'name' | 'handle'>; bg?: { thumb?: string | null; video?: string | null } | null; on: boolean }) {
+  const k = useLoop(10, 750, on)
+  const text = (post.caption || '').replace(/\s+/g, ' ').trim()
+  const hook = text.length > 80 ? `${text.slice(0, text.lastIndexOf(' ', 78) > 30 ? text.lastIndexOf(' ', 78) : 78)}…` : text
+  const asText = NETS.filter((x) => !x.v)
+  const asReel = NETS.filter((x) => x.v)
+  return (
+    <div className="grid max-w-[480px] gap-3">
+      <div>
+        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-500">Tel quel</p>
+        <div className="flex flex-wrap gap-2">
+          {asText.map((x, i) => (
+            <motion.div key={x.n} initial={false} animate={{ opacity: k > i ? 1 : 0.15, y: k > i ? 0 : 8 }} transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+              className={`w-[108px] overflow-hidden rounded-xl text-left ${x.n === 'Threads' || x.n === 'X' ? 'border border-white/10 bg-[#101010] text-white' : 'bg-white text-neutral-900'}`}>
+              <div className="flex items-center gap-1.5 px-1.5 pt-1.5"><Pic src={profile.photo} className="h-4 w-4 shrink-0 rounded-full" /><span className="truncate text-[8.5px] font-bold">{profile.name || profile.handle}</span></div>
+              <div className="px-1.5 py-1"><p className="line-clamp-3 text-[8px] leading-snug">{text}</p></div>
+              <span className="block px-1.5 pb-1 text-[7.5px] font-bold" style={{ color: x.n === 'LinkedIn' ? '#0a66c2' : x.n === 'Facebook' ? '#1877f2' : '#999' }}>{x.n}</span>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-500">En reel, sans caméra</p>
+        <div className="flex items-start gap-2">
+          {asReel.map((x, i) => (
+            <motion.div key={x.n} initial={false} animate={{ opacity: k > asText.length + i ? 1 : 0.15, y: k > asText.length + i ? 0 : 8, scale: k > asText.length + i ? 1 : 0.94 }} transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+              className="relative aspect-[9/16] w-[84px] overflow-hidden rounded-xl bg-neutral-900">
+              {bg ? <Clip thumb={bg.thumb} video={bg.video} /> : null}
+              <span className="absolute inset-x-1 top-[30%] rounded bg-white px-1 py-0.5 text-center text-[7.5px] font-bold leading-tight text-black">{hook}</span>
+              <span className="absolute left-1 top-1 rounded px-1 text-[8px] font-black text-white" style={{ background: x.c }}>{x.n}</span>
+              <span className="absolute bottom-1 right-1 rounded-full bg-empire px-1 text-[8px] font-black text-black">Publié</span>
+            </motion.div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
@@ -464,7 +533,8 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
     try { follow = JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]') } catch {}
     return {
       net: profile.net, firstName: profile.firstName, photo: abs(profile.photo), followers: profile.followers,
-      top: top ? { thumb: abs(top.thumb), views: top.views, video: abs(top.video) } : null,
+      name: profile.name,
+      top: top ? { thumb: abs(top.thumb), views: top.views, video: abs(top.video), caption: top.caption || '', likes: top.likes ?? null, comments: top.comments ?? null, textOnly: !!top.textOnly } : null,
       copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
       formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video) })) : [],
@@ -477,13 +547,18 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   const comp = useCompetitors()
   const { top, video, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
   const photo = profile.photo
+  const li = profile.net === 'linkedin'
   const out: Card[] = []
 
   if (top) out.push({
     key: 'repost', tag: TAG.vues,
-    title: <>Ton post à <b className="text-empire">{fmtViews(top.views)} vues</b> repart tout seul.</>,
-    src: <><Source thumb={top.thumb} video={top.video} views={top.views} /><Magic /></>,
-    stage: (on) => <RepostOut post={top} on={on} />,
+    title: li
+      ? <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> repart tout seul.</>
+      : <>Ton post à <b className="text-empire">{fmtViews(top.views)} vues</b> repart tout seul.</>,
+    src: li
+      ? <><LinkedInCard post={top} profile={profile} className="w-[220px]" /><Magic /></>
+      : <><Source thumb={top.thumb} video={top.video} views={top.views} /><Magic /></>,
+    stage: (on) => <RepostOut post={top} on={on} li={li} />,
     btn: { label: 'Le republier', action: 'repost' },
   })
 
@@ -543,9 +618,11 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
 
   if (top) out.push({
     key: 'nets', tag: TAG.vues,
-    title: <>Ton post à {fmtViews(top.views)} vues, <b className="text-empire">publié sur 7 réseaux d’un coup.</b></>,
-    src: <><Source thumb={top.thumb} video={top.video} views={top.views} className="hidden w-[110px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>,
-    stage: (on) => <NetsOut post={top} profile={profile} on={on} />,
+    title: li
+      ? <>Ton post LinkedIn, <b className="text-empire">sur 7 réseaux : tel quel sur 4, en reel sur 3.</b></>
+      : <>Ton post à {fmtViews(top.views)} vues, <b className="text-empire">publié sur 7 réseaux d’un coup.</b></>,
+    src: li ? undefined : <><Source thumb={top.thumb} video={top.video} views={top.views} className="hidden w-[110px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>,
+    stage: (on) => (li ? <LinkedInNetsOut post={top} profile={profile} bg={remake?.reel || ideas[0]?.best || null} on={on} /> : <NetsOut post={top} profile={profile} on={on} />),
     btn: { label: 'Publier partout', action: 'nets' },
   })
 
