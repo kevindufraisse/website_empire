@@ -103,6 +103,8 @@ function CompetitorFaces({ list }: { list: AutoCompetitor[] }) {
  * Sous sa carte « Connecté » : ce qu'Empire trouve, en direct. Chaque ligne passe d'attente à en cours à cochée,
  * et la dernière ouvre son mois. Rien d'inventé : chaque ligne vient de son compte ou de ses concurrents.
  */
+/** L'analyse s'ouvre toute seule dès qu'elle est prête. false : il clique sur « Voir mon analyse gratuite ». */
+const AUTO_OPEN = true
 export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { profile: Profile | null; loading: boolean; tagline?: string; onMonth: () => void; onSee: () => void }) {
   const comp = useCompetitors()
   const ins = useInsight()
@@ -129,6 +131,14 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
   const compDone = whatDone && tick >= 3 && !comp.loading && (comp.list.length > 0 || !!comp.needNiche || late || (!ins.loading && !comp.loading && tick >= 4))
   const ready = compDone && tick >= 4
   const st = (done: boolean, prevDone: boolean): RowState => (done ? 'done' : prevDone ? 'busy' : 'wait')
+  // Kevin (17 décembre 2026) : « le rediriger directement vers l'analyse ». Une fois par compte et par visite ; s'il la ferme, le bouton reste là.
+  useEffect(() => {
+    if (!AUTO_OPEN || !ready || !profile) return
+    const k = `empire_v5_auto_${profile.handle.toLowerCase()}`
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1') } catch { /* s'ouvre quand même */ }
+    const t = setTimeout(onMonth, 700)
+    return () => clearTimeout(t)
+  }, [ready, profile?.handle]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }}
       className="mt-3 w-full max-w-xl rounded-2xl border border-white/10 bg-[#0e0e10] p-2 text-left" data-live-reveal>
@@ -685,6 +695,8 @@ function useKeepScroll(key: string) {
  */
 /** L'email crée son compte et l'ouvre dans l'app (16 décembre 2026). false : l'analyse s'ouvre sur le site, comme avant. */
 const OPEN_IN_APP = true
+/** La fenêtre email au milieu de l'analyse floutée (17 décembre 2026). false : la barre email en haut, comme avant. */
+const EMAIL_POPUP = true
 
 export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onFilm?: (a: FilmAsk) => void; onClose: () => void }) {
   const a = useAnalysis(profile, tagline)
@@ -745,7 +757,8 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
     <Modal onClose={onClose} wide="xl" steady>
       <div ref={keep} className="pointer-events-none absolute inset-x-0 top-0 h-0" />
       <div className="relative">
-        <div className="flex items-center gap-4">
+        {/* Sur téléphone, la fenêtre email dit déjà tout : l'en-tête attend l'email, pour que le bouton tienne dans l'écran. */}
+        <div className={`items-center gap-4 ${EMAIL_POPUP && !open ? 'hidden sm:flex' : 'flex'}`}>
           <Avatar src={profile.photo} net={profile.net} />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
@@ -754,8 +767,8 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
           </div>
         </div>
 
-        {/* La liste classée : chaque carte montre ce qu'Empire fait de son vrai contenu. Avant l'email, seule la 1re est ouverte. */}
-        {state === 'going' && (
+        {/* La liste classée : chaque carte montre ce qu'Empire fait de son vrai contenu. Avant l'email, tout est flouté. */}
+        {!EMAIL_POPUP && state === 'going' && (
           <div className="sticky top-0 z-20 -mx-1 mt-5 flex items-center gap-3 rounded-2xl border border-empire/40 bg-[#141611]/95 p-4 backdrop-blur">
             <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-empire border-t-transparent" />
             <p className="text-[14px] font-semibold text-white">Je prépare ton Empire{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Tu arrives dedans avec tout ça.</span></p>
@@ -767,7 +780,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
             <a href={login} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90">Me connecter <ArrowRight className="h-4 w-4" /></a>
           </div>
         )}
-        {!open && state !== 'going' && (
+        {!EMAIL_POPUP && !open && state !== 'going' && (
           <form onSubmit={(e) => { e.preventDefault(); get() }} className="sticky top-0 z-20 -mx-1 mt-5 rounded-2xl border border-empire/40 bg-[#141611]/95 p-2 backdrop-blur sm:p-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Débloque tout, gratuitement.</span></p>
@@ -778,7 +791,43 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
             {err && <p className="mt-1.5 px-2 text-[13px] text-red-400">{err}</p>}
           </form>
         )}
-        <WowList cards={cards} locked={!open} onFilm={onFilm} onGo={(label, action) => onOffer(toYou(label), action)} />
+        <div className="relative">
+          <WowList cards={cards} locked={!open} onFilm={onFilm} onGo={(label, action) => onOffer(toYou(label), action)} />
+          {/* Kevin (17 décembre 2026) : tout est flouté, et au milieu la fenêtre qui donne envie de laisser son email. */}
+          {EMAIL_POPUP && !open && (
+            <div className="absolute inset-0 z-20">
+              <div className="sticky top-2 mx-auto max-w-md px-1 pt-1 sm:top-[10vh] sm:pt-4">
+                <motion.form initial={{ opacity: 0, y: 18, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, ease }}
+                  onSubmit={(e) => { e.preventDefault(); if (state !== 'going') get() }}
+                  className="relative overflow-hidden rounded-3xl border border-empire/40 bg-[#101210]/95 p-6 text-center shadow-[0_0_0_6px_rgba(218,252,104,0.07),0_30px_90px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-7">
+                  <span aria-hidden className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-empire/20 blur-3xl" />
+                  <div className="relative mx-auto w-fit"><Avatar src={profile.photo} net={profile.net} /></div>
+                  <h3 className="relative mt-4 text-balance text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.03em] text-white sm:text-[2rem]">Voilà comment tu vas <span className="text-empire">partir viral</span>{profile.firstName ? `, ${profile.firstName}` : ''}.</h3>
+                  <p className="relative mx-auto mt-3 max-w-xs text-balance text-[15px] leading-relaxed text-neutral-300">Tes idées en vues, tes vues en abonnés, tes abonnés en clients.</p>
+                  <div className="relative mt-5 flex flex-wrap justify-center gap-1.5 text-[12.5px] font-semibold">
+                    <span className="rounded-full bg-white/[0.07] px-3 py-1 text-neutral-200">{a.postsRead} posts lus</span>
+                    {a.competitors.length > 0 && <span className="rounded-full bg-white/[0.07] px-3 py-1 text-neutral-200">{a.competitors.length} concurrents trouvés</span>}
+                    <span className="rounded-full bg-empire/15 px-3 py-1 text-empire">{cards.length} choses à faire</span>
+                  </div>
+                  {state === 'going' ? (
+                    <div className="relative mt-6 flex items-center justify-center gap-3 rounded-2xl border border-empire/30 bg-black/40 px-4 py-3.5">
+                      <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-empire border-t-transparent" />
+                      <p className="text-left text-[14px] font-semibold text-white">Je prépare ton Empire. <span className="text-neutral-400">Tu arrives dedans avec tout ça.</span></p>
+                    </div>
+                  ) : (
+                    <div className="relative mt-6 flex flex-col gap-2">
+                      <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoFocus placeholder="ton@email.fr" aria-label="Ton email"
+                        className="w-full rounded-xl border border-white/15 bg-black/50 px-4 py-3.5 text-center text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
+                      <button type="submit" disabled={state === 'busy'} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3.5 text-[15px] font-bold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)] transition hover:brightness-110 disabled:opacity-70">Voir mon analyse <ArrowRight className="h-4 w-4" /></button>
+                      {err && <p className="text-[13px] text-red-400">{err}</p>}
+                      <p className="mt-1 text-[12.5px] text-neutral-500">Gratuit.</p>
+                    </div>
+                  )}
+                </motion.form>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </Modal>
   )

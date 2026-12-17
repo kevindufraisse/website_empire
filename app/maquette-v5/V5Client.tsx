@@ -347,7 +347,7 @@ function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, see
           ) : profile && ins.loading ? <span className="mt-1 block h-3 w-40 animate-pulse rounded bg-white/10" /> : null}
           <p className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-neutral-400">
             {loading
-              ? <><span className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-empire border-t-transparent" /><span>On lit ton compte · <span className="text-empire"><LeftText until={loadCtx.until} on={loading} /></span></span></>
+              ? <><span className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-empire border-t-transparent" /><span>On lit ton compte{SHOW_SECONDS ? <> · <span className="text-empire"><LeftText until={loadCtx.until} on={loading} /></span></> : '…'}</span></>
               : profile
                 ? <><motion.span initial={party && !still ? { scale: 0, rotate: -90 } : false} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 14, delay: 0.15 }} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-empire"><Check className="h-3 w-3 text-black" strokeWidth={3.5} /></motion.span><span className="font-semibold text-empire">Connecté</span><span className="truncate">· @{profile.handle}{profile.followers ? ` · ${fmtViews(profile.followers)} abonnés` : ''}</span></>
                 : <span className="truncate">@{account.handle} · compte illisible</span>}
@@ -1243,6 +1243,8 @@ type LoadState = { busy: boolean; label: string; until: number }
 const LoadCtx = createContext<LoadState>({ busy: false, label: '', until: 0 })
 // Lire un compte, comprendre ce qu’il fait, trouver ses concurrents : ~40 s en tout (mesuré le 11 décembre 2026).
 const LOAD_ESTIMATE_MS = 40000
+// Le compte à rebours sous son compte : retiré (Kevin, 17 décembre 2026 : « tu me dis 37 secondes, ça va beaucoup plus vite »).
+const SHOW_SECONDS = false
 
 /** Les secondes qui restent avant `until`, mises à jour chaque seconde. */
 function useSecondsLeft(until: number, on: boolean) {

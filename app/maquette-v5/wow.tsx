@@ -912,17 +912,20 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
 /** Un seul bouton par carte : les autres actions (me filmer, cloner, suivre) se font dans l'app, après le clic. Gardé derrière ces drapeaux. */
 const SHOW_MORE = false
 const SHOW_FOLLOW = false
+const BLUR_ALL = true
 
 function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: boolean; onGo: (b: Btn) => void; onFilm?: (a: FilmAsk) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const seen = useInView(ref, { amount: 0.35 })
-  const hide = locked && i > 0
+  // Avant l'email, toute l'analyse est floutée (Kevin, 17 décembre 2026 : « il faut tout blur »). false : seule la 1re carte reste nette.
+  const hide = locked && (BLUR_ALL || i > 0)
+  const blurAll = hide && BLUR_ALL
   return (
     <motion.div initial={{ opacity: 0, y: 26 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.55, ease, delay: Math.min(i, 3) * 0.08 }}
       >
     <article ref={ref}
       className={`relative overflow-hidden rounded-2xl border bg-[#0f1114] p-5 sm:p-7 ${i === 0 ? 'border-empire/30' : 'border-white/[0.08]'}`}>
-      <div className={`grid items-center gap-6 ${c.wide ? '' : 'md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'}`}>
+      <div aria-hidden={blurAll} className={`grid items-center gap-6 ${c.wide ? '' : 'md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'} ${blurAll ? 'pointer-events-none select-none blur-[7px] saturate-50' : ''}`}>
         <div className="min-w-0">
           {i === 0 && <p className="mb-2 text-[13px] font-medium text-empire">À faire en premier</p>}
           <h3 className="text-balance text-[1.4rem] font-semibold leading-[1.15] tracking-[-0.02em] text-white sm:text-[1.7rem] [&_b]:font-semibold [&_b]:text-white">{c.title}</h3>
@@ -943,10 +946,10 @@ function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: 
           {c.src}
           {/* Avant l'email : son contenu reste net, seul ce qu'Empire en fait est flouté. */}
           <div className="relative min-w-0">
-            <div className={`flex items-center justify-center transition duration-700 ${hide ? 'pointer-events-none select-none blur-xl saturate-50' : ''}`} aria-hidden={hide}>
+            <div className={`flex items-center justify-center transition duration-700 ${hide && !blurAll ? 'pointer-events-none select-none blur-xl saturate-50' : ''}`} aria-hidden={hide}>
               {c.stage(seen && !hide)}
             </div>
-            {hide && (
+            {hide && !blurAll && (
               <span className="absolute inset-0 flex items-center justify-center">
                 <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-empire/50 bg-black/80 px-3 py-2 text-[13px] font-bold text-empire"><Lock className="h-3.5 w-3.5" /> Débloque avec ton email</span>
               </span>
