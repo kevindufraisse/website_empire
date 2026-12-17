@@ -476,7 +476,7 @@ function WelcomeOut({ profile, on }: { profile: Profile; on: boolean }) {
       </div>
       {['Salut, merci pour l’abonnement ! 🙌', 'Je t’envoie ma ressource gratuite ?'].map((t, i) => (
         <motion.p key={t} initial={false} animate={{ opacity: k > i ? 1 : 0, y: k > i ? 0 : 8 }} transition={{ duration: 0.3 }}
-          className="mb-1.5 ml-auto w-fit max-w-[88%] rounded-[18px] rounded-br-[4px] bg-gradient-to-br from-[#7b3cff] to-[#c13584] px-3 py-2 text-[13px] leading-snug text-white">{t}</motion.p>
+          className="mb-1.5 ml-auto w-fit max-w-[88%] rounded-[18px] rounded-br-[4px] bg-empire px-3 py-2 text-[13px] font-semibold leading-snug text-black">{t}</motion.p>
       ))}
       <motion.p initial={false} animate={{ opacity: k > 2 ? 1 : 0 }} className="text-right text-[11px] text-neutral-500"><Check className="mr-1 inline h-3 w-3 text-empire" />Envoyé tout seul, signé {profile.firstName || profile.handle}</motion.p>
       <p className="mt-2 text-[11px] text-neutral-600">Exemple de message : tu écris le tien.</p>
