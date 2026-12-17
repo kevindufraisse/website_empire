@@ -13,7 +13,9 @@ export const maxDuration = 60
 const EMPIRE_API = (process.env.EMPIRE_API_URL || 'https://empire-tracking.onrender.com').replace(/\/$/, '')
 const HOST_RX = /^(?:[a-z0-9-]+\.)*(?:instagram\.com|tiktok\.com|youtube\.com|youtu\.be)$/i
 
-type Pick = { url: string; about: string }
+/** titre et forme : l'idée de contenu tirée de ce reel (son avis dessus), quand Render l'a écrite. */
+type Pick = { url: string; about: string; titre?: string; forme?: 'reagir' | 'post' | 'copier' }
+const FORMES = ['reagir', 'post', 'copier'] as const
 const cache = new Map<string, { at: number; value: Pick[] }>()
 const hits = new Map<string, number[]>()
 
@@ -53,7 +55,11 @@ export async function POST(req: NextRequest) {
     if (!r.ok || !j || !Array.isArray(j.picks) || j.reason) return NextResponse.json({ picks: null, reason: j?.reason || `http_${r.status}` })
     const picks: Pick[] = j.picks
       .filter((x): x is Pick => !!x && okUrl((x as Pick).url) && typeof (x as Pick).about === 'string')
-      .map((x) => ({ url: x.url, about: str(x.about, 140) }))
+      .map((x) => {
+        const titre = str(x.titre, 120)
+        const forme = FORMES.find((f) => f === x.forme)
+        return { url: x.url, about: str(x.about, 140), ...(titre.length >= 8 ? { titre } : {}), ...(forme ? { forme } : {}) }
+      })
     cache.set(key, { at: Date.now(), value: picks })
     return NextResponse.json({ picks })
   } catch {

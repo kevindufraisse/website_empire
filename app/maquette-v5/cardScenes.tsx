@@ -419,6 +419,39 @@ function WatchGrid({ items, on }: { items: SceneRival[]; on: boolean }) {
   )
 }
 
+/** Une idée de contenu : un reel qui a marché chez un concurrent, et ce que la personne en fait (son avis dessus). */
+export type SceneIdea = { titre: string; forme: 'reagir' | 'post' | 'copier'; reel: ScenePost & { author?: string; url?: string | null } }
+const FORME_LABEL: Record<SceneIdea['forme'], string> = { reagir: 'Tu réagis en vidéo', post: 'Post LinkedIn', copier: 'Tu le refais' }
+
+/** « Tes idées de contenu » : chaque reel qui marche chez un concurrent devient un titre à lui, avec la forme à prendre. */
+export function IdeasScene({ items, on }: { items: SceneIdea[]; on: boolean }) {
+  const list = items.slice(0, 4)
+  const step = useLoopSteps(list.map(() => 650).concat(4200), on)
+  const [max, setMax] = useState(0)
+  useEffect(() => { if (step > max) setMax(step) }, [step, max])
+  const s = Math.max(step, max)
+  return (
+    <IPhone>
+      <Pill top={46}>Tes idées de contenu</Pill>
+      <div className="absolute inset-x-3 top-[86px] grid gap-2">
+        {list.map((it, i) => (
+          <motion.div key={`${it.reel.url || i}`} initial={false} animate={{ opacity: s > i ? 1 : 0, y: s > i ? 0 : 14 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }} className={`${card} flex gap-2.5 p-2`}>
+            <div className="relative h-[82px] w-[56px] shrink-0 overflow-hidden rounded-lg bg-[#111]">
+              <Media post={{ thumb: it.reel.thumb, video: it.reel.video }} />
+              {it.reel.views ? <span className="absolute bottom-1 left-1 rounded-full bg-black/75 px-1 py-px text-[8.5px] font-bold text-white">{fr(it.reel.views)} vues</span> : null}
+            </div>
+            <div className="min-w-0 py-0.5">
+              <span className="inline-block rounded-full bg-[#111] px-2 py-0.5 text-[9.5px] font-bold text-white">{FORME_LABEL[it.forme]}</span>
+              <p className="mt-1 line-clamp-2 text-[12px] font-semibold leading-snug text-neutral-900">{it.titre}</p>
+              {it.reel.author ? <p className="mt-0.5 truncate text-[10px] text-neutral-500">D’après le reel de @{it.reel.author}</p> : null}
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </IPhone>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Publier sur 7 réseaux                                               */
 /* ------------------------------------------------------------------ */

@@ -12,7 +12,7 @@ import { ArrowDown, ArrowRight, Check, Loader2, Smartphone, UserRound } from 'lu
 import { Modal } from './gates'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { SELLS, contextOffer, giftStart, offerById, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
-import { WowList, useWowCards, useWowSnapshot } from './wow'
+import { WowList, useWowCards, useWowSnapshot, type ContentIdea } from './wow'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { type FilmAsk } from './film'
 import { median } from './insight'
@@ -392,6 +392,8 @@ type Block = {
   detail?: { label: string; value: string }[]
   formats?: Remake[]
   visual?: Visual
+  /** Les idées de contenu tirées des reels dans son sujet : son avis sur chacun (Kevin, 17 décembre 2026). */
+  ideas?: ContentIdea[]
   options: Option[]
 }
 
@@ -405,7 +407,9 @@ const ASKS_COMMENT = /\bcommente|comment\s+["“«]?[A-Z]{3,}|écris\s+["“«]?
  * Les reels de ses concurrents qui parlent vraiment de son sujet : Empire lit chaque vidéo et garde les bons,
  * avec une phrase sur ce que dit chacun. `undefined` pendant la lecture ; `null` si on n'a pas pu trier.
  */
-const pickCache = new Map<string, { url: string; about: string }[] | null>()
+const pickCache = new Map<string, PickT[] | null>()
+/** Un reel dans son sujet, lu par Empire, et l'idée de contenu qu'il en tire (son avis dessus). */
+type PickT = { url: string; about: string; titre?: string; forme?: 'reagir' | 'post' | 'copier' }
 function usePicks(reels: Reel[], niche: string, audience?: string) {
   const list = useMemo(() => {
     const seen = new Set<string>()
@@ -413,17 +417,17 @@ function usePicks(reels: Reel[], niche: string, audience?: string) {
   }, [reels])
   const key = `${niche}|${list.map((r) => r.url).join(',')}`
   // Gardé pour la visite : rouvrir l'analyse ne relance pas la lecture des vidéos.
-  const [res, setRes] = useState<{ key: string; picks: { url: string; about: string }[] | null } | null>(() => (pickCache.has(key) ? { key, picks: pickCache.get(key)! } : null))
+  const [res, setRes] = useState<{ key: string; picks: PickT[] | null } | null>(() => (pickCache.has(key) ? { key, picks: pickCache.get(key)! } : null))
   useEffect(() => {
     if (!niche || !list.length) return
     if (pickCache.has(key)) { setRes({ key, picks: pickCache.get(key)! }); return }
     let off = false
     fetch('/api/maquette/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ niche, audience, reels: list.map((r) => ({ url: r.url, caption: r.caption, author: r.author, views: r.views })) }) })
       .then((r) => r.json()).catch(() => ({ picks: null }))
-      .then((j: { picks?: { url: string; about: string }[] | null }) => { const picks = Array.isArray(j?.picks) ? j.picks : null; pickCache.set(key, picks); if (!off) setRes({ key, picks }) })
+      .then((j: { picks?: PickT[] | null }) => { const picks = Array.isArray(j?.picks) ? j.picks : null; pickCache.set(key, picks); if (!off) setRes({ key, picks }) })
     return () => { off = true }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!niche || !list.length) return { list, picks: null as { url: string; about: string }[] | null, loading: false }
+  if (!niche || !list.length) return { list, picks: null as PickT[] | null, loading: false }
   if (!res || res.key !== key) return { list, picks: undefined, loading: true }
   return { list, picks: res.picks, loading: false }
 }
@@ -466,8 +470,10 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
 
     // Idées en vues
     const r0 = reels[0]
+    const pickOf = new Map((pk.picks || []).map((p) => [p.url, p]))
+    const ideas: ContentIdea[] = reels.flatMap((r) => { const p = pickOf.get(r.url); return p?.titre && p.forme ? [{ titre: p.titre, forme: p.forme, reel: r }] : [] })
     if (r0) {
-      out.push({ key: 'remake', offer: 'idees', prio: 100, line: 'copy', short: `Refaire le reel de ${who(r0)}`,
+      out.push({ key: 'remake', offer: 'idees', prio: 100, line: 'copy', short: `Refaire le reel de ${who(r0)}`, ideas,
         title: 'Ce reel perce dans ta niche. Refais-le à ta façon.',
         seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)} · ${fmtViews(r0.views)} vues`, text: about.get(r0.url) ? `${about.get(r0.url)}.` : `${quote(r0.caption, 70)} a fait ${fmtViews(r0.views)} vues.` },
         visual: { kind: 'remake', reel: r0, about: about.get(r0.url) },

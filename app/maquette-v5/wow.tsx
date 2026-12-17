@@ -17,10 +17,12 @@ import { fmtViews, shortCaption, useBridge, useCompetitors, useInsight, useLinke
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
-import { BridgeScene, CascadeScene, ruleOf, CopyScene, LinkedInPostScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
+import { BridgeScene, CascadeScene, ruleOf, CopyScene, IdeasScene, LinkedInPostScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
 
 const ease = [0.22, 1, 0.36, 1] as const
-export type WowBlock = { key: string; visual?: Visual; formats?: Remake[] }
+/** Une idée de contenu : un reel dans son sujet chez un concurrent, et son avis dessus, écrit par Empire. */
+export type ContentIdea = { titre: string; forme: 'reagir' | 'post' | 'copier'; reel: Reel }
+export type WowBlock = { key: string; visual?: Visual; formats?: Remake[]; ideas?: ContentIdea[] }
 
 /* ------------------------------------------------------------------ */
 /* Briques                                                             */
@@ -582,6 +584,7 @@ const PROOFS: Record<string, ProofT> = {
   strategie: { name: 'Olivier Sarezinski', role: 'Gérant associé', photo: `${CASES}/olivier-sarezinski.jpg`, text: 'Avant de travailler avec Empire, mon activité sur les réseaux sociaux était irrégulière, amatrice et sans stratégie. Empire m’a permis de structurer ma stratégie.' },
   partout: { name: 'A. C. Bourgau', role: '', photo: `${CASES}/ac-bourgau.jpg`, text: 'J’ai une présence en ligne sharp, régulière et authentique, sans y passer mes semaines.' },
   video: { name: 'Emmanuelle J.', role: 'Jazz Communication', photo: `${CASES}/emmanuelle-jazz.jpg`, text: 'En tournant une seule vidéo, j’ai obtenu une pluie de contenus quasi prêts.' },
+  avis: { name: 'Aldric Morin', role: '', photo: `${SENJA}/media/27f6c3d7-96c9-42b6-b50e-8a1053f1ba04_3a37e660-cbbb-46ce-821e-c5f9564d8764_640768dda6dfb43f983eb391_1631615797021.jpeg`, text: 'Mindset switch : je prends enfin mon personal branding au sérieux. La multicréation avec un temps réduit, c’est exactement ce qu’il me fallait.' },
   clients: { name: 'Marguerite Demoures', role: 'Experte CRM B2B', photo: `${CASES}/marguerite-demoures.png`, text: 'J’ai fait x2 sur mon pipe en 1 mois.' },
 }
 /** Sous le bouton d'une carte : l'avis d'un client sur la même chose. */
@@ -651,6 +654,20 @@ function ClicksEstimate({ posts, views }: { posts: number; views: number }) {
   )
 }
 
+/**
+ * Réagir en mode auto (Kevin, 17 décembre 2026, branche feat/end-subscribe) : montré en option sur la carte des concurrents,
+ * il filme quand il veut. Ses mots : « une vidéo de moi en train de regarder un écran, une vidéo « Écoute ça », et des
+ * petites vidéos de fin « dis-moi en commentaire » ».
+ */
+function AutoOption() {
+  return (
+    <div className="mt-4 max-w-md rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+      <p className="text-[12px] font-medium text-[#DAFC68]">En option : le mode auto</p>
+      <p className="mt-1 text-[13.5px] leading-snug text-neutral-300">Tu filmes une seule fois trois prises : toi qui regardes l’écran, une intro (« écoute ça ») et une fin (« dis-moi en commentaire »). Ensuite, Empire monte tes réactions à ces vidéos sans que tu te refilmes.</p>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Les cartes                                                          */
 /* ------------------------------------------------------------------ */
@@ -715,7 +732,11 @@ function pickWow(profile: Profile, blocks: WowBlock[], compList: ReturnType<type
   const remakeText = remake ? (remake.about || shortCaption(remake.reel.caption, 160) || `Le reel de @${remake.reel.author}`) : ''
   const seen = new Set<string>([remake?.reel.url || ''])
   const ideas = compList.filter((c) => c.best?.thumb && !seen.has(c.best.url)).slice(0, 6)
-  return { top, video, remake, remakes, remakeText, ideas }
+  // Les idées de contenu : sans le reel déjà copié plus haut, sauf s'il ne reste qu'une idée.
+  const all = blocks.find((b) => b.key === 'remake')?.ideas || []
+  const rest = all.filter((i) => i.reel.url !== remake?.reel.url)
+  const contentIdeas = (rest.length >= 2 ? rest : all).slice(0, 4)
+  return { top, video, remake, remakes, remakeText, ideas, contentIdeas }
 }
 
 /** Le résumé de l'analyse pour son compte Empire : l'Accueil de l'app remontre les mêmes cartes. Liens rendus absolus. */
@@ -727,7 +748,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
   const nicheReel = pickWow(profile, blocks, comp.list).remake?.reel
   const nicheFmt = pickNicheFormat(useNicheRemakes(nicheReel?.url, (comp.niche || ins?.niche || '').trim()))
   return () => {
-    const { top, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
+    const { top, remake, remakes, remakeText, ideas, contentIdeas } = pickWow(profile, blocks, comp.list)
     const abs = (u?: string | null) => { if (!u) return null; try { return new URL(u, window.location.origin).href } catch { return null } }
     let follow: string[] = []
     try { follow = JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]') } catch {}
@@ -742,6 +763,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       nichefmt: nicheReel && nicheFmt && nicheReel.views >= 10000 ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
       reach: profile.net === 'linkedin' ? null : reachOf(profile),
       watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video), url: c.best.url, caption: (c.best.caption || '').slice(0, 300) })) : [],
+      ideas: contentIdeas.length >= 2 ? contentIdeas.map((i) => ({ titre: i.titre, forme: i.forme, reel: { thumb: abs(i.reel.thumb), video: abs(i.reel.video), views: i.reel.views, author: i.reel.author || '', url: i.reel.url } })) : [],
       follow,
     }
   }
@@ -753,7 +775,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   const liViral = useLinkedInViral(ins?.competitorQueries, profile.net === 'linkedin')
   const bridge = useBridge(ins?.ponts)
   const nicheFmt = pickNicheFormat(useNicheRemakes(pickWow(profile, blocks, comp.list).remake?.reel.url, (comp.niche || ins?.niche || '').trim()))
-  const { top, video, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
+  const { top, video, remake, remakes, remakeText, ideas, contentIdeas } = pickWow(profile, blocks, comp.list)
   const photo = profile.photo
   const li = profile.net === 'linkedin'
   const out: Card[] = []
@@ -784,6 +806,16 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       more: [{ label: 'Me filmer maintenant', action: 'copy', film }, { label: 'Le cloner sans me filmer', action: 'clone' }],
     })
   }
+
+  // Des idées concrètes, tout de suite (Kevin, 17 décembre 2026 : « reprendre un post d'un concurrent et donner son avis »).
+  // Chaque titre est écrit par Empire à partir d'un vrai reel de sa niche ; rien tant qu'il n'y en a pas deux.
+  if (contentIdeas.length >= 2) out.push({
+    key: 'ideas', proof: 'avis', tag: TAG.idees,
+    title: <><b className="text-empire">{contentIdeas.length} idées de contenu</b> pour toi, tirées de ce qui marche dans ta niche.</>,
+    sub: 'Pour chaque reel qui a marché chez un concurrent, Empire t’écrit ton angle : ton avis dessus, en vidéo ou en post LinkedIn. Tu choisis une idée, Empire écrit le post ou monte ta vidéo.',
+    stage: (on) => <IdeasScene items={contentIdeas.map((i) => ({ titre: i.titre, forme: i.forme, reel: { thumb: i.reel.thumb, video: i.reel.video, views: i.reel.views, author: i.reel.author, url: i.reel.url } }))} on={on} />,
+    btn: { label: 'Choisir mon idée', action: 'copy' },
+  })
 
   // Un compte LinkedIn : le post LinkedIn qui marche le plus dans sa niche, à reprendre avec ses mots (Kevin, 17 décembre 2026).
   const lp = liViral[0]
@@ -868,6 +900,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       key: 'watch', proof: 'strategie', tag: TAG.idees,
       title: <>Ce qui a marché chez <b className="text-empire">tes concurrents</b>, prêt à reprendre.</>,
       sub: 'Chaque matin, Empire te montre les posts qui ont le plus marché chez les comptes que tu suis. Tu choisis celui que tu refais.',
+      est: SHOW_AUTO_REACTION ? <AutoOption /> : undefined,
       stage: (on) => <WatchScene items={ideas.map((c) => ({ handle: c.handle, photo: c.photo, thumb: c.best.thumb, video: c.best.video, views: c.best.views, caption: c.best.caption, url: c.best.url }))} on={on} />,
       btn: { label: 'En recevoir chaque matin', action: 'watch' },
     })
@@ -914,6 +947,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
 const SHOW_MORE = false
 const SHOW_FOLLOW = false
 const BLUR_ALL = true
+// Le mode auto de Réagir, en option sur la carte des concurrents. false : la carte sans l'option.
+const SHOW_AUTO_REACTION = true
 
 function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: boolean; onGo: (b: Btn) => void; onFilm?: (a: FilmAsk) => void }) {
   const ref = useRef<HTMLDivElement>(null)
