@@ -297,6 +297,48 @@ export function useInsight() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Les posts LinkedIn qui marchent dans sa niche (compte LinkedIn)      */
+/* ------------------------------------------------------------------ */
+
+export type LinkedInViral = { url: string; text: string; likes: number; comments: number; author: string; authorPhoto: string | null; authorHeadline: string; image: string | null }
+
+async function fetchLinkedInViral(q: string): Promise<LinkedInViral[]> {
+  const key = `liviral:${q.trim().toLowerCase()}`
+  const kept = cacheGet<LinkedInViral[]>(key, DAY / 2)
+  if (kept?.length) return kept
+  try {
+    const r = await fetch(`/api/maquette/linkedin-viral?q=${encodeURIComponent(q.trim())}`)
+    if (!r.ok) return []
+    const j = (await r.json()) as { posts?: LinkedInViral[] }
+    const list = Array.isArray(j?.posts) ? j.posts : []
+    if (list.length) cacheSet(key, list)
+    return list
+  } catch {
+    return []
+  }
+}
+
+/** Le post LinkedIn le plus réactif de sa niche : sa première recherche, sinon la deuxième. Lu une fois par page. */
+const liViralCache = new Map<string, Promise<LinkedInViral[]>>()
+export function useLinkedInViral(queries: string[] | undefined, on: boolean): LinkedInViral[] {
+  const qs = (queries || []).map((q) => q.trim()).filter((q) => q.length >= 2).slice(0, 2)
+  const key = on ? qs.join('|').toLowerCase() : ''
+  const [list, setList] = useState<LinkedInViral[]>([])
+  useEffect(() => {
+    if (!key) { setList([]); return }
+    let alive = true
+    let pr = liViralCache.get(key)
+    if (!pr) {
+      pr = (async () => { for (const q of qs) { const l = await fetchLinkedInViral(q); if (l.length) return l } return [] })()
+      liViralCache.set(key, pr)
+    }
+    pr.then((l) => { if (alive) setList(l) })
+    return () => { alive = false }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return key ? list : []
+}
+
+/* ------------------------------------------------------------------ */
 /* Aides pour les scènes                                               */
 /* ------------------------------------------------------------------ */
 

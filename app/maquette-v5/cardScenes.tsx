@@ -485,3 +485,52 @@ export function WelcomeScene({ profile, net, on }: { profile: SceneProfile; net?
     </IPhone>
   )
 }
+
+/* ------------------------------------------------------------------ */
+/* Reprendre un post LinkedIn qui marche dans sa niche (compte LinkedIn) */
+/* ------------------------------------------------------------------ */
+
+export type SceneLinkedInPost = { text: string; likes: number; comments: number; author?: string; authorPhoto?: string | null; authorHeadline?: string; image?: string | null }
+const D_LIPOST = [1500, 1300, 1500, 3600]
+
+/** Le post LinkedIn d'un autre, avec ses vraies réactions, puis sa version à lui, qu'Empire écrit avec ses mots. */
+export function LinkedInPostScene({ post, profile, on }: { post: SceneLinkedInPost; profile: SceneProfile; on: boolean }) {
+  const s = useLoopSteps(D_LIPOST, on)
+  const name = profile.name || `@${profile.handle}`
+  return (
+    <IPhone>
+      <Pill top={44}>Ce qui marche dans ta niche</Pill>
+      <div className="absolute inset-x-3.5 bottom-[24px] top-[80px] flex flex-col justify-center gap-2">
+        <Boom on={s === 1}>
+          <div className={`${card} overflow-hidden`}>
+            <div className="flex items-center gap-2 p-2.5 pb-1.5">
+              <Face src={post.authorPhoto} size={30} />
+              <p className="min-w-0 flex-1 text-[12px] font-semibold leading-tight">
+                <span className="block truncate">{post.author || 'Un créateur de ta niche'}</span>
+                {post.authorHeadline ? <span className="block truncate text-[10px] font-normal text-neutral-500">{post.authorHeadline}</span> : null}
+              </p>
+              <Dot n="linkedin" size={16} />
+            </div>
+            <p className={`whitespace-pre-line px-2.5 text-[11.5px] leading-snug text-neutral-800 ${post.image ? 'line-clamp-4' : 'line-clamp-7'}`}>{post.text}</p>
+            {post.image ? <img src={post.image} alt="" className="mt-2 h-[96px] w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : null}
+            <div className="mt-1.5 flex items-center justify-between border-t border-black/[0.06] px-2.5 py-1.5 text-[11px] text-neutral-600">
+              <span className="flex items-center gap-1"><ThumbsUp size={12} className="text-[#0a66c2]" /><b className="text-black">{fr(post.likes)}</b></span>
+              {post.comments ? <span>{fr(post.comments)} commentaires</span> : null}
+            </div>
+          </div>
+        </Boom>
+        <motion.span initial={false} animate={{ scaleY: s >= 2 ? 1 : 0 }} transition={{ duration: 0.35 }} className="mx-auto h-[18px] w-[3px] origin-top rounded bg-[#dafc68]" />
+        <motion.div initial={false} animate={{ opacity: s >= 2 ? 1 : 0, y: s >= 2 ? 0 : 16 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }} className={`${card} p-2.5`}>
+          <p className="flex items-center gap-2 text-[12px] font-semibold"><Face src={profile.photo} size={26} /><span className="min-w-0 flex-1 truncate">{name}</span><span className="rounded bg-[#dafc68] px-1.5 py-0.5 text-[10px] font-bold text-black">Ta version</span></p>
+          <div className="mt-2 grid gap-1.5">
+            {[100, 92, 70].map((w, i) => (
+              <motion.span key={i} initial={false} animate={{ width: s >= 2 ? `${w}%` : '0%' }} transition={{ duration: 0.5, delay: 0.15 * i }} className="block h-[7px] rounded bg-neutral-200" />
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-neutral-500">Empire l’écrit avec tes mots, à partir de ce post.</p>
+          <motion.p initial={false} animate={{ opacity: s >= 3 ? 1 : 0 }} className="mt-1 text-[11px] font-semibold text-[#0a66c2]">✓ Prêt à publier</motion.p>
+        </motion.div>
+      </div>
+    </IPhone>
+  )
+}

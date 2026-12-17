@@ -13,11 +13,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { ArrowRight, Check, Lock, Repeat2, Smartphone, ThumbsUp } from 'lucide-react'
-import { fmtViews, shortCaption, useCompetitors, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
+import { fmtViews, shortCaption, useCompetitors, useInsight, useLinkedInViral, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
-import { CascadeScene, CopyScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
+import { CascadeScene, CopyScene, LinkedInPostScene, NetsScene, RepostScene, WatchScene, WELCOME_NETS, WelcomeScene } from './cardScenes'
 
 const ease = [0.22, 1, 0.36, 1] as const
 export type WowBlock = { key: string; visual?: Visual; formats?: Remake[] }
@@ -571,6 +571,7 @@ function pickWow(profile: Profile, blocks: WowBlock[], compList: ReturnType<type
 /** Le résumé de l'analyse pour son compte Empire : l'Accueil de l'app remontre les mêmes cartes. Liens rendus absolus. */
 export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
   const comp = useCompetitors()
+  const liViral = useLinkedInViral(useInsight().value?.competitorQueries, profile.net === 'linkedin')
   return () => {
     const { top, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
     const abs = (u?: string | null) => { if (!u) return null; try { return new URL(u, window.location.origin).href } catch { return null } }
@@ -582,6 +583,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       top: top ? { thumb: abs(top.thumb), views: top.views, video: abs(top.video), caption: top.caption || '', likes: top.likes ?? null, comments: top.comments ?? null, textOnly: !!top.textOnly } : null,
       copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
       formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
+      lipost: liViral[0] ? { url: liViral[0].url, text: liViral[0].text, likes: liViral[0].likes, comments: liViral[0].comments, author: liViral[0].author, authorPhoto: abs(liViral[0].authorPhoto), authorHeadline: liViral[0].authorHeadline, image: abs(liViral[0].image) } : null,
       watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video) })) : [],
       follow,
     }
@@ -590,6 +592,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
 
 export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   const comp = useCompetitors()
+  const liViral = useLinkedInViral(useInsight().value?.competitorQueries, profile.net === 'linkedin')
   const { top, video, remake, remakes, remakeText, ideas } = pickWow(profile, blocks, comp.list)
   const photo = profile.photo
   const li = profile.net === 'linkedin'
@@ -619,6 +622,16 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       more: [{ label: 'Me filmer maintenant', action: 'copy', film }, { label: 'Le cloner sans me filmer', action: 'clone' }],
     })
   }
+
+  // Un compte LinkedIn : le post LinkedIn qui marche le plus dans sa niche, à reprendre avec ses mots (Kevin, 17 décembre 2026).
+  const lp = liViral[0]
+  if (li && lp) out.push({
+    key: 'lipost', tag: TAG.idees,
+    title: <>Ce post LinkedIn a fait <b className="text-empire">{fmtViews(lp.likes + lp.comments)} réactions</b> dans ta niche.</>,
+    sub: 'Tu le reprends avec tes mots : Empire écrit ta version, tu valides.',
+    stage: (on) => <LinkedInPostScene post={lp} profile={profile} on={on} />,
+    btn: { label: 'Le reprendre', action: 'watch' },
+  })
 
   if (top && (remakes.length || remake)) {
     const by = (f: string) => remakes.find((x) => x.format === f)
