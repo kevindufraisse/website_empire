@@ -21,6 +21,7 @@ import { Phone, type SceneProps } from '../maquette-v5/phone'
 import { CloneScene, CopyScene, FormatsScene, LongScene, WatchScene } from '../maquette-v5/simple1'
 import { McpScene, NetworksScene, RecycleScene, ShootScene, TrialScene } from '../maquette-v5/simple2'
 import { KeywordScene, LinkScene, MailScene, SalesScene, WelcomeScene } from '../maquette-v5/simple3'
+import { AutoReactionScene, CascadeFlowScene, ClippingScene, EndSubscribeScene, LiveScene, SendIdeasScene } from '../maquette-v5/simple4'
 import { trackAmplitude } from '@/lib/amplitude'
 
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
@@ -45,6 +46,12 @@ const SCENES: Record<string, ComponentType<SceneProps>> = {
   'Tes vidéos longues en formats viraux': LongScene,
   'Publication automatique': NetworksScene,
   'Liens suivis': LinkScene,
+  'Envoie tes idées à Empire': SendIdeasScene,
+  'Contenus en cascade': CascadeFlowScene,
+  'Réaction automatique': AutoReactionScene,
+  'Écran de fin « Abonne-toi »': EndSubscribeScene,
+  'Clipping par ton équipe': ClippingScene,
+  'Live chaque semaine': LiveScene,
 }
 
 /** Un avis par offre, une personne différente à chaque fois, sur ce que l'offre apporte. */

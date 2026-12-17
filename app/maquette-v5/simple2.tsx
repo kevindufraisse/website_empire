@@ -111,9 +111,9 @@ function PostCard({ foot, boom = false, dim = false, kind = 'Post LinkedIn' }: {
       <Boom on={boom} className="rounded-2xl">
         <motion.div initial={false} animate={dim ? { filter: 'grayscale(1)', opacity: 0.6, scale: 0.96 } : { filter: 'grayscale(0)', opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease }} className={`${card} overflow-hidden`}>
           <div style={{ height: POST.head }} className="flex items-center gap-2 px-3">
-            <Avatar name={profile?.name ?? 'Kevin'} src={profile?.photo} fallback={KEVIN} size={28} />
+            <Avatar name={profile?.name ?? 'Marc'} src={profile?.photo} fallback={MARC} size={28} />
             <div className="min-w-0">
-              <p className="truncate text-[12.5px] font-semibold leading-tight">{profile?.name ?? 'Kevin Dufraisse'}</p>
+              <p className="truncate text-[12.5px] font-semibold leading-tight">{profile?.name ?? 'Marc Dufraisse'}</p>
               <p className="text-[10.5px] leading-tight text-neutral-500">{kind}</p>
             </div>
           </div>
@@ -271,8 +271,10 @@ export function McpScene({ play, onDone }: SceneProps) {
 /* Sept réseaux                                                        */
 /* ------------------------------------------------------------------ */
 
+/** L'exemple sans compte lu : Marc Dufraisse, jamais le compte de Kevin (sa règle, 17 décembre 2026). */
+const MARC = '/founders/marc.jpg'
 export const D_NETS = [700, 4400, 2800, 1600]
-const HANDLE = 'kevindufraisse'
+const HANDLE = 'ia.marcdufraisse'
 /** La vidéo montée, et les posts écrits qu'Empire en tire, chacun au format de son réseau. */
 const WRITTEN: { n: Net; text: string; meta: string }[] = [
   { n: 'linkedin', text: 'Fake it until you make it.\nCe que 3 ans de vidéos m’ont appris sur le début : personne ne commence légitime.', meta: 'Fondateur d’Empire · 1 j' },
@@ -322,8 +324,8 @@ function NetPost({ w, k }: { w: (typeof WRITTEN)[number]; k: number }) {
   const { real, said } = useMine()
   // Sur ton compte : tes propres phrases, chacune au format de son réseau (LinkedIn plus long, X et Threads courts).
   const text = (real && said(k, w.n === 'linkedin' ? 140 : 90)) || w.text
-  const name = profile?.name ?? 'Kevin Dufraisse'
-  const av = <Avatar name={name} src={profile?.photo} fallback={KEVIN} size={26} />
+  const name = profile?.name ?? 'Marc Dufraisse'
+  const av = <Avatar name={name} src={profile?.photo} fallback={MARC} size={26} />
   const handle = profile?.handle ?? HANDLE
   const when = real ? w.meta.replace(/^.*· /, '') : w.meta
   const metaLi = real ? [real.job, when].filter(Boolean).join(' · ') : w.meta
