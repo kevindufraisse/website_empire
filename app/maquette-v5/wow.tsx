@@ -250,6 +250,43 @@ function FormatShow({ items, on }: { items: FormatItem[]; on: boolean }) {
   )
 }
 
+/** Les formats l'un après l'autre sur un seul téléphone, sans liste à côté (Kevin : « le template des formats, c'est pas ouf ») :
+ * les noms en petites étiquettes au-dessus, « Ta version, en … » et ce qu'on y fait en dessous. */
+function FormatCycle({ items, on }: { items: FormatItem[]; on: boolean }) {
+  const [cur, setCur] = useState(0)
+  const [held, setHeld] = useState(false)
+  const MS = 6500
+  useEffect(() => {
+    if (!on || held || items.length < 2) return
+    const t = setTimeout(() => setCur((c) => (c + 1) % items.length), MS)
+    return () => clearTimeout(t)
+  }, [cur, on, held, items.length])
+  if (!items.length) return null
+  const it = items[Math.min(cur, items.length - 1)]
+  return (
+    <div className="grid justify-items-center gap-3">
+      <div className="flex max-w-[330px] flex-wrap justify-center gap-1.5">
+        {items.map((x, i) => (
+          <button key={x.n} type="button" onClick={() => { setCur(i); setHeld(true) }}
+            className={`relative overflow-hidden rounded-lg px-2.5 py-1 text-[12px] font-semibold transition ${i === cur ? 'bg-empire text-black' : 'bg-white/[0.06] text-neutral-400 hover:text-white'}`}>
+            {x.n}
+            {i === cur && !held && on && items.length > 1 && (
+              <motion.span key={`bar-${cur}`} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: MS / 1000, ease: 'linear' }} style={{ originX: 0 }} className="absolute inset-x-0 bottom-0 h-[2px] bg-black/40" />
+            )}
+          </button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={it.n} initial={{ opacity: 0, y: 18, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -14, scale: 0.97 }} transition={{ duration: 0.4, ease }} className="grid justify-items-center gap-1.5">
+          {it.el(on)}
+          <p className="text-[12px] font-medium text-empire">Ta version, en {it.n.toLowerCase()}</p>
+          <p className="max-w-[260px] text-center text-[12px] leading-snug text-neutral-500">{it.d}</p>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  )
+}
+
 const TIER = [['S', '#FF7F7F'], ['A', '#FFBF7F'], ['B', '#FFDF7F'], ['C', '#BFFF7F'], ['D', '#7FBFFF']] as const
 const PHONE_W = 'w-[210px] sm:w-[230px]'
 
@@ -637,6 +674,10 @@ function FollowBtn({ handle }: { handle: string }) {
 
 const TAG = { idees: 'Idées en vues', vues: 'Vues en abonnés', clients: 'Abonnés en clients' }
 
+/** La carte formats refaite (Kevin, 17 décembre 2026) ; l'ancienne liste à gauche reste derrière ce drapeau. */
+const NEW_FORMATS = true
+const FormatsOf = (p: { items: FormatItem[]; on: boolean }) => (NEW_FORMATS ? <FormatCycle {...p} /> : <FormatShow {...p} />)
+
 /** Le format où transvaser le reel le plus vu de sa niche : classement d'abord, puis devine, questions, pour ou contre. */
 /** Ce qu'Empire ajoute à l'écran, par format. */
 const NICHE_SCREEN: Record<string, string> = { classement: 'le classement', devine: 'les cases à deviner', questions: 'la question', pourcontre: 'les colonnes pour et contre' }
@@ -794,11 +835,18 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     const by = (f: string) => remakes.find((x) => x.format === f)
     const tl = by('classement'), dv = by('devine'), qa = by('questions'), pc = by('pourcontre')
     out.push({
-      key: 'formats', proof: 'vues', tag: TAG.idees, wide: true,
-      title: <>Ton meilleur post, <b className="text-empire">refait dans les formats qui font des vues.</b></>,
-      sub: 'Même sujet, plusieurs façons de le raconter. Tu choisis la tienne, tu te filmes, Empire fait le montage.',
+      key: 'formats', proof: 'vues', tag: TAG.idees, wide: !NEW_FORMATS,
+      title: <>Ton post à <b className="text-empire">{li ? `${fmtViews(top.likes || 0)} réactions` : `${fmtViews(top.views)} vues`}</b>, raconté autrement.</>,
+      sub: 'Même sujet, plusieurs formats qui font des vues : classement, devine, question… Tu choisis le tien, tu te filmes, Empire fait le montage.',
+      // Avant et après, nommés, comme le reel de la niche : son post, puis ses versions une par une.
+      src: NEW_FORMATS && top.thumb ? (
+        <div className="hidden justify-items-center gap-2 sm:grid">
+          <Source thumb={top.thumb} video={top.video} views={li ? undefined : top.views} className="w-[124px]" />
+          <p className="text-[12px] font-medium text-neutral-400">Ton post</p>
+        </div>
+      ) : undefined,
       stage: (on) => (
-        <FormatShow on={on} items={[
+        <FormatsOf on={on} items={[
             tl && { n: 'Classement', d: 'Tu ranges des noms du meilleur au pire, en expliquant pourquoi.', el: (o: boolean) => <TierPreview title={tl.title} items={tl.items} hook={tl.hook} photo={photo} video={video} on={o} /> },
             dv && { n: 'Devine', d: 'Des cases floues se dévoilent une par une pendant que tu parles.', el: (o: boolean) => <GuessPreview title={dv.title} items={dv.items} hook={dv.hook} photo={photo} video={video} on={o} /> },
             qa && { n: 'Questions', d: 'Tu réponds à une question que ton client se pose vraiment.', el: (o: boolean) => <QaPreview question={qa.title} hook={qa.hook} photo={photo} video={video} on={o} /> },
