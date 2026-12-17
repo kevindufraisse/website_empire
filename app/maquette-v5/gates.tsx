@@ -234,8 +234,8 @@ export function BetaGate({ onClose }: { onClose: () => void }) {
 
 /**
  * Un seul prix (Kevin, 16 décembre 2026) : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € ». Pas de grille de plans.
- * Ensuite il reste sur Idées en vues à 49 €/mois. Le paiement passe par l'offre Idées en vues existante : le prix réel
- * du premier mois (aujourd'hui 29 € dans siteOffersV2) reste à passer à 49 € côté app avant la mise en ligne.
+ * Ensuite il reste sur Idées en vues à 49 €/mois. Le paiement passe par l'offre Idées en vues existante, à 49 € dès le
+ * premier mois (siteOffersV2, côté app).
  */
 export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | null; handle?: string | null; email?: string; take?: string; onClose: () => void }) {
   const [paying, setPaying] = useState(false)
@@ -290,7 +290,7 @@ function useNow() {
 }
 
 /** Le prix d'une offre : le premier mois barré quand il existe, sinon le prix du mois. */
-function OfferPrice({ id, tier, big }: { id: OfferId; tier: ClientsTier; big: boolean }) {
+export function OfferPrice({ id, tier, big }: { id: OfferId; tier: ClientsTier; big: boolean }) {
   const o = offerById(id)
   const size = big ? 'text-5xl' : 'text-2xl'
   if (o.firstMonth) {

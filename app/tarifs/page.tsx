@@ -1,12 +1,20 @@
 import TarifsClient from './TarifsClient'
+import TarifsOffres from './TarifsOffres'
+
+/**
+ * Kevin, 17 décembre 2026 : /tarifs montrait encore Starter, Growth, Scale et l'essai gratuit, et Google la remonte.
+ * Elle montre maintenant les 3 offres du site. L'ancienne page reste en place : passer ce drapeau à true la remet.
+ */
+const ANCIENNE_PAGE = false
 
 export const metadata = {
-  title: 'Tarifs Empire : formules et comparatif | Empire Internet',
+  title: 'Tarifs Empire : Idées en vues, Vues en abonnés, Abonnés en clients | Empire Internet',
   description:
-    'Starter 199 €, Growth 499 €, Scale 799 € par mois, ou à la consommation. Reels, posts et newsletters publiés sur 7 réseaux. Essai 7 jours gratuit.',
+    'Idées en vues 49 € par mois. Vues en abonnés 99 € le premier mois, puis 199 € par mois. Abonnés en clients 499 € ou 799 € par mois. Sans engagement.',
+  alternates: { canonical: '/tarifs' },
   robots: { index: true, follow: true },
 }
 
 export default function TarifsPage() {
-  return <TarifsClient />
+  return ANCIENNE_PAGE ? <TarifsClient /> : <TarifsOffres />
 }

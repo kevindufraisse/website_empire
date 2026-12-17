@@ -22,7 +22,7 @@ export type Offer = {
 
 export const OFFERS: readonly Offer[] = [
   {
-    id: 'idees', name: 'Idées en vues', tagline: 'Pour faire tes premières vues', price: 49, firstMonth: 29, heading: 'Inclus',
+    id: 'idees', name: 'Idées en vues', tagline: 'Pour faire tes premières vues', price: 49, heading: 'Inclus',
     rows: [
       { label: 'Ce qui marche dans ta niche', desc: 'Les posts à +1 million de vues, sur 20+ réseaux' },
       { label: 'Envoie tes idées à Empire', desc: 'Un reel, une note, un vocal, connecté à tes idées' },
