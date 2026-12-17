@@ -573,13 +573,15 @@ function lostOf(views: number, net?: string | null) {
   return { nets, lost: roundViews(nets.reduce((sum, n) => sum + views * OTHER_NET_RATIO[n], 0)) }
 }
 const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} et ${xs[xs.length - 1]}` : xs[0] || '')
+/** La phrase de calcul sous le chiffre : retirée (Kevin, 17 décembre 2026), gardée derrière ce drapeau. */
+const SHOW_HOW = false
 function EstimateBox({ label, value, body, how }: { label: string; value: string; body: string; how: string }) {
   return (
     <div className="mt-4 max-w-md rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
       <p className="text-[12px] font-medium text-neutral-500">{label}</p>
       <p className="mt-0.5 text-[1.35rem] font-semibold leading-tight text-white">{value}</p>
       <p className="mt-1 text-[13px] leading-snug text-neutral-400">{body}</p>
-      <p className="mt-1.5 text-[11.5px] text-neutral-500">{how}</p>
+      {SHOW_HOW && how ? <p className="mt-1.5 text-[11.5px] text-neutral-500">{how}</p> : null}
     </div>
   )
 }
