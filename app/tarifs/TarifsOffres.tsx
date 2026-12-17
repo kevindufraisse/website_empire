@@ -2,24 +2,163 @@
 
 /**
  * Page /tarifs (Kevin, 17 décembre 2026) : les 3 offres du site, avec les mêmes lignes et les mêmes prix que le tunnel
- * (`app/maquette-v5/offers.ts`). Chaque bouton lance l'analyse du compte sur l'accueil : le paiement se fait après,
- * dans le tunnel, comme pour tout le monde. Jamais de crédits sur la page.
+ * (`app/maquette-v5/offers.ts`). Jamais de crédits sur la page.
+ * Kevin, même jour : « pourquoi y a pas de paiement direct ? », « aucun témoignage », « pas clair les détails des
+ * features, faut mettre des animations au rollover ». Donc : l'essai à 49 € (tout Empire 7 jours) en haut, chaque bouton
+ * part sur le paiement Stripe de son offre, un avis client sous chaque bouton (Senja et études de cas, mot pour mot,
+ * une personne différente par carte), et chaque ligne montre son animation de l'accueil au survol (au toucher sur téléphone).
  * L'ancienne page (Starter, Growth, Scale, consommation, essai gratuit) reste dans `TarifsClient.tsx`.
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Check, Lock } from 'lucide-react'
-import { CHANGES, OFFERS, type ClientsTier } from '../maquette-v5/offers'
-import { OfferPrice } from '../maquette-v5/gates'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowRight, Check, Loader2, Lock, Play, X } from 'lucide-react'
+import { CHANGES, OFFERS, type ClientsTier, type OfferId } from '../maquette-v5/offers'
+import { OfferPrice, startOfferCheckout } from '../maquette-v5/gates'
+import { PROOFS } from '../maquette-v5/wow'
+import { Phone, type SceneProps } from '../maquette-v5/phone'
+import { CloneScene, CopyScene, FormatsScene, LongScene, WatchScene } from '../maquette-v5/simple1'
+import { McpScene, NetworksScene, RecycleScene, ShootScene, TrialScene } from '../maquette-v5/simple2'
+import { KeywordScene, LinkScene, MailScene, SalesScene, WelcomeScene } from '../maquette-v5/simple3'
 import { trackAmplitude } from '@/lib/amplitude'
 
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
 /** L'offre mise en avant, sans badge (aucun chiffre ne dit qu'elle est la plus choisie) : celle que le tunnel conseille par défaut. */
 const FEATURED = 'vues'
 
+/** Les animations de l'accueil, par ligne d'offre. Une ligne sans animation à elle montre seulement son détail. */
+const SCENES: Record<string, ComponentType<SceneProps>> = {
+  'Ce qui marche dans ta niche': WatchScene,
+  'Copier un reel viral': CopyScene,
+  'Tes idées en formats viraux': FormatsScene,
+  'Clone IA': CloneScene,
+  'Repartage automatique': RecycleScene,
+  'Reels d’essai automatiques': TrialScene,
+  'Shooting photo IA': ShootScene,
+  'API Empire': McpScene,
+  'Message automatique aux abonnés': WelcomeScene,
+  'Posts de vente automatiques': SalesScene,
+  'Commentaire vers DM': KeywordScene,
+  'Newsletter de vente': MailScene,
+  'Montage de tes vidéos longues': LongScene,
+  'Tes vidéos longues en formats viraux': LongScene,
+  'Publication automatique': NetworksScene,
+  'Liens suivis': LinkScene,
+}
+
+/** Un avis par offre, une personne différente à chaque fois, sur ce que l'offre apporte. */
+const OFFER_PROOF: Record<OfferId, string> = { idees: 'vues', vues: 'partout', clients: 'clients' }
+/** Sous les offres : d'autres clients, encore d'autres personnes. */
+const MORE_PROOFS = ['linkedin', 'strategie', 'video']
+
+type Feature = { label: string; desc: string }
+
+function Proof({ k, className = '' }: { k: string; className?: string }) {
+  const p = PROOFS[k]
+  const [bad, setBad] = useState(false)
+  if (!p) return null
+  return (
+    <figure className={`flex items-start gap-2.5 ${className}`}>
+      {bad ? <span className="h-8 w-8 shrink-0 rounded-full bg-white/10" /> : <img src={p.photo} alt="" loading="lazy" onError={() => setBad(true)} className="h-8 w-8 shrink-0 rounded-full object-cover" />}
+      <span className="min-w-0 text-[13px] leading-snug">
+        <blockquote className="text-neutral-300">{p.story ? p.text : <>« {p.text} »</>}</blockquote>
+        <figcaption className="mt-1 text-[12px] text-neutral-500">{p.name}{p.role ? `, ${p.role}` : ''}</figcaption>
+      </span>
+    </figure>
+  )
+}
+
+/** L'animation d'une fonctionnalité, qui rejoue quand elle finit. */
+function FeatureScene({ label, scale }: { label: string; scale: number }) {
+  const Scene = SCENES[label]
+  const [run, setRun] = useState(0)
+  const t = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(t.current), [])
+  if (!Scene) return null
+  return (
+    <Phone scale={scale}>
+      <motion.div key={run} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} className="absolute inset-0">
+        <Scene play onDone={() => { t.current = window.setTimeout(() => setRun((r) => r + 1), 1800) }} />
+      </motion.div>
+    </Phone>
+  )
+}
+
+/** Le détail d'une ligne : son animation, et ce qu'elle fait. */
+function FeatureDetail({ f, scale }: { f: Feature; scale: number }) {
+  return (
+    <div className="flex flex-col items-center gap-3 text-center">
+      <FeatureScene label={f.label} scale={scale} />
+      <div>
+        <p className="text-[15px] font-semibold text-white">{f.label}</p>
+        <p className="mt-0.5 text-[13px] text-neutral-400">{f.desc}</p>
+      </div>
+    </div>
+  )
+}
+
+/** Au survol (souris) : la fiche à côté de la ligne. Au toucher : la même fiche en plein écran. */
+function useFeaturePreview() {
+  const [hover, setHover] = useState<{ f: Feature; x: number; y: number; left: boolean } | null>(null)
+  const [open, setOpen] = useState<Feature | null>(null)
+  const leave = useRef<number | undefined>(undefined)
+  const fine = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  const bind = (f: Feature) => ({
+    onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
+      if (!fine()) return
+      window.clearTimeout(leave.current)
+      const r = e.currentTarget.getBoundingClientRect()
+      const left = r.right + 300 > window.innerWidth
+      setHover({ f, x: left ? r.left - 16 : r.right + 16, y: r.top + r.height / 2, left })
+      trackAmplitude('tarifs_feature_viewed', { feature: f.label, via: 'hover' })
+    },
+    onMouseLeave: () => { leave.current = window.setTimeout(() => setHover(null), 120) },
+    onClick: () => {
+      if (fine()) return
+      setOpen(f)
+      trackAmplitude('tarifs_feature_viewed', { feature: f.label, via: 'tap' })
+    },
+  })
+  const layer = (
+    <>
+      <AnimatePresence>
+        {hover && (
+          <motion.div key={hover.f.label} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
+            style={{ left: hover.x, top: Math.min(Math.max(hover.y, 275), (typeof window !== "undefined" ? window.innerHeight : 800) - 275) }}
+            className={`pointer-events-none fixed z-[80] w-[260px] -translate-y-1/2 rounded-2xl border border-white/10 bg-[#0d0d0e]/95 p-4 shadow-[0_30px_80px_rgba(0,0,0,0.6)] backdrop-blur ${hover.left ? '-translate-x-full' : ''}`}>
+            <FeatureDetail f={hover.f} scale={0.6} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {open && (
+          <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(null)}>
+            <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30 }} animate={{ y: 0 }} exit={{ y: 30 }} className="relative w-full max-w-sm rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl">
+              <button type="button" aria-label="Fermer" onClick={() => setOpen(null)} className="absolute right-4 top-4 rounded-lg p-1 text-neutral-500 hover:text-white"><X className="h-5 w-5" /></button>
+              <FeatureDetail f={open} scale={0.75} />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+  return { bind, layer }
+}
+
 export default function TarifsOffres() {
   const [tier, setTier] = useState<ClientsTier>(499)
+  const [paying, setPaying] = useState<OfferId | 'essai' | null>(null)
+  const [err, setErr] = useState<{ id: OfferId | 'essai'; msg: string } | null>(null)
+  const { bind, layer } = useFeaturePreview()
+
+  const pay = async (id: OfferId, from: OfferId | 'essai') => {
+    setPaying(from); setErr(null)
+    trackAmplitude(from === 'essai' ? 'tarifs_trial_clicked' : 'tarifs_offer_clicked', { offer: id, tier: id === 'clients' ? tier : undefined })
+    const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined })
+    if (e) { setErr({ id: from, msg: e }); setPaying(null) }
+  }
+
   return (
     <main className="relative bg-black pb-24 pt-24 text-white md:pt-32">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.12),transparent_70%)]" />
@@ -27,21 +166,39 @@ export default function TarifsOffres() {
         <header className="mx-auto max-w-2xl text-center">
           <p className="mb-4 inline-block rounded-full border border-empire/30 bg-empire/10 px-4 py-1.5 text-sm font-semibold text-empire">Tarifs</p>
           <h1 className={`${display} text-balance text-4xl md:text-6xl`}>Choisis ton offre</h1>
-          <p className="mx-auto mt-4 max-w-xl text-base text-neutral-300 md:text-lg">
-            On lit d’abord ton compte, puis on te dit quelle offre te va. Sans engagement, résiliable quand tu veux.
-          </p>
+          <p className="mx-auto mt-4 max-w-xl text-base text-neutral-300 md:text-lg">Sans engagement, résiliable quand tu veux.</p>
         </header>
 
-        <div className="mt-10 grid items-stretch gap-3 lg:grid-cols-3">
+        {/* L'essai : le même que dans le tunnel (gates.tsx, TrialGate), payé sur l'offre Idées en vues. */}
+        <div className="offer-glow mx-auto mt-10 max-w-3xl">
+          <div className="flex flex-col gap-4 bg-[#0f1114] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+              <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">Tout Empire pendant 7 jours</p>
+              <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><s className="text-lg text-neutral-500">499 €</s></p>
+              <p className="mt-2 max-w-md text-[13px] text-neutral-400">Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus.</p>
+            </div>
+            <div className="sm:w-64">
+              <button type="button" onClick={() => pay('idees', 'essai')} disabled={!!paying}
+                className="offer-shine offer-pulse inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3.5 text-[15px] font-extrabold text-black transition hover:brightness-110 disabled:opacity-70">
+                {paying === 'essai' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Tester Empire pour 49 € <ArrowRight className="h-4 w-4" />
+              </button>
+              {err?.id === 'essai' && <p className="mt-2 text-center text-[13px] text-red-400">{err.msg}</p>}
+            </div>
+          </div>
+        </div>
+
+        <p className="mt-8 flex items-center justify-center gap-1.5 text-center text-[13px] text-neutral-500">
+          <Play className="h-3 w-3" /> Passe la souris sur une ligne pour voir ce qu’elle fait.
+        </p>
+
+        <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-3">
           {OFFERS.map((o, i) => {
             const best = o.id === FEATURED
             const prev = i > 0 ? OFFERS[i - 1] : null
             return (
               <div key={o.id} className={best ? 'offer-glow' : 'rounded-2xl border border-white/10'}>
                 <div className={`flex h-full flex-col p-5 sm:p-6 ${best ? 'bg-[#0d0f12]' : 'rounded-2xl bg-white/[0.02]'}`}>
-                  <div className="flex min-h-[24px] items-center justify-between gap-2">
-                    <h2 className="text-lg font-semibold tracking-tight">{o.name}</h2>
-                  </div>
+                  <h2 className="text-lg font-semibold tracking-tight">{o.name}</h2>
                   <p className="text-[13px] text-white/60">{o.tagline}</p>
                   <div className="mt-3 flex min-h-[64px] items-end justify-between gap-2">
                     <OfferPrice id={o.id} tier={tier} big={false} />
@@ -51,25 +208,31 @@ export default function TarifsOffres() {
                       </div>
                     )}
                   </div>
-                  <Link href="/" onClick={() => trackAmplitude('tarifs_offer_clicked', { offer: o.id, tier: o.id === 'clients' ? tier : undefined })}
-                    className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-extrabold transition ${best ? 'offer-shine bg-empire text-black shadow-[0_0_40px_rgba(218,252,104,0.3)] hover:brightness-110' : 'border border-white/20 bg-white/[0.06] text-white hover:bg-white/[0.12]'}`}>
-                    Analyser mon compte <ArrowRight className="h-4 w-4" />
-                  </Link>
+                  <button type="button" onClick={() => pay(o.id, o.id)} disabled={!!paying}
+                    className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-extrabold transition disabled:opacity-70 ${best ? 'offer-shine bg-empire text-black shadow-[0_0_40px_rgba(218,252,104,0.3)] hover:brightness-110' : 'border border-white/20 bg-white/[0.06] text-white hover:bg-white/[0.12]'}`}>
+                    {paying === o.id ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {o.name} <ArrowRight className="h-4 w-4" /></>}
+                  </button>
+                  {err?.id === o.id && <p className="mt-2 text-center text-sm text-red-400">{err.msg}</p>}
+                  <Proof k={OFFER_PROOF[o.id]} className="mt-4" />
 
                   <ul className="mt-4 space-y-0.5 border-t border-white/10 pt-3 text-[13px]">
                     {CHANGES.map((c) => (
-                      <li key={c.label} title={c.desc} className="flex items-center justify-between gap-2 py-1">
-                        <span className="text-neutral-300">{c.label}</span>
+                      <li key={c.label} {...bind(c)} className="group -mx-2 flex cursor-help items-center justify-between gap-2 rounded-md px-2 py-1 transition hover:bg-white/[0.06]">
+                        <span className="text-neutral-300 underline decoration-white/15 decoration-dotted underline-offset-4 group-hover:text-white">{c.label}</span>
                         <span className={`shrink-0 font-semibold ${c.values[i] === 'Non' ? 'text-neutral-600' : 'text-white'}`}>{c.values[i]}</span>
                       </li>
                     ))}
                   </ul>
                   <p className="mt-3 text-[11.5px] font-bold uppercase tracking-[0.1em] text-empire">{prev ? `Tout ${prev.name}, plus` : 'Inclus'}</p>
-                  <ul className="mt-1 space-y-1.5 text-[13px]">
+                  <ul className="mt-1 space-y-0.5 text-[13px]">
                     {o.rows.map((r) => (
-                      <li key={r.label} className="flex items-start gap-2">
+                      <li key={r.label} {...bind(r)} className="group -mx-2 flex cursor-help items-start gap-2 rounded-md px-2 py-1 transition hover:bg-white/[0.06]">
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-empire" strokeWidth={3} />
-                        <span><span className="text-neutral-100">{r.label}</span><span className="block text-[12px] text-neutral-500">{r.desc}</span></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="text-neutral-100 underline decoration-white/15 decoration-dotted underline-offset-4 group-hover:text-white">{r.label}</span>
+                          <span className="block text-[12px] text-neutral-500">{r.desc}</span>
+                        </span>
+                        {SCENES[r.label] && <Play className="mt-1 h-3 w-3 shrink-0 text-neutral-600 group-hover:text-empire" />}
                       </li>
                     ))}
                   </ul>
@@ -79,7 +242,20 @@ export default function TarifsOffres() {
           })}
         </div>
         <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-neutral-500"><Lock className="h-3 w-3" /> Paiement sécurisé par Stripe · sans engagement</p>
+
+        <section className="mx-auto mt-14 max-w-5xl">
+          <h2 className={`${display} text-center text-2xl md:text-3xl`}>Ils l’utilisent</h2>
+          <div className="mt-6 grid gap-3 md:grid-cols-3">
+            {MORE_PROOFS.map((k) => (
+              <div key={k} className="rounded-2xl border border-white/10 bg-white/[0.02] p-5"><Proof k={k} /></div>
+            ))}
+          </div>
+          <p className="mt-8 text-center text-[14px] text-neutral-400">
+            Tu hésites entre deux offres ? <Link href="/" onClick={() => trackAmplitude('tarifs_analysis_clicked')} className="font-semibold text-white underline underline-offset-4 hover:text-empire">Analyse ton compte</Link>, on te dit laquelle te va.
+          </p>
+        </section>
       </div>
+      {layer}
     </main>
   )
 }
