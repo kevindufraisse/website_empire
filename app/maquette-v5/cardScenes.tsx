@@ -173,3 +173,254 @@ export function RepostScene({ post, profile, net, on }: { post: ScenePost; profi
     </IPhone>
   )
 }
+
+/* ------------------------------------------------------------------ */
+/* Briques communes                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Le bandeau noir en haut de l'écran, comme « Tes concurrents, ce matin » dans la molette. */
+function Pill({ children, top = 44 }: { children: ReactNode; top?: number }) {
+  return (
+    <p style={{ top }} className="absolute inset-x-0 z-20 text-center">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#111] px-3 py-1.5 text-[12px] font-semibold text-white">{children}</span>
+    </p>
+  )
+}
+
+/** Un reel en vignette : sa vidéo si on l'a, sinon son image qui bouge. */
+function ReelTile({ post, className = '', label }: { post: ScenePost; className?: string; label?: ReactNode }) {
+  return (
+    <div className={`relative overflow-hidden rounded-2xl bg-[#111] shadow-[0_18px_40px_rgba(0,0,0,0.25)] ${className}`}>
+      <Media post={post} />
+      {label}
+      {post.views ? <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-bold text-white">{fr(post.views)} vues</span> : null}
+    </div>
+  )
+}
+
+/** Sa tête qui parle : sa vidéo si on l'a, sinon sa photo qui avance doucement, sinon le cadre « Toi, ici ». */
+function MeFace({ photo, video }: { photo?: string | null; video?: string | null }) {
+  const [bad, setBad] = useState(false)
+  if (video && !bad) return <video src={video} poster={photo || undefined} autoPlay muted loop playsInline onError={() => setBad(true)} className="absolute inset-0 h-full w-full object-cover" />
+  if (photo) return <motion.img src={photo} alt="" initial={{ scale: 1 }} animate={{ scale: 1.12 }} transition={{ duration: 7, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="absolute inset-0 h-full w-full object-cover" />
+  return <span className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#2a2d33,#0b0c0e)] text-[12px] font-bold text-neutral-400">Toi, ici</span>
+}
+
+const clean = (t?: string) => (t || '').replace(/\s+/g, ' ').trim()
+function cutAt(t: string, max: number) {
+  if (t.length <= max) return t
+  const c = t.slice(0, max)
+  return `${c.slice(0, Math.max(c.lastIndexOf(' '), max - 12))}…`
+}
+
+/** Ses mots en sous-titres, trois par trois, blancs et gras, comme ses reels montés. */
+function Subtitles({ text, on }: { text: string; on: boolean }) {
+  const words = clean(text).split(' ').filter(Boolean).slice(0, 24)
+  const [k, setK] = useState(0)
+  useEffect(() => {
+    if (!on || !words.length) return
+    const t = setInterval(() => setK((v) => (v + 1) % Math.ceil(words.length / 3)), 900)
+    return () => clearInterval(t)
+  }, [on, words.length])
+  if (!words.length) return null
+  return (
+    <motion.p key={k} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+      className="absolute inset-x-3 bottom-[18%] z-10 text-center text-[20px] font-black leading-tight text-white [text-shadow:0_2px_0_#000,0_0_12px_rgba(0,0,0,.8)]">
+      {words.slice(k * 3, k * 3 + 3).join(' ')}
+    </motion.p>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Refaire un reel viral                                               */
+/* ------------------------------------------------------------------ */
+
+export type SceneReel = ScenePost & { author: string; authorPhoto?: string | null }
+const D_COPY = [2600, 4200]
+
+/** Le reel de son concurrent, puis le même texte sur son prompteur, sa tête qui filme dessous. */
+export function CopyScene({ reel, text, photo, video, on }: { reel: SceneReel; text: string; photo?: string | null; video?: string | null; on: boolean }) {
+  const s = useLoopSteps(D_COPY, on)
+  const lines = cutAt(clean(text), 140).split(' ').reduce<string[]>((acc, w) => { const l = acc[acc.length - 1]; if (l && (l + ' ' + w).length <= 22) acc[acc.length - 1] = `${l} ${w}`; else acc.push(w); return acc }, [])
+  const [k, setK] = useState(0)
+  useEffect(() => {
+    if (!on || s !== 1) { setK(0); return }
+    const t = setInterval(() => setK((v) => Math.min(v + 1, lines.length - 1)), 650)
+    return () => clearInterval(t)
+  }, [on, s, lines.length])
+  return (
+    <IPhone>
+      <motion.div initial={false} animate={{ opacity: s === 0 ? 1 : 0, scale: s === 0 ? 1 : 0.94 }} transition={{ duration: 0.45, ease }} className="absolute inset-0">
+        <Pill>Le reel qui a percé</Pill>
+        <ReelTile post={reel} className="absolute left-[38px] top-[88px] h-[420px] w-[210px]"
+          label={<span className="absolute left-2 top-2 flex max-w-[85%] items-center gap-1.5 rounded-full bg-black/65 py-0.5 pl-0.5 pr-2 text-[11px] font-semibold text-white"><Face src={reel.authorPhoto} size={18} /><span className="truncate">@{reel.author}</span></span>} />
+      </motion.div>
+      <motion.div initial={false} animate={{ opacity: s === 1 ? 1 : 0 }} transition={{ duration: 0.45, ease }} className="absolute inset-0 bg-black">
+        <div className="absolute inset-x-0 top-0 h-[44%] overflow-hidden">
+          <span className="absolute inset-x-3 top-[46%] h-[30px] rounded-lg bg-white/[0.08]" />
+          <motion.div animate={{ y: 120 - k * 30 }} transition={{ duration: 0.45, ease }} className="absolute inset-x-0 top-[22px] px-5 text-center text-[19px] font-extrabold leading-[30px]">
+            {lines.map((l, i) => <p key={i} className={i === k ? 'text-white' : i === k + 1 ? 'text-neutral-500' : 'text-neutral-700'}>{l}</p>)}
+          </motion.div>
+        </div>
+        <div className="absolute inset-x-0 bottom-0 h-[56%] overflow-hidden"><MeFace photo={photo} video={video} /></div>
+        <span className="absolute bottom-4 right-4 z-10 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white"><motion.span animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1.2, repeat: Infinity }} className="h-2 w-2 rounded-full bg-[#ff3b30]" />REC</span>
+        <span className="absolute left-4 bottom-4 z-10 rounded-full bg-[#dafc68] px-2 py-0.5 text-[11px] font-bold text-black">Ton prompteur</span>
+      </motion.div>
+    </IPhone>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Veille concurrents                                                  */
+/* ------------------------------------------------------------------ */
+
+export type SceneRival = { handle: string; photo?: string | null; thumb?: string | null; video?: string | null; views?: number | null; caption?: string }
+
+/** « Tes concurrents, ce matin » : leurs posts qui ont percé arrivent un par un, comme dans la molette. */
+export function WatchScene({ items, on }: { items: SceneRival[]; on: boolean }) {
+  const list = items.slice(0, 3)
+  const s = useLoopSteps([700, 700, 700, 3800], on)
+  return (
+    <IPhone>
+      <Pill top={52}>Tes concurrents, ce matin</Pill>
+      <div className="absolute inset-x-3.5 top-[100px] grid gap-2.5">
+        {list.map((c, i) => (
+          <motion.div key={c.handle} initial={false} animate={{ opacity: s > i ? 1 : 0, y: s > i ? 0 : 18 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }} className={`${card} flex gap-3 p-2.5`}>
+            <ReelTile post={{ thumb: c.thumb, video: c.video }} className="h-[86px] w-[60px] shrink-0 !rounded-lg !shadow-none" />
+            <div className="min-w-0 py-0.5">
+              <p className="flex items-center gap-1.5 text-[12.5px] font-semibold"><Face src={c.photo} size={16} /><span className="truncate">@{c.handle}</span></p>
+              {c.caption ? <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-neutral-600">{c.caption}</p> : null}
+              {c.views ? <span className="mt-1.5 inline-block rounded-full bg-[#111] px-2 py-0.5 text-[11px] font-bold text-white">{fr(c.views)} vues</span> : null}
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </IPhone>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Publier sur 7 réseaux                                               */
+/* ------------------------------------------------------------------ */
+
+const D_NETS = [900, 900, 900, 900, 3400]
+
+/**
+ * Son contenu en haut, puis un post par réseau qui arrive, avec son nom et sa photo.
+ * Sur LinkedIn : le texte part tel quel sur X, Threads et Facebook, et en reel sur Instagram, TikTok et YouTube.
+ */
+export function NetsScene({ post, profile, net, on }: { post: ScenePost; profile: SceneProfile; net: string; on: boolean }) {
+  const s = useLoopSteps(D_NETS, on)
+  const li = net === 'linkedin'
+  const text = cutAt(clean(post.caption), 110)
+  const written: NetKey[] = li ? ['twitter', 'threads', 'facebook'] : ['linkedin', 'twitter', 'threads']
+  const others: NetKey[] = (li ? ['instagram', 'tiktok', 'youtube'] : (['instagram', 'tiktok', 'youtube', 'facebook'] as NetKey[]).filter((x) => x !== net))
+  const name = profile.name || `@${profile.handle}`
+  return (
+    <IPhone>
+      <p className="absolute inset-x-0 top-[36px] text-center text-[12.5px] font-semibold">{li ? '1 post → 7 réseaux' : '1 vidéo → 7 réseaux'}</p>
+      {li
+        ? <div className={`${card} absolute inset-x-6 top-[62px] h-[140px] overflow-hidden p-2.5`}><p className="flex items-center gap-1.5 text-[11.5px] font-semibold"><Face src={profile.photo} size={18} />{name}<span className="ml-auto"><Dot n="linkedin" size={16} /></span></p><p className="mt-1.5 line-clamp-6 text-[11px] leading-snug text-neutral-700">{text}</p></div>
+        : <ReelTile post={{ thumb: post.thumb, video: post.video }} className="absolute left-1/2 top-[62px] h-[150px] w-[86px] -translate-x-1/2" />}
+      <div className="absolute inset-x-3 top-[226px] grid gap-2">
+        {written.map((w, i) => (
+          <motion.div key={w} initial={false} animate={{ opacity: s > i ? 1 : 0, y: s > i ? 0 : -30, scale: s > i ? 1 : 0.6, rotate: s > i ? [-1.2, 1, -0.6][i] : 0 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+            className={`${card} h-[88px] overflow-hidden px-3 py-2`}>
+            <p className="flex items-center gap-2 text-[12px] font-semibold"><Face src={profile.photo} size={22} /><span className="truncate">{name}</span><span className="ml-auto"><Dot n={w} size={18} /></span></p>
+            <p className="mt-1 line-clamp-3 text-[11.5px] leading-snug text-neutral-800">{text}</p>
+          </motion.div>
+        ))}
+      </div>
+      <motion.div initial={false} animate={{ opacity: s >= 3 ? 1 : 0 }} transition={{ duration: 0.35 }} className="absolute inset-x-0 top-[524px] flex items-center justify-center gap-1.5">
+        <span className="mr-1 text-[11px] font-semibold text-neutral-500">{li ? 'et en reel sur' : 'et aussi'}</span>
+        {others.map((x) => <Dot key={x} n={x} size={18} />)}
+      </motion.div>
+      <Flash on={s === 4} />
+    </IPhone>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Contenus en cascade                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Sa vidéo qui a marché devient un post LinkedIn (sa légende s'écrit, avec son image) ;
+ * sur LinkedIn, son post devient une vidéo à sa tête, sous-titrée. Empire écrit le vrai post à partir de ce qu'il dit.
+ */
+export function CascadeScene({ post, profile, toLinkedin, video, on }: { post: ScenePost; profile: SceneProfile; toLinkedin: boolean; video?: string | null; on: boolean }) {
+  const text = clean(post.caption)
+  const words = text.split(' ').filter(Boolean).reduce<string[]>((acc, w) => (acc.join(' ').length + w.length < 150 ? [...acc, w] : acc), [])
+  const [k, setK] = useState(0)
+  useEffect(() => {
+    if (!on || !toLinkedin) return
+    setK(0)
+    const t = setInterval(() => setK((v) => (v >= words.length + 14 ? 0 : v + 1)), 110)
+    return () => clearInterval(t)
+  }, [on, toLinkedin, words.length])
+  const shown = Math.min(k, words.length)
+  const name = profile.name || `@${profile.handle}`
+  if (!toLinkedin) return (
+    <IPhone>
+      <div className={`${card} absolute inset-x-5 top-[44px] overflow-hidden p-2.5`}>
+        <p className="flex items-center gap-1.5 text-[11.5px] font-semibold"><Face src={profile.photo} size={18} />{name}<span className="ml-auto"><Dot n="linkedin" size={16} /></span></p>
+        <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-neutral-700">{text}</p>
+      </div>
+      <motion.span initial={{ scaleY: 0 }} animate={{ scaleY: on ? 1 : 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="absolute left-1/2 top-[126px] h-[22px] w-[3px] origin-top -translate-x-1/2 rounded bg-[#dafc68]" />
+      <div className="absolute left-1/2 top-[156px] h-[380px] w-[214px] -translate-x-1/2 overflow-hidden rounded-2xl bg-black shadow-[0_18px_40px_rgba(0,0,0,0.3)]">
+        <MeFace photo={profile.photo} video={video} />
+        <span className="absolute left-2 top-2 z-10 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">Ton post, en vidéo</span>
+        <Subtitles text={text} on={on} />
+      </div>
+    </IPhone>
+  )
+  return (
+    <IPhone>
+      <ReelTile post={post} className="absolute left-1/2 top-[40px] h-[150px] w-[86px] -translate-x-1/2" />
+      <motion.span initial={{ scaleY: 0 }} animate={{ scaleY: on ? 1 : 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="absolute left-1/2 top-[196px] h-[22px] w-[3px] origin-top -translate-x-1/2 rounded bg-[#dafc68]" />
+      <div className={`${card} absolute inset-x-3.5 top-[226px] overflow-hidden`}>
+        <p className="flex items-center gap-2 px-3 pt-3 text-[12.5px] font-semibold"><Face src={profile.photo} size={26} /><span className="min-w-0"><span className="block truncate">{name}</span><span className="block text-[10.5px] font-normal text-neutral-500">Post LinkedIn</span></span><span className="ml-auto"><Dot n="linkedin" size={18} /></span></p>
+        <p className="h-[88px] px-3 py-2 text-[12px] leading-snug">
+          {words.slice(0, shown).join(' ')}{shown >= words.length && words.join(' ').length < text.length ? '…' : ''}
+          {shown < words.length && <motion.span animate={{ opacity: [1, 0, 1] }} transition={{ duration: 0.8, repeat: Infinity }} className="ml-0.5 inline-block h-3 w-[2px] translate-y-0.5 bg-neutral-900" />}
+        </p>
+        <div className="relative h-[150px] overflow-hidden"><Media post={{ thumb: post.thumb }} /></div>
+        <motion.p initial={false} animate={{ opacity: shown >= words.length ? 1 : 0.25 }} className="flex items-center gap-1.5 border-t border-black/[0.05] px-3 py-2.5 text-[11.5px] font-semibold text-[#0a66c2]">✓ Prêt à publier</motion.p>
+      </div>
+    </IPhone>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Message aux nouveaux abonnés                                        */
+/* ------------------------------------------------------------------ */
+
+const D_WELCOME = [1200, 1100, 1100, 3600]
+
+/** Un nouvel abonné arrive ; ton message part tout seul, dans ses messages privés. Le texte est un exemple : il écrit le sien. */
+export function WelcomeScene({ profile, followers, on }: { profile: SceneProfile; followers?: number | null; on: boolean }) {
+  const s = useLoopSteps(D_WELCOME, on)
+  const msgs = ['Salut, merci pour l’abonnement ! 🙌', 'Je t’envoie ma ressource gratuite ?']
+  return (
+    <IPhone>
+      <div className="absolute inset-x-0 top-[34px] flex flex-col items-center gap-1 border-b border-black/[0.06] pb-3">
+        <Face src={profile.photo} size={48} />
+        <p className="text-[13px] font-semibold">{profile.name || `@${profile.handle}`}</p>
+        {followers != null && <p className="text-[11px] text-neutral-500">{fr(followers)} abonnés</p>}
+      </div>
+      <motion.div initial={false} animate={{ opacity: s >= 1 ? 1 : 0, y: s >= 1 ? 0 : -14 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+        className={`${card} absolute inset-x-3.5 top-[150px] flex items-center gap-2.5 p-2.5`}>
+        <Face size={30} />
+        <p className="text-[12px] leading-tight"><b>Nouvel abonné</b><span className="block text-[11px] text-neutral-500">vient de s’abonner à toi</span></p>
+      </motion.div>
+      <div className="absolute inset-x-3.5 top-[226px] grid justify-items-end gap-1.5">
+        {msgs.map((t, i) => (
+          <motion.p key={t} initial={false} animate={{ opacity: s >= i + 2 ? 1 : 0, y: s >= i + 2 ? 0 : 10 }} transition={{ duration: 0.3 }}
+            className="max-w-[86%] rounded-[18px] rounded-br-[4px] bg-[#dafc68] px-3 py-2 text-[13px] font-semibold leading-snug text-black">{t}</motion.p>
+        ))}
+        <motion.p initial={false} animate={{ opacity: s >= 3 ? 1 : 0 }} className="text-[11px] text-neutral-500">✓ Envoyé tout seul</motion.p>
+      </div>
+      <p className="absolute inset-x-0 bottom-[26px] text-center text-[11px] text-neutral-500">Exemple de message : tu écris le tien.</p>
+    </IPhone>
+  )
+}

@@ -17,7 +17,7 @@ import { fmtViews, shortCaption, useCompetitors, type Profile, type ProfilePost,
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
-import { RepostScene } from './cardScenes'
+import { CascadeScene, CopyScene, NetsScene, RepostScene, WatchScene, WelcomeScene } from './cardScenes'
 
 const ease = [0.22, 1, 0.36, 1] as const
 export type WowBlock = { key: string; visual?: Visual; formats?: Remake[] }
@@ -611,8 +611,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     out.push({
       key: 'copy', tag: TAG.idees,
       title: <>Refais le reel à <b className="text-empire">{fmtViews(r.views)} vues</b> de @{r.author}.</>,
-      src: <><Source thumb={r.thumb} video={r.video} views={r.views} handle={r.author} photo={r.authorPhoto} /><Magic /></>,
-      stage: () => <PrompterOut text={text} photo={photo} video={video} />,
+      sub: 'Son texte devient ton prompteur. Tu le redis avec tes mots, Empire monte.',
+      stage: (on) => <CopyScene reel={{ thumb: r.thumb, video: r.video, views: r.views, author: r.author || '', authorPhoto: r.authorPhoto }} text={text} photo={photo} video={video} on={on} />,
       btn: { label: 'Le refaire avec ma tête', action: 'copy' },
       more: [{ label: 'Me filmer maintenant', action: 'copy', film }, { label: 'Le cloner sans me filmer', action: 'clone' }],
     })
@@ -643,17 +643,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     out.push({
       key: 'watch', tag: TAG.idees,
       title: <>Ce qui a marché chez <b className="text-empire">tes concurrents</b>, prêt à reprendre.</>,
-      stage: () => (
-        <div className="grid grid-cols-3 justify-items-center gap-3">
-          {ideas.map((c, i) => (
-            <motion.div key={c.handle} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12, duration: 0.4, ease }} className="grid justify-items-center gap-2">
-              <Source thumb={c.best.thumb} video={c.best.video} views={c.best.views} handle={c.handle} photo={c.photo} className="w-[104px]" />
-              <span className="text-[12px] font-medium text-neutral-400">{what[i]}</span>
-              {SHOW_FOLLOW && <FollowBtn handle={c.handle} />}
-            </motion.div>
-          ))}
-        </div>
-      ),
+      sub: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis.',
+      stage: (on) => <WatchScene items={ideas.map((c) => ({ handle: c.handle, photo: c.photo, thumb: c.best.thumb, video: c.best.video, views: c.best.views, caption: c.best.caption }))} on={on} />,
       btn: { label: 'En recevoir chaque matin', action: 'watch' },
     })
   }
@@ -663,8 +654,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     title: li
       ? <>Ton post LinkedIn, <b className="text-empire">sur 7 réseaux : tel quel sur 4, en reel sur 3.</b></>
       : <>Ton post à {fmtViews(top.views)} vues, <b className="text-empire">publié sur 7 réseaux d’un coup.</b></>,
-    src: li ? undefined : <><Source thumb={top.thumb} video={top.video} views={top.views} className="hidden w-[110px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>,
-    stage: (on) => (li ? <LinkedInNetsOut post={top} profile={profile} bg={remake?.reel || ideas[0]?.best || null} on={on} /> : <NetsOut post={top} profile={profile} on={on} />),
+    sub: 'Tu dis oui une fois à ton contenu.',
+    stage: (on) => <NetsScene post={top} profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Publier partout', action: 'nets' },
   })
 
@@ -676,10 +667,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       title: toLi
         ? <>Ta vidéo à <b className="text-empire">{fmtViews(top.views)} vues</b> devient un post LinkedIn.</>
         : <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> devient une vidéo.</>,
-      src: toLi
-        ? <><Source thumb={top.thumb} video={top.video} views={top.views} className="hidden w-[110px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>
-        : <><LinkedInCard post={top} profile={profile} className="hidden w-[200px] sm:block" /><span className="hidden sm:flex"><Magic /></span></>,
-      stage: (on) => <CascadeOut post={top} profile={profile} toLinkedin={toLi} video={video} on={on} />,
+      sub: toLi ? 'Empire écrit le post à partir de ce que tu dis dans ta vidéo.' : 'Ta tête, tes mots, sous-titrés.',
+      stage: (on) => <CascadeScene post={top} profile={profile} toLinkedin={toLi} video={video} on={on} />,
       btn: { label: toLi ? 'En faire un post LinkedIn' : 'En faire une vidéo', action: 'cascade' },
     })
   }
@@ -687,17 +676,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   out.push({
     key: 'welcome', tag: TAG.clients,
     title: <>Chaque nouvel abonné <b className="text-empire">reçoit ton message.</b></>,
-    src: (
-      <>
-        <div className="grid w-[112px] shrink-0 justify-items-center gap-1 rounded-2xl bg-white/[0.04] p-3 text-center">
-          <Pic src={photo} className="h-14 w-14 rounded-full" />
-          {profile.followers != null && <b className="text-[22px] leading-none">{fmtViews(profile.followers)}</b>}
-          <span className="text-[12px] text-neutral-400">abonnés</span>
-        </div>
-        <Magic />
-      </>
-    ),
-    stage: (on) => <WelcomeOut profile={profile} on={on} />,
+    sub: 'Il part tout seul, dans ses messages privés. Tu écris le message une fois.',
+    stage: (on) => <WelcomeScene profile={profile} followers={profile.followers} on={on} />,
     btn: { label: 'Activer', action: 'welcome' },
   })
   return out
