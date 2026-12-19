@@ -24,10 +24,10 @@ export const OFFERS: readonly Offer[] = [
   {
     id: 'idees', name: 'Idées en vues', tagline: 'Pour faire tes premières vues', price: 49, heading: 'Inclus',
     rows: [
-      { label: 'Ce qui marche dans ta niche', desc: 'Les posts à +1 million de vues, sur 20+ réseaux' },
+      { label: 'Ce qui marche dans ta niche', desc: 'Classe les posts viraux et suis les prochaines publications des créateurs' },
       { label: 'Envoie tes idées à Empire', desc: 'Un reel, une note, un vocal, connecté à tes idées' },
       { label: 'Copier un reel viral', desc: 'Script et montage d’un reel à 1 million de vues' },
-      { label: 'Tes idées en formats viraux', desc: 'Réagir, Classement, Devine, Pour ou contre, Citation, Questions' },
+      { label: 'Tes idées en formats viraux', desc: 'FAQ, tier list, pour ou contre et post illustré' },
       { label: 'Clone IA', desc: 'Ton visage sur les vidéos virales, sans te filmer' },
     ],
   },
@@ -40,21 +40,21 @@ export const OFFERS: readonly Offer[] = [
       { label: 'Réaction automatique', desc: 'Tu filmes tes prises une fois, Empire monte tes réactions tout seul' },
       { label: 'Écran de fin « Abonne-toi »', desc: 'Ta photo, ton nom et ta couleur sur les 5 dernières secondes' },
       { label: 'Reels d’essai automatiques', desc: 'Partagés tout seuls sur Instagram' },
-      { label: 'Clipping par ton équipe', desc: 'Elle repartage tes posts automatiquement' },
+      { label: 'Repartage automatique par ton équipe', desc: 'Tes collaborateurs relaient tes posts sur leurs comptes' },
       { label: 'Shooting photo IA', desc: 'Des photos pro de toi, sans photographe' },
-      { label: 'Live chaque semaine', desc: 'Et la communauté WhatsApp' },
-      { label: 'API Empire', desc: 'Connecte Empire à tes outils' },
+      { label: 'Live chaque semaine', desc: 'Retrouve Kevin en direct et rejoins la communauté WhatsApp' },
+      { label: 'API Empire', desc: 'Récupère tes contenus depuis Make ou tes propres outils' },
     ],
   },
   {
     id: 'clients', name: 'Abonnés en clients', tagline: 'Pour transformer ton audience en ventes', price: 499, tiers: [499, 799], heading: 'Tout Vues en abonnés, plus',
     rows: [
       { label: 'Message automatique aux abonnés', desc: 'Sa réponse devient un lead' },
-      { label: 'Posts de vente automatiques', desc: 'Stories, carrousels, reels, chaque semaine' },
+      { label: 'Posts de vente automatiques', desc: 'Republie chaque semaine les stories, carrousels et posts LinkedIn qui ont vendu' },
       { label: 'Commentaire vers DM', desc: 'Un mot commenté, ta ressource en DM' },
       { label: 'Newsletter de vente', desc: 'Ton meilleur reel devient une newsletter' },
-      { label: 'Montage de tes vidéos longues', desc: 'Notre équipe monte tes vidéos longues' },
-      { label: 'Tes vidéos longues en formats viraux', desc: 'Découpées dans les formats qui marchent' },
+      { label: 'Montage de tes vidéos longues', desc: 'Interview IA ou autre format long, notre équipe s’occupe du montage.' },
+      { label: 'Tes vidéos longues en formats viraux', desc: 'Notre équipe découpe les meilleurs moments de tes interviews, tier lists et réactions.' },
     ],
   },
 ]
@@ -221,4 +221,15 @@ export function seasonOfferName(d = new Date()): string {
   if (m <= 8) return 'Offre d’été'
   if (m === 9) return 'Offre de rentrée'
   return 'Offre d’automne'
+}
+
+/** Repère de saison pour les boutons du site et de la fenêtre d’offre. */
+export function seasonOfferEmoji(d = new Date()): string {
+  const m = d.getMonth() + 1
+  if (m === 12) return '🎄'
+  if (m <= 2) return '❄️'
+  if (m <= 5) return '🌱'
+  if (m <= 8) return '☀️'
+  if (m === 9) return '🎒'
+  return '🍂'
 }

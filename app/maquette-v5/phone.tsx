@@ -6,13 +6,13 @@
  */
 
 import { createContext, useContext, useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUp, BatteryFull, Bookmark, Check, ChevronLeft, Clapperboard, Compass, Heart, Home, Link2, Lock, MessageCircle, MousePointer2, Search, Send, Signal, Sparkles, SquarePlus } from 'lucide-react'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { useProfile } from './profile'
 
 export const ease = [0.22, 1, 0.36, 1] as const
-export const KEVIN = '/founders/kevin-ig.jpg'
+export const KEVIN = '/maquette-v5/kevin-rue.jpg'
 const INK = '#17191c'
 
 /* ------------------------------------------------------------------ */
@@ -37,12 +37,15 @@ export function useChainGo(play: boolean, ms: number) {
  */
 export function useSteps(durations: number[], play: boolean, onDone: () => void, intro = false) {
   const speed = useContext(SpeedCtx)
-  const start = intro && !useContext(ChainCtx) ? 1 : 0
+  const chained = useContext(ChainCtx)
+  const still = useReducedMotion()
+  const start = intro && !chained ? 1 : 0
   const [step, setStep] = useState(start)
   const done = useRef(onDone)
   done.current = onDone
   useEffect(() => {
-    if (!play) return
+    if (!play || still) return
+    setStep(start)
     let i = start
     let t: ReturnType<typeof setTimeout>
     const next = () => {
@@ -56,34 +59,37 @@ export function useSteps(durations: number[], play: boolean, onDone: () => void,
     next()
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play])
-  return step
+  }, [play, still])
+  return still ? Math.max(0, durations.length - 1) : step
 }
 
 /** Devient vrai un certain temps après le début d'une étape : c'est le moment où le curseur clique. */
 export function useAfter(active: boolean, ms: number) {
   const speed = useContext(SpeedCtx)
+  const still = useReducedMotion()
   const [on, setOn] = useState(false)
   useEffect(() => {
+    if (still) return
     if (!active) { setOn(false); return }
     const t = setTimeout(() => setOn(true), ms / speed)
     return () => clearTimeout(t)
-  }, [active, ms, speed])
-  return on
+  }, [active, ms, speed, still])
+  return still ? active : on
 }
 
 /** Une suite d'apparitions à l'intérieur d'une étape : rend le nombre d'éléments déjà montrés. */
 export function useSeq(active: boolean, times: number[]) {
   const speed = useContext(SpeedCtx)
+  const still = useReducedMotion()
   const [n, setN] = useState(0)
   useEffect(() => {
-    if (!active) return
+    if (!active || still) return
     setN(0)
     const ts = times.map((ms, i) => setTimeout(() => setN(i + 1), ms / speed))
     return () => ts.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active])
-  return n
+  }, [active, still])
+  return still ? (active ? times.length : 0) : n
 }
 
 export const total = (d: number[]) => d.reduce((a, b) => a + b, 0)
@@ -134,7 +140,7 @@ export function Phone({ children, scale }: { children: ReactNode; scale?: number
 
 export function Layer({ id, children, className = '' }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <motion.div key={id} initial={{ opacity: 0, scale: 0.965, filter: 'blur(8px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 1.03, filter: 'blur(6px)' }} transition={{ duration: 0.5, ease }} className={`absolute inset-0 ${className}`}>
+    <motion.div key={id} initial={{ opacity: 0, y: 8, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 1.005 }} transition={{ duration: 0.32, ease }} className={`absolute inset-0 ${className}`}>
       {children}
     </motion.div>
   )
@@ -245,24 +251,31 @@ export function Swarm({ from, to, duration = 1.1, delay = 0, stagger = 0.16, cli
 
 /** Un nombre qui monte jusqu'à sa valeur, en français. */
 export function Count({ to, ms = 1100, delay = 0 }: { to: number; ms?: number; delay?: number }) {
-  // Part de 60 % du chiffre : un compteur ne montre jamais « 0 vues » pendant qu'il attend.
   const from = Math.round(to * 0.6)
-  const [v, setV] = useState(from)
+  const ref = useRef<HTMLSpanElement>(null)
+  const still = useReducedMotion()
+  const format = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, ' ')
   useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (still) { el.textContent = format(to); return }
     let raf = 0
-    setV(from)
+    el.textContent = format(from)
     const t = setTimeout(() => {
       const t0 = performance.now()
       const tick = (now: number) => {
         const q = Math.min(1, (now - t0) / ms)
-        setV(Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))))
+        const next = format(Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))))
+        if (el.textContent !== next) el.textContent = next
         if (q < 1) raf = requestAnimationFrame(tick)
       }
       raf = requestAnimationFrame(tick)
     }, delay)
     return () => { clearTimeout(t); cancelAnimationFrame(raf) }
-  }, [to, ms, delay, from])
-  return <>{v.toLocaleString('fr-FR').replace(/\u202f/g, ' ')}</>
+    // La mise en forme est fixe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [to, from, ms, delay, still])
+  return <span ref={ref}>{format(from)}</span>
 }
 
 /** Un texte qui se tape, lettre par lettre. */

@@ -62,8 +62,8 @@ export function Modal({ onClose, children, wide = false, steady = false }: { onC
   }, [onClose])
   return (
     <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" initial={{ opacity: steady ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ duration: 0.3, ease }} className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl sm:p-8 ${wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-md'}`}>
-        <button type="button" aria-label="Fermer" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-neutral-500 hover:bg-white/5 hover:text-white"><X className="h-5 w-5" /></button>
+      <motion.div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ duration: 0.3, ease }} className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl sm:p-8 ${wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-md'}`}>
+        <button type="button" aria-label="Fermer" onClick={onClose} className="absolute right-2 top-2 z-20 flex h-11 w-11 items-center justify-center rounded-lg text-neutral-400 hover:bg-white/5 hover:text-white"><X className="h-5 w-5" /></button>
         {children}
       </motion.div>
     </motion.div>

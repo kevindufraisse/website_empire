@@ -7,7 +7,7 @@
  * - AnalysisSheet : son analyse (son compte et ses concurrents lus), une recommandation claire par fonctionnalité, toute l'analyse contre son email.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, Check, Loader2, Smartphone, UserRound } from 'lucide-react'
 import { Modal } from './gates'
 import { NetIcon, type Net } from '../maquette-v2/ui'
@@ -16,7 +16,8 @@ import { WowList, useWowCards, useWowSnapshot, type ContentIdea } from './wow'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { type FilmAsk } from './film'
 import { median } from './insight'
-import { fetchViralMany, fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
+import { useDiscovery } from './discovery'
+import { fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
 
 /** Sa photo, et l'icône de son réseau. Si la photo ne charge pas : une icône, jamais un rond vide. */
 function Avatar({ src, net }: { src?: string | null; net: Net }) {
@@ -190,29 +191,15 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
 /* ------------------------------------------------------------------ */
 
 // Le mur montre de vrais reels viraux d'autres créateurs (recherche Empire, vraies vues), jamais ceux de Kevin.
-// En attendant la réponse : des cartes vides qui scintillent, jamais des visages pris au hasard.
 type WallItem = { img: string; views?: number }
-const WALL_FALLBACK: WallItem[] = Array.from({ length: 12 }, () => ({ img: '' }))
-const WALL_QUERIES = ['entrepreneur', 'business']
-
 function useWall(): WallItem[] {
-  const [list, setList] = useState<WallItem[]>(WALL_FALLBACK)
-  useEffect(() => {
-    const c = new AbortController()
-    fetchViralMany(WALL_QUERIES, c.signal).then((lists) => {
-      const seen = new Set<string>()
-      const reels = lists.flat().filter((r) => r.thumb && r.views >= 50000 && !seen.has(r.url) && !!seen.add(r.url)).sort((a, b) => b.views - a.views).slice(0, 20)
-      if (reels.length >= 4) setList(reels.map((r) => ({ img: r.thumb, views: r.views })))
-    })
-    return () => c.abort()
-  }, [])
-  return list
+  return useDiscovery().reels.map(r => ({ img: r.thumb, views: r.views }))
 }
 
 function WallCard({ it, hot }: { it: WallItem; hot: boolean }) {
   return (
     <div className="relative h-[150px] w-[86px] shrink-0 overflow-hidden rounded-xl bg-white/[0.04] ring-1 ring-white/10 sm:h-[176px] sm:w-[100px]">
-      {it.img ? <Img src={it.img} className="h-full w-full" /> : <span className="absolute inset-0 animate-pulse bg-white/[0.06]" />}
+      {it.img ? <Img src={it.img} className="h-full w-full" /> : <span className="absolute inset-0 bg-gradient-to-b from-white/[0.08] to-white/[0.025]" />}
       <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
       {it.views ? <span className="absolute bottom-1.5 left-1.5 text-[11px] font-semibold tabular-nums text-white">{fmtViews(it.views)}</span> : null}
       {hot && it.img && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-empire shadow-[0_0_8px_#dafc68]" />}
@@ -220,15 +207,17 @@ function WallCard({ it, hot }: { it: WallItem; hot: boolean }) {
   )
 }
 
-function WallRow({ items, reverse, seconds }: { items: WallItem[]; reverse?: boolean; seconds: number }) {
-  const still = useReducedMotion()
-  // Quatre fois la liste : de quoi couvrir un grand écran, et la boucle reprend à mi-chemin sans saut.
-  const list = [...items, ...items, ...items, ...items]
+function WallRow({ items, reverse, seconds, active }: { items: WallItem[]; reverse?: boolean; seconds: number; active: boolean }) {
+  const list = [...items, ...items]
   return (
     <div className="overflow-hidden">
-      <motion.div className="flex w-max gap-2.5" animate={still ? undefined : { x: reverse ? ['-50%', '0%'] : ['0%', '-50%'] }} transition={{ duration: seconds, repeat: Infinity, ease: 'linear' }}>
+      <div className="empire-wall-row flex w-max gap-2.5" style={{
+        animationDuration: seconds + 's',
+        animationDirection: reverse ? 'reverse' : 'normal',
+        animationPlayState: active ? 'running' : 'paused',
+      }}>
         {list.map((it, i) => <WallCard key={i} it={it} hot={i % 5 === 2} />)}
-      </motion.div>
+      </div>
     </div>
   )
 }
@@ -239,20 +228,22 @@ function WallRow({ items, reverse, seconds }: { items: WallItem[]; reverse?: boo
  */
 export function ReelWall() {
   const still = useReducedMotion()
+  const ref = useRef<HTMLDivElement>(null)
+  const visible = useInView(ref, { margin: '100px 0px' })
   const base = useWall()
-  // Au moins 12 cartes par rangée, sinon un grand écran voit le bout du mur.
-  const wall = base.length >= 12 ? base : Array.from({ length: Math.ceil(12 / Math.max(1, base.length)) }, () => base).flat()
+  // Chaque moitié couvre un grand écran avant de reprendre au début.
+  const wall = base.length >= 20 ? base : Array.from({ length: Math.ceil(20 / Math.max(1, base.length)) }, () => base).flat().slice(0, 20)
   return (
-    <div className="mt-8 flex w-screen max-w-none flex-col items-center sm:mt-10">
+    <div ref={ref} className="mt-8 flex w-screen max-w-none flex-col items-center sm:mt-10">
     <div aria-hidden className="relative w-full select-none" style={{ maskImage: 'linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)' }}>
       <div className="space-y-2.5">
-        <WallRow items={wall} seconds={80} />
-        <div className="hidden sm:block"><WallRow items={[...wall].reverse()} reverse seconds={95} /></div>
+        <WallRow items={wall} seconds={80} active={visible && !still} />
+        <div className="hidden sm:block"><WallRow items={[...wall].reverse()} reverse seconds={95} active={visible && !still} /></div>
       </div>
     </div>
       <p className="mt-4 flex items-center justify-center gap-2 px-4 text-center text-[13px] text-neutral-400">
         <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-empire opacity-50" /><span className="relative inline-flex h-2 w-2 rounded-full bg-empire" /></span>
-        Les reels qui percent en ce moment, trouvés par Empire
+        Des reels repérés par Empire
       </p>
     </div>
   )

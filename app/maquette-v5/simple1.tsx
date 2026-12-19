@@ -6,9 +6,11 @@
  * Long finit sur `BurstFrame` (chain.tsx), où MCP reprend.
  */
 
-import { useContext, useEffect, useState, type ReactNode } from 'react'
-import { motion } from 'framer-motion'
-import { Check, Scissors } from 'lucide-react'
+import { useContext, useEffect, useRef, type ReactNode } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { useDiscovery } from './discovery'
+import { Gesture } from './gesture'
+import { Check, Scissors, Mic, AudioLines, Video } from 'lucide-react'
 import { Avatar, Cursor, Detect, Img, KEVIN, Pill, SpeedCtx, card, useAfter, useChainGo, useSeq, useSteps, type SceneProps } from './phone'
 import { shortCaption, useCompetitors, useProfile } from './profile'
 import { BURST5, BURST_ORIGIN, BURST_W, Boom, BurstFrame, ClipCard, Flash } from './chain'
@@ -41,28 +43,33 @@ function Vid({ src, poster }: { src: string; poster: string }) {
 
 /** Un calque qui apparaît ou s'efface sans jamais sauter : rendu tel quel au montage. */
 function Fade({ on, className = '', children }: { on: boolean; className?: string; children?: ReactNode }) {
-  return <motion.div initial={false} animate={{ opacity: on ? 1 : 0 }} transition={{ duration: 0.4 }} className={`pointer-events-none ${className}`}>{children}</motion.div>
+  return <motion.div initial={false} animate={{ opacity: on ? 1 : 0, y: on ? 0 : 4 }} transition={{ duration: on ? 0.32 : 0.18, ease: [0.22, 1, 0.36, 1] }} className={`pointer-events-none ${className}`}>{children}</motion.div>
 }
 
 /** Un compteur qui s'emballe jusqu'à sa valeur. */
 function Run({ to, from = 0, ms = 1200, delay = 0, fmt = fr }: { to: number; from?: number; ms?: number; delay?: number; fmt?: (n: number) => string }) {
   const speed = useContext(SpeedCtx)
-  const [v, setV] = useState(from)
+  const still = useReducedMotion()
+  const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (still) { el.textContent = fmt(to); return }
     let raf = 0
-    setV(from)
+    el.textContent = fmt(from)
     const t = setTimeout(() => {
       const t0 = performance.now()
       const tick = (now: number) => {
         const q = Math.min(1, (now - t0) / (ms / speed))
-        setV(Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))))
+        const next = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))))
+        if (el.textContent !== next) el.textContent = next
         if (q < 1) raf = requestAnimationFrame(tick)
       }
       raf = requestAnimationFrame(tick)
     }, delay / speed)
     return () => { clearTimeout(t); cancelAnimationFrame(raf) }
-  }, [to, from, ms, delay, speed])
-  return <>{fmt(v)}</>
+  }, [to, from, ms, delay, speed, fmt, still])
+  return <span ref={ref}>{fmt(from)}</span>
 }
 
 /** Ta signature sous ton reel. */
@@ -113,42 +120,98 @@ export function CopyEndFrame() {
 }
 
 /** La carte de l'original et celle de ta version, côte à côte. */
-const SRC_CARD = { left: 12, top: 120, width: 126, height: 224, borderRadius: 16 }
-const MINE_CARD = { left: 148, top: 120, width: 126, height: 224, borderRadius: 16 }
 
 /** Copie : le reel qui a percé, ta version glisse à côté, puis prend tout l'écran et double les vues. */
-export const D_COPY = [2600, 2800, 3000]
+function EditTimeline({long=false}:{long?:boolean}) {
+  const clips = long ? BURST5.map(b=>b.img) : [A+'/strip-source.jpg',A+'/strip-moi.jpg',A+'/strip-source.jpg',A+'/strip-moi.jpg']
+  return <div className="absolute inset-x-3 top-[381px] text-white" style={long?{top:326}:undefined}>
+    <p className="mb-3 flex items-center justify-between text-[13px] font-semibold"><span className="flex items-center gap-1 text-empire"><Scissors size={14}/>{long?'5 extraits sélectionnés':'Script récupéré'}</span><span>{long?'Montage auto':'Coupes auto'}</span></p>
+    <div className="relative space-y-1.5 overflow-hidden rounded-lg bg-white/[.06] p-1.5">
+      <div className="flex justify-between font-mono text-[9px] text-white/65">{['00:00','00:05','00:10','00:15','00:20'].map(t=><span key={t}>{t}</span>)}</div>
+      <div className="flex h-[54px] gap-1">{clips.map((img,i)=><motion.img key={i} alt="" src={img} initial={{opacity:.25,y:10}} animate={{opacity:1,y:0}} transition={{delay:i*.29}} className="min-w-0 flex-1 rounded border border-empire object-cover"/>)}</div>
+      <div className="flex h-7 gap-1">{(long?['Les meilleurs','moments','en Reels']:['L’IA','pour écrire','ou réfléchir ?']).map((line,i)=><motion.span key={line} initial={{scaleX:0}} animate={{scaleX:1}} transition={{delay:.35+i*.56}} className="grid flex-auto origin-left place-items-center rounded bg-[#c4b5fd] text-[11px] font-bold text-black">{line}</motion.span>)}</div>
+      <div className="flex h-8 items-center justify-between rounded bg-[#144943] px-1">{Array.from({length:64},(_,i)=><i key={i} className="w-0.5 rounded bg-teal-300" style={{height:4+Math.abs(Math.sin(i*3.47)*Math.cos(i*.72))*26}}/>)}</div>
+      <motion.div initial={{x:0}} animate={{x:248}} transition={{duration:long?2.45:3.72,ease:'linear'}} className="absolute inset-y-0 left-1 w-0.5 bg-white shadow"><i className="absolute -left-1 h-3 w-2.5 rounded-b bg-white"/></motion.div>
+    </div>
+    <p className="mt-2 text-center text-xs text-empire">Sous-titres synchronisés</p>
+  </div>
+}
+
+const editLabels = ['Image d’ouverture','4 vignettes','3 blocs avec Claude']
+export const D_COPY = [2320,3030,3290,3550,2450]
+
+function MatchedGraphic({step,side,still}:{step:number;side:number;still:boolean}) {
+  const name = side ? 'moi' : 'source'
+  const transfer = (i:number) => ({
+    initial:still?false as const:{opacity:0,x:side?-136:0,scale:.8},
+    animate:{opacity:1,x:0,scale:1},
+    transition:{type:'spring' as const,stiffness:235,damping:23,delay:side?1.05+i*.29:.06+i*.12}
+  })
+  return <div className="relative h-[96px] rounded-t-xl bg-[#eeeef0]">
+    {step===0 ? <motion.img {...transfer(0)} src={A+'/match-'+name+'.jpg'} alt="" className="size-full rounded-t-xl object-cover"/> :
+    step===1 ? <div className="grid size-full grid-cols-2 grid-rows-2 gap-1 p-1">
+      {[0,1,2,3].map(i=><motion.div key={i} {...transfer(i)} className="rounded"
+        style={{backgroundImage:'url('+A+'/intro-'+name+'.jpg)',backgroundSize:'200% 200%',backgroundPosition:(i%2?'100%':'0%')+' '+(i>1?'100%':'0%')}}/>)}
+    </div> :
+    <div className="flex h-full flex-col items-center justify-center">
+      <motion.div {...transfer(0)} className="flex items-center gap-1 text-[11px] font-bold text-black"><img alt="" src="/tools/claude.png" className="size-5 rounded"/>Claude</motion.div>
+      <span className="h-2 w-px bg-neutral-400"/><span className="h-2 w-2/3 border-x border-t border-neutral-400"/>
+      <div className="grid w-full grid-cols-3 gap-0.5 px-0.5">{(side?['Accroche','Liste','Appel']:['Hook','List','CTA']).map((item,i)=>
+        <motion.span key={item} {...transfer(i+1)} className="flex h-10 flex-col items-center justify-center gap-1 rounded bg-white text-[8px] font-bold text-black shadow-sm">
+          <b className="rounded bg-[#dafc68] px-1 text-[10px]">{i+1}</b>{item}
+        </motion.span>)}</div>
+    </div>}
+  </div>
+}
+
 export function CopyScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_COPY, play, onDone)
   const profile = useProfile()
-  const boom = useAfter(s === 2 && play, 1650)
-  return (
-    <div className="absolute inset-0 overflow-hidden bg-[#0b0b0c] text-white">
-      <Fade on={s === 1} className="absolute inset-x-0 top-[66px] text-center text-[20px] font-semibold tracking-tight text-empire">Empire refait</Fade>
-
-      <motion.div initial={false} animate={s === 0 ? FULL : s === 1 ? SRC_CARD : { ...SRC_CARD, left: -150, opacity: 0 }} transition={MORPH} className="absolute overflow-hidden">
-        <Vid src={`${A}/copie-source.mp4`} poster="/demo/leadmagnet-source-20261104.jpg" />
-        <Fade on={s === 0} className="absolute inset-x-0 top-[440px] flex justify-center">
-          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.5 }} className={BADGE}>1,2 M vues</motion.span>
-        </Fade>
-      </motion.div>
-
-      <motion.div initial={false} animate={s === 0 ? { ...MINE_CARD, left: 300 } : s === 1 ? MINE_CARD : FULL} transition={s === 1 ? { ...MORPH, delay: 0.25 } : MORPH} className="absolute z-10 overflow-hidden">
-        <MineVid />
-        <Fade on={s === 1} className="absolute inset-0 rounded-[16px] ring-2 ring-inset ring-empire" />
-        <Fade on={s === 2} className="absolute inset-0">{s === 2 && <MineBadge boom={boom} run />}</Fade>
-      </motion.div>
-
-      <Fade on={s === 1} className="absolute top-[352px] flex w-full">
-        <p className="ml-3 w-[126px] text-center text-[11.5px] font-semibold text-white/60">Original</p>
-        <p className="ml-[10px] w-[126px] truncate text-center text-[11.5px] font-semibold text-empire">{profile ? `@${profile.handle}` : 'Ta version'}</p>
-      </Fade>
-
-      <Fade on={s === 0} className={`${STRIP} justify-center text-[12px] font-semibold text-white/60`}>Le reel qui a percé</Fade>
-      <Fade on={s === 2} className={`${STRIP} justify-center`}><MeTag /></Fade>
-      <Flash on={boom} />
+  const still = !!useReducedMotion()
+  const step = Math.min(2,s)
+  const progress = useSeq(play,[1350,4560,7650])
+  if (s>=3) return <div className="absolute inset-0 overflow-hidden bg-[#101114] text-white">
+    <motion.div initial={still?false:{x:68,y:-74,scale:.44,opacity:0}}
+      animate={s===4?{x:0,y:-30,opacity:1,scale:.78}:{x:0,y:0,opacity:1,scale:1}}
+      transition={MORPH} className={WIN+' rounded-2xl'}>
+      <video src={play&&!still?A+'/final-cut.mp4':undefined} autoPlay muted playsInline poster={A+'/final-cut.jpg'} className="size-full object-cover"/>
+      {s===4&&<motion.img alt="" src={A+'/reel-cover.jpg'} initial={still?false:{opacity:0}} animate={{opacity:1}} transition={{duration:.26}} className="absolute inset-0 size-full object-cover"/>}
+      {s===3&&<motion.div initial={{scaleX:0}} animate={{scaleX:1}} transition={{duration:3.55,ease:'linear'}} className="absolute inset-x-0 bottom-0 h-1 origin-left bg-empire"/>}
+    </motion.div>
+    <div className={STRIP+' justify-center'}><MeTag/></div>
+    {s===4&&<motion.div initial={still?false:{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{...MORPH,delay:.18}}
+      className="absolute inset-x-0 bottom-0 flex h-[155px] flex-col items-center gap-2 bg-[#101114] pt-3">
+      <span className="grid size-9 place-items-center rounded-full bg-empire text-black"><Check size={23} strokeWidth={3}/></span>
+      <b className="text-[20px] tracking-tight">Ton Reel est prêt</b>
+      <span className="flex items-center gap-1.5 text-sm text-neutral-300"><Scissors size={15}/>3 séquences reprises</span>
+    </motion.div>}
+  </div>
+  return <div className="absolute inset-0 overflow-hidden bg-[#101114] text-white">
+    <p className="mt-12 text-center text-[19px] font-bold tracking-tight text-empire">{editLabels[step]}</p>
+    <div className="mx-3 mt-4 flex gap-[10px]">
+      {['source','moi'].map((name,i)=><div key={name} className="w-[126px]">
+        <p className={'mb-2 truncate text-center text-xs font-bold '+(i?'text-empire':'text-white/80')}>{i?(profile?'@'+profile.handle:'Ta version'):'Original'}</p>
+        <div className={'relative rounded-xl ring-1 '+(i?'ring-empire':'ring-white/20')}>
+          <div className="relative z-10 rounded-t-xl"><MatchedGraphic key={step} side={i} step={step} still={still}/></div>
+          <video src={A+'/match-'+name+'.mp4'} muted playsInline autoPlay className="block h-[131px] w-full rounded-b-xl object-cover"/>
+          {i===0&&play&&<Gesture key={step} x="66%" y={step===2?65:46} at={.94} agent="ines" from={[85,-48]}/>}
+        </div>
+      </div>)}
     </div>
-  )
+    <div className="mx-3 mt-5">
+      <div className="flex items-center justify-between text-xs font-semibold"><span className="flex items-center gap-1"><Scissors size={14}/>Montage</span><span className="text-empire">{progress} / 3</span></div>
+      <div className="relative mt-2 grid h-[42px] grid-cols-3 gap-1 overflow-hidden rounded">
+        {['match-source','intro-source'].map((name,i)=><img key={i} src={A+'/'+name+'.jpg'} alt="" className={'size-full min-w-0 object-cover '+(i>step?'opacity-30':'')}/>)}
+        <div className={'flex items-center justify-center gap-1 rounded bg-white '+(step<2?'opacity-30':'')}><img className="size-5" src="/tools/claude.png" alt=""/><b className="text-[11px] text-black">Claude</b></div>
+        {play&&!still&&<motion.div initial={{x:0}} animate={{x:261}} transition={{duration:8.6,ease:'linear'}} className="absolute inset-y-0 w-0.5 bg-white shadow"/>}
+      </div>
+      {editLabels.map((label,i)=><div key={label} className={'flex h-9 items-center gap-2 border-b border-white/10 text-xs font-semibold '+(i>step?'text-white/40':'text-white')}>
+        <span className="font-mono text-white/60">0{i+1}</span>{label}
+        {progress>i&&<motion.span initial={still?false:{scale:.6}} animate={{scale:1}} className="ml-auto flex items-center gap-1 text-empire"><Check size={14}/>Repris</motion.span>}
+      </div>)}
+    </div>
+
+  </div>
 }
 
 /* ------------------------------------------------------------------ */
@@ -189,24 +252,22 @@ export function CloneEndFrame() {
 }
 
 /** Clone : ton reel file vers le haut, un autre reel arrive, Empire le balaie et te met dedans. */
-export const D_CLONE = [2600, 2400, 3200]
+export const D_CLONE = [1440, 680, 2450]
 export function CloneScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_CLONE, play, onDone)
   const profile = useProfile()
   const swiped = useChainGo(play, 650) || s > 0
-  const press = useAfter(play && s === 0, 1900)
+  const press = useAfter(play && s === 0, 1170)
   const done = useAfter(play && s === 2, 250)
   const detectOff = useAfter(play && s === 2, 2000)
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#0b0b0c] text-white">
       <div className={WIN}>
-        <motion.div initial={false} animate={{ y: swiped ? -508 : 0 }} transition={SWIPE} className="absolute inset-0"><MineVid /><MineBadge /></motion.div>
+        <motion.div initial={false} animate={{ y: swiped ? -508 : 0 }} transition={SWIPE} className="absolute inset-0">{!swiped && <><MineVid /><MineBadge /></>}</motion.div>
         <motion.div initial={false} animate={{ y: swiped ? 0 : 508 }} transition={SWIPE} className="absolute inset-0">
           <Vid src={`${A}/clone-api-avant.mp4`} poster={`${A}/clone-api-avant.jpg`} />
-          <motion.div initial={false} animate={{ clipPath: s >= 1 ? 'inset(0 0% 0 0)' : 'inset(0 100% 0 0)' }} transition={{ duration: 1.6, ease: 'easeInOut' }} className="absolute inset-0">
-            <CloneVid />
-          </motion.div>
-          {s === 1 && <motion.span initial={{ left: '0%' }} animate={{ left: '100%' }} transition={{ duration: 1.6, ease: 'easeInOut' }} className="absolute inset-y-0 w-[3px] bg-empire shadow-[0_0_18px_4px_rgba(218,252,104,0.65)]" />}
+          <motion.div initial={false} animate={{clipPath:s?'circle(125% at 29% 33%)':'circle(0% at 29% 33%)'}} transition={{duration:.38,ease:'easeOut'}} className="absolute inset-0"><CloneVid/></motion.div>
+          {s===1&&<motion.span initial={{scale:.6,opacity:1}} animate={{scale:3,opacity:0}} transition={{duration:.48}} className="absolute left-[37px] top-[120px] size-24 rounded-full border-4 border-empire"/>}
           {swiped && s === 0 && <Detect box={[30, 104, 104, 134]} label="Visage détecté" delay={0.5} tone="white" />}
           <Fade on={s === 2 && !detectOff} className="absolute inset-0">{s === 2 && <Detect box={[24, 96, 104, 142]} label="Ton visage" delay={0.2} />}</Fade>
 
@@ -232,7 +293,8 @@ export function CloneScene({ play, onDone }: SceneProps) {
       </Fade>
       <Fade on={s === 1} className={`${STRIP} justify-center text-center text-[11.5px] text-white/65`}>Ton visage et ta voix remplacent les siens.</Fade>
       <Fade on={s === 2} className={`${STRIP} justify-center text-center text-[11.5px] text-white/65`}>{CLONE_END_TEXT}</Fade>
-      <Flash on={done} />
+      {play && s === 0 && <Gesture from={[138,294]} carry={profile?.photo||KEVIN} x={82} y={198} at={1.37} label="Ton visage"/>}
+      <Flash on={s===1} />
     </div>
   )
 }
@@ -308,7 +370,7 @@ function IdeaCard({ row, i, phase, hot = false, dim = false, out = false, idea, 
       </Fade>
 
       <Fade on={phase === 'idea'} className="absolute inset-x-[14px] top-[14px]">
-        <Pill>Idée du jour</Pill>
+        <Pill>Ajouté au tableau Idées</Pill>
         <p className="mt-3 text-[19px] font-semibold leading-tight tracking-tight">{idea}</p>
       </Fade>
       <Fade on={phase === 'idea'} className="absolute left-[82px] right-3 top-[160px]">
@@ -334,10 +396,16 @@ export function WatchEndFrame() {
 }
 
 /** Veille : ton reel s'éloigne, tes concurrents arrivent, le plus vu s'allume et devient l'idée du jour. */
-export const D_WATCH = [2600, 2600, 3200]
+export const D_WATCH = [1100, 1480, 2350]
 export function WatchScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_WATCH, play, onDone)
-  const { rows, top, idea } = useWatch()
+  const { reels, topic } = useDiscovery()
+  const original = useWatch()
+  const rows = topic === 'Exemples de reels' ? original.rows : reels.slice(0,3).reverse().map(r => ({
+    handle: r.author!.replace(/^@/, ''), photo: r.authorPhoto || null, thumb: r.thumb, caption: r.caption || '', views:r.views,
+  }))
+  const top = rows.reduce((best,row,i)=>row.views>rows[best].views?i:best,0)
+  const idea = shortCaption(rows[top].caption,60) || 'Reprendre ce format'
   const go = useChainGo(play, 600) || s > 0
   const lit = useAfter(play && s === 1, 900)
   return (
@@ -352,7 +420,7 @@ export function WatchScene({ play, onDone }: SceneProps) {
       <Fade on={!go} className={`${STRIP} justify-center text-center text-[11.5px] text-white/65`}>{CLONE_END_TEXT}</Fade>
 
       <Fade on={go && s < 2} className="absolute inset-x-0 top-[50px] flex justify-center">
-        <span className="rounded-full bg-neutral-900 px-3 py-1.5 text-[11px] font-semibold text-white">Tes concurrents, ce matin</span>
+        <span className="rounded-full bg-neutral-900 px-3 py-1.5 text-[11px] font-semibold text-white">Veille hebdo · exemple</span>
       </Fade>
 
       {rows.map((r, i) => (
@@ -369,6 +437,9 @@ export function WatchScene({ play, onDone }: SceneProps) {
           delay={s === 0 ? 0.1 + i * 0.12 : 0}
         />
       ))}
+      {go && s < 2 && <div className="absolute inset-x-0 top-[460px] text-center text-sm font-bold">{s ? 'Le plus vu → Tableau Idées' : 'Trier par vues ↓'}</div>}
+      {play && s === 0 && <Gesture agent="theo" x={157} y={473} at={.96} left/>}
+      {play && s === 1 && <Gesture agent="theo" from={[59,415-ROW_TOP(top)]} x={98} y={ROW_TOP(top)+58} at={1.33} label="Ajouter"/>}
       <Flash on={lit} />
     </motion.div>
   )
@@ -459,41 +530,47 @@ export function FormatsScene({ play, onDone }: SceneProps) {
 const CUTS = [12, 30, 48, 66, 84]
 
 /** Long : le format central devient une vidéo de 33 minutes, Empire la découpe, et cinq clips éclatent. */
-export const D_LONG = [2800, 2600, 2400, 1200]
+function Interview({play}:{play:boolean}) {
+  const answering = useAfter(play, 1650)
+  const still = useReducedMotion()
+  const profile = useProfile()
+  return <div className="absolute inset-0 bg-[#101114] px-3 pt-12 text-white">
+    <div className="mb-4 flex items-center justify-between px-1 text-[14px] font-bold">
+      Interview IA <span className="flex items-center gap-1 text-xs font-medium text-red-300"><i className="size-2 rounded-full bg-red-400"/>Enregistrement</span>
+    </div>
+    <div className="relative h-[260px] overflow-hidden rounded-2xl bg-black">
+      <MeMedia src={play&&!still?A+'/vsl-long.mp4':undefined} poster={A+'/vsl-long.jpg'}/>
+      <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/90 to-transparent px-3 pb-3 pt-9 text-sm font-bold">
+        <Mic size={15} className={answering?'text-empire':''}/>{profile?.firstName||'Toi'}
+        {answering&&<span className="ml-auto flex h-5 items-center gap-0.5">{[9,15,7,18,14,9,16,5,12,17,11,7].map((h,i)=><motion.i key={i} style={{height:h}} className="block w-0.5 bg-empire" animate={still?{}:{scaleY:[.22,1,.22]}} transition={{repeat:Infinity,duration:.5+i%4*.11,delay:i*.04}}/>)}</span>}
+      </div>
+    </div>
+    <motion.div initial={{y:10,opacity:0}} animate={{y:0,opacity:1}} className="mt-3 rounded-2xl bg-white/10 p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold text-empire"><AudioLines size={17}/> Empire IA</p>
+      <p className="mt-2 text-[18px] font-semibold leading-tight">Comment as-tu trouvé ton premier client ?</p>
+    </motion.div>
+    <div className="mt-4 flex items-center justify-center gap-2 text-[13px] font-semibold"><Video size={16}/>{answering?'Ta réponse est enregistrée':'L’IA te pose une question'}</div>
+  </div>
+}
+
+export const D_LONG = [4250, 3050, 2200, 1600]
 export function LongScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_LONG, play, onDone)
-  const { rows, top, idea } = useWatch()
-  const go = useChainGo(play, 600) || s > 0
   const burst = s === 2
-  // L'éclat s'est posé exactement comme BurstFrame : on le lui passe tel quel.
+  if (s === 0) return <Interview play={play}/>
   if (s >= 3) return <BurstFrame />
   return (
-    <motion.div initial={false} animate={{ backgroundColor: go ? DARK : CREAM }} transition={{ duration: 0.6 }} className="absolute inset-0 overflow-hidden">
-      <motion.div initial={false} animate={{ opacity: go ? 0 : 1, y: go ? -24 : 0 }} transition={{ duration: 0.45 }} className="absolute inset-0">
-        <IdeaCard row={rows[top]} i={top} phase="head" hot idea={idea} />
-      </motion.div>
-
-      <Fade on={go && !burst} className="absolute inset-x-0 top-[96px] text-center">
-        <p className="text-[18px] font-semibold tracking-tight text-white">Ta vidéo longue</p>
-        <p className="mt-0.5 text-[11.5px] text-white/55">{s === 0 ? 'Empire la regarde en entier' : 'Empire coupe les meilleurs moments'}</p>
+    <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.26}} className="absolute inset-0 overflow-hidden bg-[#101114]">
+      <Fade on={!burst} className="absolute inset-x-0 top-[96px] text-center">
+        <p className="text-[18px] font-semibold tracking-tight text-white">Le montage par notre équipe</p>
+        <p className="mt-0.5 text-[11.5px] text-white/55">On découpe les meilleurs moments</p>
       </Fade>
 
       <motion.div initial={false} animate={{ scale: burst ? 0.4 : 1, opacity: burst ? 0 : 1 }} transition={{ duration: 0.45 }} style={{ transformOrigin: '143px 223px' }} className="absolute inset-0">
-        {FANS.map((f, k) => <FanBox key={f.name} k={k} state={!go ? 'fan' : k === 1 ? 'long' : 'tuck'} views />)}
+        {FANS.map((f, k) => <FanBox key={f.name} k={k} state={k === 1 ? 'long' : 'tuck'} views />)}
       </motion.div>
 
-      <Fade on={s === 1} className="absolute left-3 right-3 top-[318px]">
-        <div className="relative h-2 rounded-full bg-white/15">
-          {s === 1 && <motion.div initial={{ width: '0%' }} animate={{ width: '100%' }} transition={{ duration: 2, ease: 'linear' }} className="absolute inset-y-0 left-0 rounded-full bg-white/40" />}
-          {s === 1 && CUTS.map((c, i) => (
-            <motion.span key={c} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 14, delay: 0.25 + i * 0.32 }} style={{ left: `${c}%` }} className="absolute -top-1.5 h-5 w-[5px] -translate-x-1/2 rounded-full bg-empire shadow-[0_0_10px_rgba(218,252,104,0.9)]" />
-          ))}
-        </div>
-        <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-empire">
-          <Scissors size={14} /> {s === 1 ? <Run from={0} to={5} ms={1700} delay={250} /> : 5} clips
-        </p>
-      </Fade>
-
+      {s === 1 && <EditTimeline long/>}
       {burst && (
         <>
           <motion.div initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: [0, 1, 0], scale: [0.4, 1.4, 1.8] }} transition={{ duration: 1.4, ease: 'easeOut' }} style={{ left: BURST_ORIGIN.left - 160, top: BURST_ORIGIN.top - 160 }} className="pointer-events-none absolute h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle,rgba(218,252,104,0.5),transparent_65%)]" />

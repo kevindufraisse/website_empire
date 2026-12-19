@@ -1,39 +1,23 @@
 'use client'
+import { useProfile, shortCaption } from './profile'
+import { MouseArrow } from './gesture'
 
 /* Avant / Après façon Cursor : une fenêtre d'app, un calendrier du « monde d'avant » (vide, coûteux).
    Au scroll, plusieurs curseurs « Empire » posent un contenu par jour, publié sur les 7 réseaux. */
 
 import { useCallback, useLayoutEffect, useRef } from 'react'
-import { CalendarCheck, Phone, Play, RotateCcw, Scissors } from 'lucide-react'
+import { CalendarCheck, Phone, Play, Scissors } from 'lucide-react'
 
-type NetKey = 'linkedin' | 'youtube' | 'instagram' | 'tiktok' | 'x' | 'threads' | 'newsletter'
+type NetKey = 'linkedin' | 'youtube' | 'instagram' | 'tiktok' | 'x' | 'threads' | 'newsletter' | 'facebook'
 
-const NET_KEYS: NetKey[] = [
-  'linkedin',
-  'youtube',
-  'instagram',
-  'tiktok',
-  'x',
-  'threads',
-  'newsletter',
-]
-
-const NET_INDEX: Record<NetKey, number> = {
-  linkedin: 0,
-  youtube: 1,
-  instagram: 2,
-  tiktok: 3,
-  x: 4,
-  threads: 5,
-  newsletter: 6,
-}
+const NET_KEYS: NetKey[] = ['instagram','facebook','tiktok','youtube','linkedin','threads','x']
 
 type LeftCellData =
   | { type: 'tool'; logo: string; name: string; cost: number }
   | { type: 'post'; net: NetKey; views: number }
   | { type: 'empty' }
 
-// Four weeks. The paid tools and the two posts stay sparse on purpose.
+// Thirty days. The paid tools and the two posts stay sparse on purpose.
 const LEFT_DAYS: LeftCellData[] = [
   { type: 'tool', logo: '/tools/chatgpt.png', name: 'ChatGPT', cost: 20 },
   { type: 'empty' },
@@ -63,8 +47,10 @@ const LEFT_DAYS: LeftCellData[] = [
   { type: 'empty' },
   { type: 'empty' },
   { type: 'empty' },
+  { type: 'empty' },
+  { type: 'empty' },
 ]
-
+const N_DAYS = LEFT_DAYS.length
 
 // Après : chaque jour, un contenu publié sur les 7 réseaux. Les vues montent au fil du mois.
 type JobId = 'video' | 'short' | 'linkedin' | 'carrousel' | 'newsletter' | 'partout'
@@ -76,7 +62,7 @@ const JOBS: { id: JobId; fr: string; en: string; tag: string }[] = [
   { id: 'newsletter', fr: 'Écrit la newsletter', en: 'Writes the newsletter', tag: 'Newsletter' },
   { id: 'partout', fr: 'Publie sur 7 réseaux', en: 'Posts on 7 networks', tag: '7 réseaux' },
 ]
-const DAY_JOB: number[] = Array.from({ length: 28 }, (_, i) => (i + Math.floor(i / 6)) % JOBS.length)
+const DAY_JOB: number[] = Array.from({ length: N_DAYS }, (_, i) => (i + Math.floor(i / 6)) % JOBS.length)
 const VID_IMGS = Array.from({ length: 6 }, (_, i) => `/maquette-v5/cal/v${i + 1}.jpg`)
 const SHORT_IMGS = Array.from({ length: 5 }, (_, i) => `/maquette-v5/cal/s${i + 1}.jpg`)
 const CAR_IMGS = Array.from({ length: 9 }, (_, i) => `/maquette-v5/ig/ig${i + 1}.jpg`)
@@ -89,7 +75,7 @@ const TARGET_VIEWS = 1_140_000
 const TARGET_RDV = 26
 
 const AFTER_DAYS: { views: number }[] = (() => {
-  const w = Array.from({ length: 28 }, (_, i) => Math.pow(1 + i, 1.7) * JITTER[(i * 3) % 7])
+  const w = Array.from({ length: N_DAYS }, (_, i) => Math.pow(1 + i, 1.7) * JITTER[(i * 3) % 7])
   const sum = w.reduce((a, b) => a + b, 0)
   return w.map((x) => ({ views: Math.round((x / sum) * TARGET_VIEWS) }))
 })()
@@ -102,6 +88,8 @@ function shortViews(n: number): string {
 
 function NetAppIcon({ net }: { net: NetKey }) {
   switch (net) {
+    case 'facebook':
+      return <svg viewBox="0 0 24 24" className="block h-full w-full" aria-hidden><rect width="24" height="24" fill="#1877f2" rx="5"/><path fill="white" d="M13.8 24V14h3.4l.5-4h-3.9V7.5c0-1.1.3-1.9 2-1.9H18V2.1a24 24 0 0 0-3-.2c-3.2 0-5.3 2-5.3 5.4V10H6v4h3.7v10z"/></svg>
     case 'linkedin':
       return (
         <svg viewBox="0 0 24 24" className="block h-full w-full" aria-hidden>
@@ -203,7 +191,7 @@ const CURSORS: { name: string; face: string; fr: string; en: string; jobs: JobId
 ]
 // La setter ne pose pas de contenu : elle répond aux DM et transforme les vues en RDV.
 const SETTER = CURSORS.length - 1
-const N_DAYS = 28
+
 const N_CUR = CURSORS.length
 // Les RDV que la setter pose dans l'agenda, comme de vrais créneaux. Le compteur monte avec eux.
 const RDV_SLOTS: { j: number; calls: [string, string][] }[] = [
@@ -259,7 +247,7 @@ const MISS_END_U = 0.22
 // Intro : ton équipe s'assemble au centre, puis chacun part vers son côté de l'écran.
 const INTRO_IN_U = 0.2
 const INTRO_EX_U = 0.31
-const TEAM_HOURS = 142
+
 // Carte i (grille 4×2) → personne qui viendra de ce côté de l'écran.
 const TILE_TO_CURSOR = [8, 1, 5, 2, 0, 4, 7, 3, 6]
 const TILE_ROWS = [5, 4]
@@ -275,9 +263,9 @@ const N_EMPTY = EMPTY_IDX.length
 
 const EMP_CSS = `
           @keyframes empTired { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(0.6px, -0.4px); } 50% { transform: translate(-0.5px, 0.5px); } 75% { transform: translate(0.4px, 0.3px); } }
-          .emp-tired { animation: empTired 2.6s ease-in-out infinite; }
+          .emp-tired { animation: none; }
           @keyframes empTiredRed { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-          .emp-tired-red { animation: empTired 2.6s ease-in-out infinite, empTiredRed 1.8s ease-in-out infinite; }
+          .emp-tired-red { animation: empTiredRed 2.6s ease-in-out 2; }
           @keyframes empPop { 0% { opacity: 0; transform: translateY(6px) scale(0.8); } 20% { opacity: 1; transform: translateY(0) scale(1.05); } 100% { opacity: 0; transform: translateY(-22px) scale(1); } }
           .emp-pop-run { animation: empPop 0.9s ease-out forwards; }
           @keyframes empBump { 0% { transform: scale(1); } 30% { transform: scale(1.045); } 100% { transform: scale(1); } }
@@ -287,7 +275,7 @@ const EMP_CSS = `
           .emp-dayin { opacity: 0; }
           .emp-gh > [data-p] { display: none; }
           ${JOBS.map((_, i) => `.emp-gh[data-job="${i}"] > [data-p="${i}"] { display: flex; }`).join('\n          ')}
-          .emp-nets > i { opacity: 0.18; filter: grayscale(1); transform: scale(0.6); transition: opacity 0.25s ease, filter 0.25s ease, transform 0.35s cubic-bezier(.3,1.7,.5,1); transition-delay: calc(0.3s + var(--i) * 80ms); }
+          .emp-nets > i { opacity: 0.18; transform: scale(0.6); transition: opacity 0.25s ease, transform 0.35s cubic-bezier(.3,1.7,.5,1); transition-delay: calc(0.3s + var(--i) * 80ms); }
           [data-on="1"] .emp-nets > i { opacity: 1; filter: none; transform: none; }
           .emp-rdv { opacity: 0; transform: translateY(8px) scale(0.8); transition: opacity 0.25s ease, transform 0.4s cubic-bezier(.3,1.7,.5,1); }
           [data-rdv="1"] .emp-rdv, [data-rdv="2"] .emp-rdv { opacity: 1; transform: none; }
@@ -405,15 +393,19 @@ const CAR_TITLES = ['5 erreurs à éviter', 'Ma routine en 4 étapes', '3 hooks 
 
 /** L'aperçu du contenu publié, plein cadre, pour qu'on reconnaisse au premier coup d'œil un post, une newsletter, une vidéo... */
 function DayMini({ j, id }: { j: number; id: JobId }) {
-  const face = VSL_IMGS[j % VSL_IMGS.length]
+  const profile = useProfile()
+  const posts = profile?.posts.filter(p=>p.thumb&&!p.textOnly)||[]
+  const post=posts[j%posts.length]
+  const face = profile?.photo||VSL_IMGS[j % VSL_IMGS.length]
+  const image = post?.thumb || '/maquette-v5/'+['work-desk','faq-face','tier-face','shoot-cafe','clone-api','kevin-terrasse','t-lego','shoot-librairie','vsl-c3','reaction-water'][j%10]+'.jpg'
   const k = Math.floor(j / 6)
   switch (id) {
     case 'video':
       return (
         <span className="relative block h-full w-full overflow-hidden bg-black">
-          <FaceImg src={YT_THUMBS[k % YT_THUMBS.length]} className="absolute inset-0" />
+          <FaceImg src={post?[post.thumb,36]:YT_THUMBS[k % YT_THUMBS.length]} className="absolute inset-0" />
           <span className="absolute bottom-1 right-1 rounded-[3px] bg-black/80 px-[3px] text-[7px] font-semibold leading-[10px] text-white md:text-[8px]">12:47</span>
-          <span className="absolute left-1/2 top-1/2 flex h-3.5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[4px] bg-[#FF0000] md:hidden">
+          <span className="absolute left-1/2 top-1/2 flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 md:hidden">
             <Play className="h-2 w-2 fill-white text-white" />
           </span>
         </span>
@@ -424,7 +416,7 @@ function DayMini({ j, id }: { j: number; id: JobId }) {
           <span className="absolute inset-0 flex gap-[2px]">
             {[0, 1, 2].map((i) => (
               <span key={i} className={`relative h-full flex-1 overflow-hidden ${i ? 'hidden md:block' : ''}`}>
-                <FaceImg src={REEL_THUMBS[(k * 3 + i) % REEL_THUMBS.length]} />
+                <FaceImg src={post?[posts[(j+i)%posts.length].thumb,36]:REEL_THUMBS[(k * 3 + i) % REEL_THUMBS.length]} />
               </span>
             ))}
           </span>
@@ -436,43 +428,21 @@ function DayMini({ j, id }: { j: number; id: JobId }) {
         </span>
       )
     case 'linkedin':
-      return (
-        <span className="flex h-full w-full flex-col justify-center gap-[3px] bg-white px-1.5 py-1 text-left md:gap-[4px] md:px-2">
-          <span className="flex items-center gap-1">
-            <img src={face} alt="" className="h-3 w-3 shrink-0 rounded-full object-cover md:h-3.5 md:w-3.5" />
-            <span className="hidden truncate text-[8px] font-bold leading-none text-neutral-900 md:inline">Kevin Dufraisse</span>
-            <i className="block h-[3px] w-[60%] rounded-full bg-neutral-300 md:hidden" />
-          </span>
-          <span className="hidden text-[8.5px] font-medium leading-[1.2] text-neutral-800 md:line-clamp-2 lg:text-[9.5px]">{LI_HOOKS[k % LI_HOOKS.length]}</span>
-          <i className="block h-[3px] w-full rounded-full bg-neutral-700 md:hidden" />
-          <i className="block h-[3px] w-[70%] rounded-full bg-neutral-400 md:hidden" />
-        </span>
-      )
     case 'carrousel':
-      return (
-        <span className="relative block h-full w-full overflow-hidden bg-[#1c1c20]">
-          {[2, 1, 0].map((i) => (
-            <span
-              key={i}
-              className="absolute bottom-[10%] top-[10%] flex aspect-square flex-col justify-between overflow-hidden rounded-[5px] p-1 shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
-              style={{ left: `${12 + i * 9}%`, background: i === 0 ? '#DAFC68' : i === 1 ? '#c7e85a' : '#a9c64a' }}
-            >
-              {i === 0 && (
-                <>
-                  <span className="hidden text-[7px] font-black leading-[1.05] text-black md:line-clamp-3 lg:text-[8px]">{CAR_TITLES[k % CAR_TITLES.length]}</span>
-                  <span className="text-[6px] font-bold leading-none text-black/60 md:text-[7px]">1/8 →</span>
-                </>
-              )}
-            </span>
-          ))}
+      return <span className="relative block size-full overflow-hidden">
+        <img src={image} alt="" className="size-full object-cover object-[50%_33%]"/>
+        <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent"/>
+        <span className="absolute bottom-1 left-1 right-1 flex items-center gap-1">
+          {id==='linkedin'?<img src={face} alt="" className="size-4 shrink-0 rounded-full object-cover ring-1 ring-white"/>:<b className="rounded bg-empire px-1 text-[8px] text-black">1/8</b>}
+          <span className="hidden text-left text-[9px] font-bold leading-tight text-white md:line-clamp-2">{shortCaption(post?.caption,34)||(id==='linkedin'?profile?.name||LI_HOOKS[k%LI_HOOKS.length]:CAR_TITLES[k%CAR_TITLES.length])}</span>
         </span>
-      )
+      </span>
     case 'newsletter':
       return (
         <span className="flex h-full w-full flex-col bg-[#fbf7ef] text-left">
           <span className="flex items-center gap-1 border-b border-black/10 px-1.5 py-[3px] md:px-2">
             <span className="h-2.5 w-2.5 shrink-0 overflow-hidden rounded-[2px] md:h-3 md:w-3"><NetAppIcon net="newsletter" /></span>
-            <span className="hidden truncate text-[7px] font-semibold leading-none text-neutral-500 md:inline">Kevin · newsletter</span>
+            <span className="hidden truncate text-[7px] font-semibold leading-none text-neutral-500 md:inline">{profile?.firstName||'Kevin'} · newsletter</span>
           </span>
           <span className="flex flex-1 flex-col justify-center gap-[3px] px-1.5 md:px-2">
             <span className="hidden truncate text-[9px] font-bold leading-tight text-neutral-900 md:block lg:text-[10px]">{NL_SUBJECTS[k % NL_SUBJECTS.length]}</span>
@@ -483,14 +453,7 @@ function DayMini({ j, id }: { j: number; id: JobId }) {
         </span>
       )
     case 'partout':
-      return (
-        <span className="relative block h-full w-full overflow-hidden bg-black">
-          <FaceImg src={SHOOTS[k % SHOOTS.length]} className="absolute inset-0 scale-125 opacity-40 blur-md" />
-          <span className="absolute inset-y-0 left-1/2 aspect-[3/4] -translate-x-1/2 overflow-hidden shadow-[0_0_12px_rgba(0,0,0,0.6)]">
-            <FaceImg src={SHOOTS[k % SHOOTS.length]} />
-          </span>
-        </span>
-      )
+      return <img src={image} alt="" className="size-full object-cover object-[50%_32%]"/>
   }
 }
 
@@ -499,21 +462,18 @@ function DayContent({ j }: { j: number }) {
   const id = JOBS[DAY_JOB[j]].id
   return (
     <div className="relative h-full w-full">
-      <div className="h-full w-full overflow-hidden rounded-[18px] border border-white/[0.09] bg-[#131316] md:rounded-[20px]">
+      <div className="h-full w-full overflow-hidden rounded-lg border border-white/15 bg-[#131316] md:rounded-xl">
         <DayMini j={j} id={id} />
       </div>
-      <span className="emp-nets absolute -top-[5px] left-1/2 z-[4] flex -translate-x-1/2 gap-[1px] rounded-[4px] bg-[#0b0b0d] p-[2px] ring-1 ring-white/10 md:-top-[7px] md:gap-[2px] md:rounded-[5px]">
-        {NET_KEYS.map((n, i) => (
-          <i key={n} className="block h-[4px] w-[4px] overflow-hidden rounded-[1px] md:h-[8px] md:w-[8px] md:rounded-[2px] lg:h-[9px] lg:w-[9px]" style={{ ['--i' as string]: i }}>
-            <NetAppIcon net={n} />
-          </i>
-        ))}
+      <span className="emp-nets absolute -top-1 left-1/2 z-[4] flex -translate-x-1/2 rounded-full bg-[#111217] p-px shadow-sm" aria-label="7 réseaux">
+        {NET_KEYS.map((net,i)=><i key={net} style={{transitionDelay:i*55+'ms'}} className="block size-[8px] shrink-0 overflow-hidden rounded-full ring-1 ring-black/60 max-sm:[&:not(:first-child)]:-ml-[3px] sm:size-[11px] sm:[&:not(:first-child)]:-ml-[3px] lg:size-[14px] lg:[&:not(:first-child)]:-ml-[2px]"><NetAppIcon net={net}/></i>)}
       </span>
     </div>
   )
 }
 
 export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
+  const profile=useProfile()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const srcRef = useRef<HTMLSpanElement | null>(null)
   const cellRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -522,7 +482,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
   const introDimRef = useRef<HTMLDivElement | null>(null)
   const introTagRef = useRef<HTMLDivElement | null>(null)
   const tileRefs = useRef<(HTMLDivElement | null)[]>([])
-  const teamHRef = useRef<HTMLSpanElement | null>(null)
+  const publishedRef = useRef<HTMLSpanElement | null>(null)
   const labelRefs = useRef<(HTMLSpanElement | null)[]>([])
 
   const viewsRef = useRef<HTMLSpanElement | null>(null)
@@ -532,6 +492,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
   const rdvLastRef = useRef(0)
   const avantStatRef = useRef<HTMLDivElement | null>(null)
   const costStrikeRef = useRef<HTMLSpanElement | null>(null)
+  const dailyRef = useRef<HTMLDivElement>(null)
   const costTotalRef = useRef<HTMLSpanElement | null>(null)
   const missBoxRef = useRef<HTMLDivElement | null>(null)
   const missDaysRef = useRef<HTMLSpanElement | null>(null)
@@ -541,7 +502,6 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
   const popRef = useRef<HTMLSpanElement | null>(null)
   const lastFiRef = useRef(0)
   const phaseRef = useRef<HTMLDivElement | null>(null)
-  const reducedRef = useRef(false)
   const tasksRef = useRef(TASKS)
   const mobileRef = useRef(false)
 
@@ -550,14 +510,17 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
   const boardRef = useRef<HTMLDivElement | null>(null)
   const zoomRef = useRef<HTMLDivElement | null>(null)
 
-  const rafRef = useRef<number | null>(null)
-  const replayingRef = useRef(false)
   const geoRef = useRef<{ src: { x: number; y: number }; cells: { x: number; y: number }[]; rdv: { x: number; y: number }; w: number; h: number }>({
     src: { x: 0, y: 0 },
     rdv: { x: 0, y: 0 },
     cells: [],
     w: 1,
     h: 1,
+  })
+  const sizesRef = useRef({
+    tileW: 120, tileH: 110,
+    labels: [] as { left: number; width: number }[],
+    ghosts: [] as number[][],
   })
   const frRef = useRef(fr)
   frRef.current = fr
@@ -576,6 +539,12 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
         n = n.offsetParent as HTMLElement | null
       }
       return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 }
+    }
+    sizesRef.current = {
+      tileW: tileRefs.current[0]?.offsetWidth || 120,
+      tileH: tileRefs.current[0]?.offsetHeight || 110,
+      labels: labelRefs.current.map((el) => ({ left: el?.offsetLeft ?? 0, width: el?.offsetWidth ?? 0 })),
+      ghosts: [],
     }
     geoRef.current = {
       src: srcRef.current ? at(srcRef.current) : { x: root.offsetWidth - 90, y: 20 },
@@ -616,6 +585,9 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
 
   // p ∈ [-LEAD, 1] : la case j est posée quand p atteint (j+1)/N.
   const apply = useCallback((u: number) => {
+    const write = (node: HTMLElement, value: string) => {
+      if (node.textContent !== value) node.textContent = value
+    }
     const isFr = frRef.current
     const p = clamp01((u - HOLD_U) / 0.58) * (1 + LEAD + 0.08) - LEAD
     const filled = Math.max(0, Math.min(N_DAYS, p * N_DAYS))
@@ -642,22 +614,23 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
       const m = j < dayN ? '1' : '0'
       if (el.dataset.miss !== m) el.dataset.miss = m
     })
-    if (costTotalRef.current) costTotalRef.current.textContent = String(LEFT_DAYS.reduce((t, d, i) => t + (i < dayN && d.type === 'tool' ? d.cost : 0), 0))
+    if (costTotalRef.current) write(costTotalRef.current, String(LEFT_DAYS.reduce((t, d, i) => t + (i < dayN && d.type === 'tool' ? d.cost : 0), 0)))
     const missN = EMPTY_IDX.filter((j) => j < dayN).length
     const missFrac = missN / N_EMPTY
-    if (missDaysRef.current) missDaysRef.current.textContent = String(missN)
-    if (missViewsRef.current) missViewsRef.current.textContent = `−${formatCount(Math.round((TARGET_VIEWS * missFrac) / 1000) * 1000, isFr)}`
-    if (missRdvRef.current) missRdvRef.current.textContent = `−${Math.round(TARGET_RDV * missFrac)}`
+    if (missDaysRef.current) write(missDaysRef.current, String(missN))
+    if (missViewsRef.current) write(missViewsRef.current, `−${formatCount(Math.round((TARGET_VIEWS * missFrac) / 1000) * 1000, isFr)}`)
+    if (missRdvRef.current) write(missRdvRef.current, `−${Math.round(TARGET_RDV * missFrac)}`)
     const swap = clamp01(filled / 3)
+    if (dailyRef.current) dailyRef.current.style.opacity = String(swap)
     if (missBoxRef.current) missBoxRef.current.style.opacity = String(1 - swap)
     if (avantInfoRef.current) avantInfoRef.current.style.opacity = String(swap)
 
     const fi = Math.floor(filled)
     const views = 278 + CUM_VIEWS[fi]
-    if (viewsRef.current) viewsRef.current.textContent = formatCount(views, isFr)
+    if (viewsRef.current) write(viewsRef.current, formatCount(views, isFr))
     const rdv = Math.round((TARGET_RDV * booked) / RDV_TOTAL)
     if (rdvRef.current) {
-      rdvRef.current.textContent = `+${rdv}`
+      write(rdvRef.current, `+${rdv}`)
     }
     const card = rdvCardRef.current
     if (card) {
@@ -666,7 +639,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
       card.style.filter = `grayscale(${1 - on})`
     }
     if (rdv > rdvLastRef.current && rdvPopRef.current) {
-      rdvPopRef.current.textContent = `+${rdv - rdvLastRef.current}`
+      write(rdvPopRef.current, `+${rdv - rdvLastRef.current}`)
       rdvPopRef.current.animate(
         [{ opacity: 0, transform: 'translateY(4px) scale(0.8)' }, { opacity: 1, transform: 'translateY(-8px) scale(1)', offset: 0.3 }, { opacity: 0, transform: 'translateY(-22px) scale(1)' }],
         { duration: 900, easing: 'ease-out' },
@@ -703,13 +676,16 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
       gh.style.opacity = c.carrying && k !== SETTER ? String(op) : '0'
       const jobIdx = String(DAY_JOB[c.j])
       if (gh.dataset.job !== jobIdx) gh.dataset.job = jobIdx
-      const rootW = rootRef.current?.clientWidth ?? 9999
-      const gw = gh.offsetWidth
+      const rootW = geoRef.current.w
+      const widths = sizesRef.current.ghosts[k] ?? (sizesRef.current.ghosts[k] = [])
+      // La largeur dépend du métier affiché. On ne la mesure qu'à son premier passage.
+      const gw = widths[Number(jobIdx)] ?? (widths[Number(jobIdx)] = gh.offsetWidth)
       const gx = c.x + (mobileRef.current ? 14 : 22) + gw > rootW - 6 ? c.x - gw - 4 : c.x + (mobileRef.current ? 14 : 22)
       const lb = labelRefs.current[k]
       if (lb) {
-        const flip = c.x + lb.offsetLeft + lb.offsetWidth > rootW - 6
-        lb.style.transform = flip ? `translateX(${-(lb.offsetWidth + lb.offsetLeft + 4)}px)` : ''
+        const size = sizesRef.current.labels[k] ?? { left: 0, width: 0 }
+        const flip = c.x + size.left + size.width > rootW - 6
+        lb.style.transform = flip ? `translateX(${-(size.width + size.left + 4)}px)` : ''
       }
       gh.style.transform = `translate(${gx.toFixed(1)}px, ${(c.y + (mobileRef.current ? 36 : 52)).toFixed(1)}px)`
     }
@@ -717,9 +693,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
     {
       const g = geoRef.current
       const mob = mobileRef.current
-      const t0 = tileRefs.current[0]
-      const tw = t0?.offsetWidth ?? 120
-      const th = t0?.offsetHeight ?? 110
+      const { tileW: tw, tileH: th } = sizesRef.current
       const gap = mob ? 6 : 12
       const cx = g.w / 2
       const cy = g.h * 0.55
@@ -755,7 +729,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
         tag.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) translate(-50%, -50%) scale(${(1 - 0.4 * ex).toFixed(3)})`
         tag.style.opacity = vis ? String(aAll * (1 - clamp01((ex - 0.6) / 0.4))) : '0'
       }
-      if (teamHRef.current) teamHRef.current.textContent = String(Math.round((TEAM_HOURS * filled) / N_DAYS))
+      if (publishedRef.current) write(publishedRef.current, String(Math.floor(filled) * NET_KEYS.length))
       const src = srcRef.current
       if (src) {
         const pop = aEx > 0.85 && aEx < 1 ? 1 : 0
@@ -776,9 +750,8 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
     if (ph && ph.dataset.phase !== phase) {
       ph.dataset.phase = phase
       if (phase === 'apres') {
-        ph.classList.remove('emp-phase-pop')
-        void ph.offsetWidth
         ph.classList.add('emp-phase-pop')
+        ph.getAnimations().forEach(animation => { animation.currentTime = 0; animation.play() })
       }
     }
 
@@ -787,15 +760,13 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
       const pop = popRef.current
       if (pop) {
         pop.textContent = `+${shortViews(AFTER_DAYS[fi - 1].views)}`
-        pop.classList.remove('emp-pop-run')
-        void pop.offsetWidth
         pop.classList.add('emp-pop-run')
+        pop.getAnimations().forEach(animation => { animation.currentTime = 0; animation.play() })
       }
       const v = viewsRef.current
       if (v) {
-        v.classList.remove('emp-bump-run')
-        void v.offsetWidth
         v.classList.add('emp-bump-run')
+        v.getAnimations().forEach(animation => { animation.currentTime = 0; animation.play() })
       }
     }
     lastFiRef.current = fi
@@ -817,7 +788,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
     const sticky = stickyRef.current
     if (!sticky) return
     const header = 64
-    const cardH = boardRef.current?.getBoundingClientRect().height || sticky.offsetHeight || 420
+    const cardH = boardRef.current?.offsetHeight || sticky.offsetHeight || 420
     const top = Math.max(header + 8, Math.round(header + (window.innerHeight - header - cardH) / 2))
     sticky.style.top = `${top}px`
   }, [])
@@ -837,27 +808,8 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
     zoom.style.opacity = String(0.35 + 0.65 * Math.min(1, k * 1.6))
   }, [])
 
-  const replay = useCallback(() => {
-    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
-    replayingRef.current = true
-    const start = performance.now()
-    const duration = 9000
-    const tick = (now: number) => {
-      const u = clamp01((now - start) / duration)
-      apply(u)
-      if (u < 1 && replayingRef.current) {
-        rafRef.current = requestAnimationFrame(tick)
-      } else {
-        rafRef.current = null
-        replayingRef.current = false
-      }
-    }
-    rafRef.current = requestAnimationFrame(tick)
-  }, [apply])
-
   useLayoutEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    reducedRef.current = reduced
     const mq = window.matchMedia('(max-width: 767px)')
     const setMode = () => {
       mobileRef.current = mq.matches
@@ -872,35 +824,63 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
     applyZoom(reduced)
 
     const sync = () => {
-      if (replayingRef.current) return
       apply(reduced ? 1 : readProgress())
     }
     sync()
     if (reduced) return
 
+    // Cette scène est longue. Ne rien recalculer pendant le défilement des autres sections.
+    const element = trackRef.current
+    if (!element) return
+    const bounds = element.getBoundingClientRect()
+    let visible = bounds.bottom > -200 && bounds.top < window.innerHeight + 200
+    element.dataset.visible = visible ? '1' : '0'
     let frame = 0
-    const onFrame = (remeasure: boolean) => () => {
+    let needsMeasure = false
+    let displayed = readProgress()
+    let lastFrame = 0
+    const schedule = (remeasure = false) => {
+      needsMeasure = needsMeasure || remeasure
       if (frame) return
-      frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame((now) => {
         frame = 0
-        if (remeasure) {
+        if (needsMeasure) {
+          needsMeasure = false
           setMode()
           measure()
+          placeSticky()
         }
-        placeSticky()
-        applyZoom(false)
-        sync()
+        if (visible) {
+          const target = readProgress()
+          const dt = Math.min(42, now - lastFrame)
+          lastFrame = now
+          displayed += (target - displayed) * (1 - Math.exp(-dt / 52))
+          const settling = Math.abs(target - displayed) > .0003
+          if (!settling) displayed = target
+          applyZoom(false)
+          apply(displayed)
+          if (settling) schedule()
+        }
       })
     }
-    const onScroll = onFrame(false)
-    const onResize = onFrame(true)
+    const observer = new IntersectionObserver(([entry]) => {
+      const wasVisible = visible
+      visible = entry.isIntersecting
+      element.dataset.visible = visible ? '1' : '0'
+      if (visible) { displayed = readProgress(); schedule() }
+      else if (wasVisible) sync()
+    }, { rootMargin: '200px 0px' })
+    observer.observe(element)
+    const onScroll = () => { if (visible) schedule() }
+    const onResize = () => schedule(true)
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onResize)
     return () => {
+      observer.disconnect()
+      delete element.dataset.visible
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onResize)
       if (frame) cancelAnimationFrame(frame)
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
     }
   }, [apply, applyZoom, measure, placeSticky, readProgress, fr])
 
@@ -913,7 +893,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
   return (
     <div
       ref={trackRef}
-      className="relative w-full border-b border-white/[0.08] bg-[#09090b] h-[calc(100svh+3800px)] md:h-[calc(100svh+6800px)]"
+      className="empire-month-scene relative w-full border-b border-white/[0.08] bg-[#09090b] h-[calc(100svh+3800px)] md:h-[calc(100svh+6800px)]"
     >
       <div
         ref={stickyRef}
@@ -960,18 +940,17 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
             >
 
               <div className="relative flex h-10 items-center gap-3 border-b border-white/[0.07] bg-[#0f0f13] px-4">
-                <span className="flex gap-1.5" aria-hidden>
+                <span className="hidden gap-1.5 sm:flex" aria-hidden>
                   <span className="h-2.5 w-2.5 rounded-full bg-white/[0.12]" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/[0.12]" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/[0.12]" />
                 </span>
                 <span className="min-w-0 truncate font-mono text-[11px] text-zinc-500">
-                  empire <span className="text-zinc-700">/</span> {fr ? 'calendrier' : 'calendar'}{' '}
-                  <span className="text-zinc-700">/</span> {fr ? 'ce mois-ci' : 'this month'}
+                  <span className="hidden sm:inline">{profile?'@'+profile.handle:'empire'} / {fr ? 'calendrier' : 'calendar'} / </span>{fr ? '30 jours' : '30 days'}
                 </span>
                 <span
                   ref={srcRef}
-                  className="ml-auto inline-flex h-7 shrink-0 items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.06] pl-1 pr-3 text-[11px] font-semibold text-white backdrop-blur-md transition-transform duration-200"
+                  className="ml-auto inline-flex h-7 shrink-0 items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.06] pl-1 pr-3 text-[11px] font-semibold text-white  transition-transform duration-200"
                   style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16)' }}
                 >
                   <span className="flex -space-x-1.5" aria-hidden>
@@ -980,35 +959,32 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                     ))}
                   </span>
                   <span className="tabular-nums">
-                    <span className="hidden md:inline">{fr ? 'Ton équipe : ' : 'Your team: '}</span>
-                    <span ref={teamHRef}>0</span> h
-                    <span className="text-zinc-500"> · </span>
-                    <span className="text-zinc-400">{fr ? 'Toi : 30 min' : 'You: 30 min'}</span>
+                    <span className="text-empire" ref={publishedRef}>0</span> {fr ? 'publications' : 'posts'}
                   </span>
                 </span>
               </div>
 
               <div className="relative px-3 pb-4 pt-4 md:px-6 md:pb-5 md:pt-5">
-                <div className="mb-4 flex items-end justify-between gap-3 md:gap-6">
+                <div className="mb-4 flex h-[112px] items-end justify-between gap-2 md:h-[124px] lg:h-[94px] md:gap-6">
                   <div className="min-w-0">
                     <div className="mb-1 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-500">
                       {fr ? 'Vues ce mois-ci' : 'Views this month'}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <div className="relative flex flex-col items-start gap-2 lg:flex-row lg:items-center lg:gap-6">
                       <span
                         ref={viewsRef}
-                        className="inline-block origin-left text-[40px] font-bold md:text-[64px] leading-none tracking-[-0.045em] text-zinc-500 tabular-nums"
+                        className="inline-block w-[8ch] whitespace-nowrap origin-left text-[min(8.7vw,40px)] font-bold md:text-[50px] xl:text-[64px] leading-none tracking-[-0.045em] text-zinc-500 tabular-nums"
                       >
                         278
                       </span>
                       <span
                         ref={popRef}
                         aria-hidden
-                        className="pointer-events-none -ml-2 self-start font-mono text-[15px] font-semibold text-empire opacity-0 tabular-nums"
+                        className="pointer-events-none absolute -top-5 right-0 hidden font-mono text-[15px] lg:block font-semibold text-empire opacity-0 tabular-nums"
                       />
                       <div
                         ref={rdvCardRef}
-                        className="relative inline-flex items-center gap-2 rounded-2xl border border-white/[0.14] bg-white/[0.06] py-1.5 pl-1.5 pr-3 backdrop-blur-md md:gap-2.5 md:py-2 md:pl-2 md:pr-4"
+                        className="relative inline-flex items-center gap-2 rounded-2xl border border-white/[0.14] bg-white/[0.06] py-1.5 pl-1.5 pr-3  md:gap-2.5 md:py-2 md:pl-2 md:pr-4"
                         style={{ opacity: 0.45, filter: 'grayscale(1)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16)' }}
                       >
                         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-empire text-black md:h-9 md:w-9">
@@ -1024,7 +1000,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                   </div>
                   <div
                     ref={avantStatRef}
-                    className="origin-bottom-right shrink-0 rounded-xl border border-white/[0.08] bg-white/[0.02] px-2 py-1.5 text-right md:px-3 md:py-2"
+                    className="origin-bottom-right w-[42%] max-w-[211px] shrink-0 rounded-xl border border-white/[0.08] bg-white/[0.02] px-2 py-1.5 text-right md:px-3 md:py-2"
                   >
                     <div className="grid">
                       <div ref={avantInfoRef} className="[grid-area:1/1]" style={{ opacity: 0 }}>
@@ -1037,7 +1013,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                         <div className="text-[13px] font-semibold tabular-nums md:text-[15px]">
                           <span ref={missDaysRef}>0</span> {fr ? 'jours sans post' : 'days without a post'}
                         </div>
-                        <div className="text-[12px] tabular-nums text-red-300/90 md:text-[13px]">
+                        <div className="text-[11px] tabular-nums text-red-300/90 md:text-[13px]">
                           <span ref={missViewsRef}>−0</span> {fr ? 'vues' : 'views'} · <span ref={missRdvRef}>−0</span> RDV
                         </div>
                       </div>
@@ -1054,7 +1030,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                 </div>
 
                 {/* Le calendrier : le monde d'avant, que les curseurs Empire remplissent jour après jour */}
-                <div className="grid grid-cols-7 grid-rows-[repeat(4,46px)] gap-x-1.5 gap-y-2 md:grid-rows-[repeat(4,56px)] md:gap-x-3 md:gap-y-3.5">
+                <div className="grid grid-cols-7 grid-rows-[repeat(5,40px)] gap-x-1.5 gap-y-2 md:grid-rows-[repeat(5,52px)] md:gap-x-3 md:gap-y-3.5">
                   {LEFT_DAYS.map((item, idx) => {
                     return (
                       <div
@@ -1121,9 +1097,13 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                       </div>
                     )
                   })}
+                  <div ref={dailyRef} className="col-span-5 flex flex-col items-center justify-center gap-1 rounded-lg bg-white/5 text-[10px] font-bold text-empire sm:flex-row sm:gap-3 sm:text-sm" style={{opacity:0}}>
+                    <span className="flex gap-1">{NET_KEYS.map(n=><span key={n} className="size-3 sm:size-5"><NetAppIcon net={n}/></span>)}</span>
+                    {fr?'7 réseaux, tous les jours':'7 networks, every day'}
+                  </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-3 text-[11px] text-zinc-500 md:mt-4 md:text-[12px]">
+                <div className="relative mt-3 flex items-center justify-between gap-3 text-[11px] text-zinc-500 md:mt-4 md:text-[12px]">
                   <span className="inline-flex items-center gap-2">
                     <span className="relative text-[13px] font-semibold text-red-300 md:text-[14px]">
                       {fr ? '−' : '−€'}<span ref={costTotalRef} className="tabular-nums">0</span>{fr ? ' € / mois d’outils' : ' / mo in tools'}
@@ -1135,17 +1115,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                       />
                     </span>
                   </span>
-                  <span className="inline-flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={replay}
-                      aria-label={fr ? 'Rejouer l’animation' : 'Replay animation'}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded py-0.5 text-[12px] font-medium text-zinc-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-empire/60"
-                    >
-                      <RotateCcw className="h-3 w-3" aria-hidden />
-                      {fr ? 'Rejouer' : 'Replay'}
-                    </button>
-                  </span>
+
                 </div>
               </div>
 
@@ -1159,7 +1129,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                     ref={(el) => {
                       tileRefs.current[i] = el
                     }}
-                    className="pointer-events-none absolute left-0 top-0 z-[25] flex h-[88px] w-[64px] flex-col items-center justify-center gap-1 rounded-2xl border bg-white/[0.07] px-1 text-center backdrop-blur-md md:h-[124px] md:w-[132px] md:gap-1.5 md:px-2"
+                    className="pointer-events-none absolute left-0 top-0 z-[25] flex h-[88px] w-[64px] flex-col items-center justify-center gap-1 rounded-2xl border bg-[#222426] px-1 text-center  md:h-[124px] md:w-[132px] md:gap-1.5 md:px-2"
                     style={{ opacity: 0, borderColor: `${c.color}66`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 18px 50px rgba(0,0,0,0.55)' }}
                     aria-hidden
                   >
@@ -1202,9 +1172,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                     style={{ opacity: 0 }}
                     aria-hidden
                   >
-                    <svg viewBox="0 0 24 24" className="h-6 w-6 -translate-x-[3px] -translate-y-[2px] md:h-9 md:w-9 md:-translate-x-[4px] md:-translate-y-[3px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
-                      <path d="M3 2.5 19.5 10l-7 2.2L9.8 19.5z" fill={c.color} stroke="#09090b" strokeWidth="1.4" strokeLinejoin="round" />
-                    </svg>
+                    <MouseArrow color={c.color}/>
                     <span
                       className="absolute left-5 top-5 inline-flex w-max items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-0.5 pr-2 text-[10px] font-bold md:left-8 md:top-7 md:gap-1.5 md:pr-2.5 md:text-[12px] shadow-[0_4px_14px_rgba(0,0,0,0.5)]"
                       style={{ background: c.color, color: c.ink }}

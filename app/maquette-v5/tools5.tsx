@@ -915,7 +915,7 @@ function RemakeFilm({ reel, profile }: { reel: Reel; profile: Profile | null }) 
   }, [shown.length])
   const [sec, setSec] = useState(0)
   useEffect(() => { const id = setInterval(() => setSec((x) => (x + 1) % 60), 1000); return () => clearInterval(id) }, [])
-  const photo = profile?.photo || '/founders/kevin-ig.jpg'
+  const photo = profile?.photo || '/maquette-v5/kevin-rue.jpg'
   return (
     <div className="flex flex-col items-center gap-3">
       <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-empire">Toi, avec ton texte</p>
@@ -1670,7 +1670,7 @@ function LongPipeline({ video, reels, profile = null }: { video: Reel | null; re
   // Ses vrais posts écrits, s'il en a : ils remplacent les textes d'exemple, dans l'ordre.
   const mine = profile ? captionedPosts(profile.posts).map((p) => shortCaption(p.caption, 70)).filter(Boolean) : []
   const author = profile ? (profile.name || profile.firstName || profile.handle) : 'Kevin Dufraisse'
-  const authorPhoto = profile?.photo || '/founders/kevin-ig.jpg'
+  const authorPhoto = profile?.photo || '/maquette-v5/kevin-rue.jpg'
   const textOf = (i: number) => {
     const x = LONG_DROPS[i]
     if (x.kind !== 'post' || !mine.length) return x.text
@@ -2443,7 +2443,7 @@ function ShootFrames({ photo, name, job, title, studio = false }: { photo: strin
 
 /** De vrais contenus faits avec Empire, un par emplacement : miniature YouTube IA, couverture de reel IA, photoshoots. Des exemples, pas le visage du visiteur. */
 const SHOOT_EXAMPLES = [
-  { src: '/maquette-v5/shoot-studio.jpg', ratio: 'aspect-square', label: 'Post LinkedIn' },
+  { src: '/maquette-v5/shoot-librairie.jpg', ratio: 'aspect-square', label: 'Post LinkedIn' },
   { src: '/maquette-v5/yt-respire.jpg', ratio: 'aspect-video', label: 'Miniature YouTube' },
   { src: '/maquette-v5/ig/ig1.jpg', ratio: 'aspect-[9/16]', label: 'Couverture du reel' },
   { src: '/maquette-v5/shoot-cafe.jpg', ratio: 'aspect-[4/5]', label: 'Couverture du carrousel' },
@@ -2503,9 +2503,9 @@ function ShootUses({ src, title, name, avatar }: { src: string; title: string; n
 
 /** Les séances qu'Empire sait faire, chacune avec une vraie photo faite par Empire. */
 const SHOOT_STYLES = [
-  { id: 'studio', name: 'Studio pro', src: '/maquette-v5/shoot-studio.jpg', for: 'Photo de profil, posts LinkedIn' },
+  { id: 'rue', name: 'Dans la rue', src: '/maquette-v5/kevin-rue.jpg', for: 'Photo de profil, posts LinkedIn' },
   { id: 'cafe', name: 'Café, au téléphone', src: '/maquette-v5/shoot-cafe.jpg', for: 'Reels, posts du quotidien' },
-  { id: 'atelier', name: 'Au travail', src: '/maquette-v5/shoot-atelier.jpg', for: 'Coulisses, carrousels' },
+  { id: 'atelier', name: 'Au travail', src: '/maquette-v5/work-desk.jpg', for: 'Coulisses, carrousels' },
   { id: 'librairie', name: 'Librairie', src: '/maquette-v5/shoot-librairie.jpg', for: 'Conseils, citations' },
   { id: 'veste', name: 'Élégant', src: '/maquette-v5/shoot-veste.jpg', for: 'Offres, pages de vente' },
 ]

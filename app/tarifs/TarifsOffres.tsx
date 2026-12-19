@@ -14,14 +14,17 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Loader2, Lock, Play, X } from 'lucide-react'
-import { CHANGES, OFFERS, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
+import { CHANGES, OFFERS, seasonOfferName, seasonOfferEmoji, type ClientsTier, type OfferId } from '../maquette-v5/offers'
 import { OfferPrice, startOfferCheckout } from '../maquette-v5/gates'
 import { PROOFS } from '../maquette-v5/wow'
 import { Phone, type SceneProps } from '../maquette-v5/phone'
-import { CloneScene, CopyScene, FormatsScene, LongScene, WatchScene } from '../maquette-v5/simple1'
-import { McpScene, NetworksScene, RecycleScene, ShootScene, TrialScene } from '../maquette-v5/simple2'
+import { CloneScene, CopyScene, LongScene } from '../maquette-v5/simple1'
+import { ShootScene } from '../maquette-v5/simple2'
 import { KeywordScene, LinkScene, MailScene, SalesScene, WelcomeScene } from '../maquette-v5/simple3'
-import { AutoReactionScene, CascadeFlowScene, ClippingScene, EndSubscribeScene, LiveScene, SendIdeasScene } from '../maquette-v5/simple4'
+import { ApiScene, CascadeFlowScene, ClippingScene, EndSubscribeScene, LiveScene, SendIdeasScene } from '../maquette-v5/simple4'
+import { Showcase } from '../maquette-v5/showcase'
+import { Distribution } from '../maquette-v5/distribution'
+import { loadProfile, ProfileProvider } from '../maquette-v5/profile'
 import { trackAmplitude } from '@/lib/amplitude'
 
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
@@ -29,28 +32,31 @@ const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
 const FEATURED = 'vues'
 
 /** Les animations de l'accueil, par ligne d'offre. Une ligne sans animation à elle montre seulement son détail. */
+const STUDIOS = {
+  'Ce qui marche dans ta niche': 'search',
+  'Tes idées en formats viraux': 'formats',
+  'Réaction automatique': 'autoreact',
+} as const
+const studioFor = (label: string) => STUDIOS[label as keyof typeof STUDIOS]
 const SCENES: Record<string, ComponentType<SceneProps>> = {
-  'Ce qui marche dans ta niche': WatchScene,
   'Copier un reel viral': CopyScene,
-  'Tes idées en formats viraux': FormatsScene,
   'Clone IA': CloneScene,
-  'Repartage automatique': RecycleScene,
-  'Reels d’essai automatiques': TrialScene,
+  'Repartage automatique': props => <Distribution {...props} kind="repost" />,
+  'Reels d’essai automatiques': props => <Distribution {...props} kind="trial" />,
   'Shooting photo IA': ShootScene,
-  'API Empire': McpScene,
+  'API Empire': ApiScene,
   'Message automatique aux abonnés': WelcomeScene,
   'Posts de vente automatiques': SalesScene,
   'Commentaire vers DM': KeywordScene,
   'Newsletter de vente': MailScene,
   'Montage de tes vidéos longues': LongScene,
   'Tes vidéos longues en formats viraux': LongScene,
-  'Publication automatique': NetworksScene,
+  'Publication automatique': props => <Distribution {...props} kind="nets" />,
   'Liens suivis': LinkScene,
   'Envoie tes idées à Empire': SendIdeasScene,
   'Contenus en cascade': CascadeFlowScene,
-  'Réaction automatique': AutoReactionScene,
   'Écran de fin « Abonne-toi »': EndSubscribeScene,
-  'Clipping par ton équipe': ClippingScene,
+  'Repartage automatique par ton équipe': ClippingScene,
   'Live chaque semaine': LiveScene,
 }
 
@@ -82,6 +88,8 @@ function FeatureScene({ label, scale }: { label: string; scale: number }) {
   const [run, setRun] = useState(0)
   const t = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(t.current), [])
+  const kind = studioFor(label)
+  if (kind) return <Showcase kind={kind} />
   if (!Scene) return null
   return (
     <Phone scale={scale}>
@@ -107,17 +115,17 @@ function FeatureDetail({ f, scale }: { f: Feature; scale: number }) {
 
 /** Au survol (souris) : la fiche à côté de la ligne. Au toucher : la même fiche en plein écran. */
 function useFeaturePreview() {
-  const [hover, setHover] = useState<{ f: Feature; x: number; y: number; left: boolean } | null>(null)
+  const [hover, setHover] = useState<{ f: Feature; x: number; left: boolean } | null>(null)
   const [open, setOpen] = useState<Feature | null>(null)
   const leave = useRef<number | undefined>(undefined)
-  const fine = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  const fine = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 960px) and (min-height: 580px) and (hover: hover) and (pointer: fine)').matches
   const bind = (f: Feature) => ({
     onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
       if (!fine()) return
       window.clearTimeout(leave.current)
       const r = e.currentTarget.getBoundingClientRect()
-      const left = r.right + 300 > window.innerWidth
-      setHover({ f, x: left ? r.left - 16 : r.right + 16, y: r.top + r.height / 2, left })
+      const left = r.left > window.innerWidth - r.right
+      setHover({ f, x: left ? r.left - 16 : r.right + 16, left })
       trackAmplitude('tarifs_feature_viewed', { feature: f.label, via: 'hover' })
     },
     onMouseLeave: () => { leave.current = window.setTimeout(() => setHover(null), 120) },
@@ -132,18 +140,18 @@ function useFeaturePreview() {
       <AnimatePresence>
         {hover && (
           <motion.div key={hover.f.label} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-            style={{ left: hover.x, top: Math.min(Math.max(hover.y, 275), (typeof window !== "undefined" ? window.innerHeight : 800) - 275) }}
-            className={`pointer-events-none fixed z-[80] w-[260px] -translate-y-1/2 rounded-2xl border border-white/10 bg-[#0d0d0e]/95 p-4 shadow-[0_30px_80px_rgba(0,0,0,0.6)] backdrop-blur ${hover.left ? '-translate-x-full' : ''}`}>
-            <FeatureDetail f={hover.f} scale={0.6} />
+            style={{ left: hover.x, top: "50%", translate: hover.left ? "-100% -50%" : "0 -50%" }}
+            className={`pointer-events-none fixed z-[80] w-[min(380px,32vw)] rounded-2xl border border-white/10 bg-[#0d0d0e]/95 p-4 shadow-[0_30px_80px_rgba(0,0,0,0.6)] backdrop-blur`}>
+            <FeatureDetail f={hover.f} scale={Math.min(.8,(window.innerHeight-155)/625)} />
           </motion.div>
         )}
       </AnimatePresence>
       <AnimatePresence>
         {open && (
           <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(null)}>
-            <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30 }} animate={{ y: 0 }} exit={{ y: 30 }} className="relative w-full max-w-sm rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl">
-              <button type="button" aria-label="Fermer" onClick={() => setOpen(null)} className="absolute right-4 top-4 rounded-lg p-1 text-neutral-500 hover:text-white"><X className="h-5 w-5" /></button>
-              <FeatureDetail f={open} scale={0.75} />
+            <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30 }} animate={{ y: 0 }} exit={{ y: 30 }} className="relative max-h-[98svh] overflow-y-auto w-full max-w-sm rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl">
+              <button type="button" aria-label="Fermer" onClick={() => setOpen(null)} className="absolute right-1 top-1 z-20 rounded-full bg-black p-3 text-white hover:text-white"><X className="h-5 w-5" /></button>
+              <FeatureDetail f={open} scale={Math.max(.38,Math.min(.8,(window.innerHeight-170)/625))} />
             </motion.div>
           </motion.div>
         )}
@@ -158,6 +166,8 @@ export default function TarifsOffres() {
   const [paying, setPaying] = useState<OfferId | 'essai' | null>(null)
   const [err, setErr] = useState<{ id: OfferId | 'essai'; msg: string } | null>(null)
   const { bind, layer } = useFeaturePreview()
+  const [profile, setProfile] = useState<ReturnType<typeof loadProfile>>(null)
+  useEffect(() => setProfile(loadProfile()), [])
 
   const pay = async (id: OfferId, from: OfferId | 'essai') => {
     setPaying(from); setErr(null)
@@ -180,7 +190,7 @@ export default function TarifsOffres() {
         <div className="offer-glow mx-auto mt-10 max-w-3xl">
           <div className="flex flex-col gap-4 bg-[#0f1114] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black" suppressHydrationWarning>{seasonOfferName()}</p>
+              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black" suppressHydrationWarning>{seasonOfferEmoji()} {seasonOfferName()}</p>
               <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">Tout Empire pendant 7 jours</p>
               <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><s className="text-lg text-neutral-500">499 €</s></p>
               <p className="mt-2 max-w-md text-[13px] text-neutral-400">Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus.</p>
@@ -196,7 +206,7 @@ export default function TarifsOffres() {
         </div>
 
         <p className="mt-8 flex items-center justify-center gap-1.5 text-center text-[13px] text-neutral-500">
-          <Play className="h-3 w-3" /> Passe la souris sur une ligne pour voir ce qu’elle fait.
+          <Play className="h-3 w-3" /> <span className="hidden md:inline">Survole une fonctionnalité pour la voir en action.</span><span className="md:hidden">Touche une fonctionnalité pour voir la démo.</span>
         </p>
 
         <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-3">
@@ -240,7 +250,7 @@ export default function TarifsOffres() {
                           <span className="text-neutral-100 underline decoration-white/15 decoration-dotted underline-offset-4 group-hover:text-white">{r.label}</span>
                           <span className="block text-[12px] text-neutral-500">{r.desc}</span>
                         </span>
-                        {SCENES[r.label] && <Play className="mt-1 h-3 w-3 shrink-0 text-neutral-600 group-hover:text-empire" />}
+                        {(studioFor(r.label) || SCENES[r.label]) && <Play className="mt-1 h-3 w-3 shrink-0 text-neutral-600 group-hover:text-empire" />}
                       </li>
                     ))}
                   </ul>
@@ -263,7 +273,7 @@ export default function TarifsOffres() {
           </p>
         </section>
       </div>
-      {layer}
+      <ProfileProvider profile={profile}>{layer}</ProfileProvider>
     </main>
   )
 }

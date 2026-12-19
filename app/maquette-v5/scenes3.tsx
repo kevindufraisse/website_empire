@@ -13,7 +13,7 @@ import { Big, Label, NetDot, Tick } from './scenes2'
 import { realJob, captionedPosts, shortCaption, slugOf, useInsight, useProfile, type Profile } from './profile'
 
 const A = '/maquette-v5'
-const ME = `${A}/shoot-studio.jpg`
+const ME = `${A}/shoot-librairie.jpg`
 
 /** Ce que les scènes reprennent du compte du visiteur : nom, @, photo, et son post le plus vu qui a une légende. */
 function useMe() {

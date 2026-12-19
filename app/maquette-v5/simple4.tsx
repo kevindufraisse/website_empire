@@ -450,3 +450,29 @@ export function LiveScene({ play, onDone }: SceneProps) {
   )
 }
 
+
+/** Démo sans requête réseau du scénario Make qui récupère un contenu et confirme sa réception. */
+export function ApiScene({ play, onDone }: SceneProps) {
+  const step = useSteps([1200, 1700, 1700, 2800], play, onDone)
+  const events = [
+    ['GET', '/library', 'Make demande le prochain post'],
+    ['200', 'OK', 'Empire renvoie le texte et la vidéo'],
+    ['POST', '/library/confirm', 'Make confirme la réception'],
+  ]
+  return <div className="absolute inset-0 bg-[#121316] px-4 pt-14 text-white">
+    <p className="text-center text-lg font-bold">API Empire</p>
+    <div className="my-6 flex items-center justify-between text-sm font-bold">
+      <span className="rounded-lg bg-empire px-3 py-2 text-black">Empire</span>
+      <span className="relative mx-2 h-px flex-1 bg-white/25">
+        <motion.span className="absolute -top-1 h-2 w-2 rounded-full bg-empire" initial={{left:'95%'}} animate={{left:step===1?'95%':'0%'}} transition={{duration:.72}}/>
+      </span>
+      <span className="rounded-lg bg-[#8224ec] px-3 py-2">Make</span>
+    </div>
+    <p className="font-mono text-xs text-neutral-400">/api/webhook/mon-espace</p>
+    {events.map(([method,path,detail],i)=><motion.div key={method} initial={false} animate={{opacity:i<=step?1:.22,y:i<=step?0:6}} className="border-b border-white/10 py-4">
+      <code className="text-sm"><b className="text-empire">{method}</b> {path}</code>
+      <p className="mt-1 text-xs text-neutral-300">{detail}</p>
+    </motion.div>)}
+    <Show on={step===3} className="mt-6 text-center"><Badge><Check size={14}/>Post récupéré dans Make</Badge></Show>
+  </div>
+}

@@ -7,7 +7,8 @@
  */
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Gesture } from './gesture'
 import { Camera, Check, Code2, Repeat2, UserX } from 'lucide-react'
 import type { Net } from '../maquette-v2/ui'
 import { NetDot } from './scenes2'
@@ -58,25 +59,29 @@ const REPOST_VIEWS = RECYCLE_VIEWS + TRIAL + TEAM.reduce((a, t) => a + t.views, 
 /** Un nombre qui file vers sa nouvelle valeur à chaque changement. Sans changement, il est immobile. */
 function Roll({ value, ms = 700 }: { value: number; ms?: number }) {
   const speed = useContext(SpeedCtx)
-  const [v, setV] = useState(value)
+  const still = useReducedMotion()
+  const ref = useRef<HTMLSpanElement>(null)
   const cur = useRef(value)
+  const initial = useRef(value)
   useEffect(() => {
+    const el = ref.current
+    if (!el) return
     const a = cur.current
-    if (a === value) return
+    if (still || a === value) { cur.current = value; el.textContent = fr(value); return }
     let raf = 0
     const t0 = performance.now()
-    const d = ms / speed
     const tick = (now: number) => {
-      const q = Math.min(1, (now - t0) / d)
+      const q = Math.min(1, (now - t0) / (ms / speed))
       const x = Math.round(a + (value - a) * (1 - Math.pow(1 - q, 3)))
       cur.current = x
-      setV(x)
+      const next = fr(x)
+      if (el.textContent !== next) el.textContent = next
       if (q < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [value, ms, speed])
-  return <>{fr(v)}</>
+  }, [value, ms, speed, still])
+  return <span ref={ref}>{fr(initial.current)}</span>
 }
 
 /** Le pied du post : « programmé » (fin de MCP), ou les 7 réseaux et les vues. */
@@ -583,6 +588,7 @@ export function ShootScene({ play, onDone }: SceneProps) {
         <motion.span animate={s === 1 ? { scale: [1, 1, 0.82, 1] } : { scale: 1 }} transition={{ duration: 2, times: [0, 0.8, 0.88, 1] }} className="flex h-[58px] w-[58px] items-center justify-center rounded-full ring-[3px] ring-white ring-offset-2 ring-offset-black"><Camera size={22} className="text-white" /></motion.span>
       </motion.div>
 
+      {s === 1 && play && <Gesture agent="lea" from={[-84,-280]} x={145} y={539} at={1.72} left label="Photo"/>}
       {s === 2 && SHOT_RECTS.map((r, i) => (
         <motion.div key={SHOTS3[i]} initial={{ ...VIEWFINDER, opacity: 0 }} animate={{ ...r, opacity: 1 }} transition={{ type: 'spring', stiffness: 170, damping: 20, delay: 0.25 + i * 0.25, opacity: { duration: 0.2, delay: 0.25 + i * 0.25 } }} className="absolute z-10">
           <Boom on={landed > i} className="h-full w-full rounded-2xl">

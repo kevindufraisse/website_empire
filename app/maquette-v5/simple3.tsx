@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { motion, type TargetAndTransition, type Transition } from 'framer-motion'
+import { motion, type TargetAndTransition, type Transition, useReducedMotion } from 'framer-motion'
 import { ArrowRight, Bookmark, CalendarCheck, Check, CircleDot, FileText, Film, Heart, Layers, Mail, MessageCircle, MousePointerClick, Repeat, Send, UserCheck, Users } from 'lucide-react'
 import { Avatar, card, ease, useAfter, useSteps, type SceneProps } from './phone'
 import { NetDot } from './scenes2'
@@ -16,7 +16,8 @@ import { Boom, Flash, SHOTS3 } from './chain'
 import { MeMedia } from './mine'
 import { captionedPosts, shortCaption, slugOf, useProfile, type Profile } from './profile'
 
-const ME = '/maquette-v5/shoot-studio.jpg'
+import { Gesture } from './gesture'
+const ME = '/maquette-v5/kevin-rue.jpg'
 const SUB = '/maquette-v5/mail/substack.png'
 
 function useMe() {
@@ -60,23 +61,27 @@ function pick<T>(p: number, table: [number, T][]): T {
 
 /** Un nombre qui file de `from` à `to` quand `run` est vrai ; sinon il affiche `to`, immobile. */
 function Num({ to, from = 0, run, ms = 1400, delay = 0 }: { to: number; from?: number; run: boolean; ms?: number; delay?: number }) {
-  const [v, setV] = useState(run ? from : to)
+  const ref = useRef<HTMLSpanElement>(null)
+  const still = useReducedMotion()
   useEffect(() => {
-    if (!run) { setV(to); return }
+    const el = ref.current
+    if (!el) return
+    if (!run || still) { el.textContent = fr(to); return }
     let raf = 0
-    setV(from)
+    el.textContent = fr(from)
     const t = setTimeout(() => {
       const t0 = performance.now()
       const tick = (now: number) => {
         const q = Math.min(1, (now - t0) / ms)
-        setV(Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))))
+        const next = fr(Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))))
+        if (el.textContent !== next) el.textContent = next
         if (q < 1) raf = requestAnimationFrame(tick)
       }
       raf = requestAnimationFrame(tick)
     }, delay)
     return () => { clearTimeout(t); cancelAnimationFrame(raf) }
-  }, [run, to, from, ms, delay])
-  return <>{fr(v)}</>
+  }, [run, to, from, ms, delay, still])
+  return <span ref={ref}>{fr(run ? from : to)}</span>
 }
 
 /** Un texte qui se tape (`run`), déjà écrit (`full`) ou vide (`none`). */
@@ -106,7 +111,7 @@ const P_MAIL = 9
 const P_LINK = 12
 const P_END = 15
 
-const HELLO = 'Salut Marie, merci pour le follow ! Tu es là pour quoi : du contenu gratuit, ou créer du contenu pour ta boîte ?'
+const HELLO = 'Merci de me suivre, Marie ! Tu cherches des idées ou tu as un projet en tête ?'
 const PEOPLE5 = [
   { who: 'Marie G.', av: 'marie', when: 'Mardi · 10:00' },
   { who: 'Théo B.', av: 'theo', when: 'Mardi · 14:30' },
@@ -159,7 +164,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
   const postText = me.caption(110) || '99 % de mes nouveaux abonnés me répondent, avec un seul message automatique.'
   const link = `graab.me/${me.profile ? slugOf(me.profile.handle) : 'rdv'}`
 
-  const boomFollow = useAfter(p === 1 && live(1), 1500)
+  const boomFollow = useAfter(p === 1 && live(1), 410)
   const boomLead = useAfter(p === 3 && live(3), 1400)
   const boomSales = useAfter(p === 6 && live(6), 1300)
   const boomWord = useAfter(p === 7 && live(7), 900)
@@ -175,6 +180,13 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
 
   return (
     <motion.div initial={false} animate={{ backgroundColor: pick(p, BG) }} transition={{ duration: 0.7, ease }} className="absolute inset-0 overflow-hidden">
+      {!still && p === 1 && <><span className="absolute right-4 top-[437px] rounded-full bg-[#111] px-3 py-2 text-xs font-bold text-white">Écrire en privé</span><Gesture agent="nadia" x={218} y={451} at={1.14} left/></>}
+      {!still && p === 4 && <Gesture agent="sarah" x={85} y={300} at={1.35} label="Planifier"/>}
+      {!still && p === 5 && <Gesture agent="marie" x={173} y={358} at={.95} left label="Chaque semaine"/>}
+      {!still && p === 7 && <Gesture agent="nadia" x={115} y={292} at={1.95} label="Message privé"/>}
+      {!still && p === 8 && <Gesture agent="nadia" x={201} y={478} at={3.23} left label="Envoyer"/>}
+      {!still && p === 13 && <Gesture agent="hugo" x={169} y={357} at={2.08} left/>}
+      {p<=1 && <>
       {/* Les deux autres images du shooting tombent : il n'en reste qu'une, qui devient le post. */}
       {SHOTS3.slice(1).map((src, i) => (
         <motion.div key={src} {...vis(p === 0, 0, { y: 380, rotate: i ? 14 : -14 }, i * 0.08)} style={{ left: 12 + i * 135, top: 264 }} className="absolute h-[190px] w-[127px] overflow-hidden rounded-2xl bg-neutral-200">
@@ -182,6 +194,8 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         </motion.div>
       ))}
 
+      </>}
+      {p>=11 && <>
       {/* Le post LinkedIn, sous la photo */}
       <motion.div initial={false} animate={li} transition={SPRING} className={`absolute overflow-hidden ${card}`}>
         <div className="absolute inset-x-3 top-3 flex items-center gap-2.5"><Avatar name="toi" src={me.photo} fallback={ME} size={34} /><p className="min-w-0 truncate text-[12.5px] font-semibold">{me.name}</p><span className="ml-auto"><NetDot n="linkedin" size={22} /></span></div>
@@ -198,20 +212,20 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         </div>
       </motion.div>
 
+      </>}
       {/* La photo qui voyage d'une scène à l'autre */}
       <motion.div initial={false} animate={photo} transition={SPRING} className="absolute overflow-hidden bg-neutral-200">
-        <MeMedia image i={0} poster={SHOTS3[0]} pos="50% 22%" />
+        {p >= 13 ? <img src={me.profile?.posts.find(post=>post.thumb&&!post.textOnly)?.thumb || "/maquette-v5/kevin-terrasse.jpg"} alt="" className="h-full w-full object-cover object-[50%_36%]"/> : <MeMedia image i={0} poster={p<=3?"/maquette-v5/work-desk.jpg":p<=9?"/maquette-v5/vsl-c2.jpg":"/maquette-v5/kevin-terrasse.jpg"} pos="50% 30%" />}
         <motion.div {...vis(wordOn, 0.3, {})} className="absolute inset-x-0 bottom-0 h-28" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)' }} />
         {/* Vente : un carrousel typographique, lisible d'un coup d'œil */}
         <motion.div {...vis(salesOn, 0.25, {})} className="absolute inset-0 flex flex-col bg-[#111] px-4 pb-3 pt-3 text-white">
-          <div className="flex h-6 items-center justify-end gap-1.5">
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] font-semibold text-white/70">Carrousel · 1/5</span>
-          </div>
-          <motion.p {...vis(salesOn, 0.5, { y: 14 })} className="mt-1.5 text-[23px] font-black leading-[1.02] tracking-tight">Je prends <span className="text-[#dafc68]">2 nouveaux clients</span> ce mois-ci.</motion.p>
-          <div className="mt-auto flex items-center justify-between">
-            <motion.span {...vis(salesOn, 0.9, { scale: 0.6 })} className="flex items-center gap-1 rounded-full bg-[#dafc68] px-3 py-1.5 text-[11.5px] font-bold text-black">Réserver un appel <ArrowRight size={12} strokeWidth={2.6} /></motion.span>
-            <span className="flex gap-1">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={`h-1.5 rounded-full ${i ? 'w-1.5 bg-white/30' : 'w-3.5 bg-white'}`} />)}</span>
-          </div>
+          <motion.div key={Math.min(p,6)} initial={still ? false : {x:250}} animate={{x:0}} transition={{duration:.44,ease}} className="absolute inset-0 overflow-hidden">
+            <img src={['atelier','veste','librairie'][p-4] ? '/maquette-v5/shoot-'+['atelier','veste','librairie'][p-4]+'.jpg' : ME} alt="" className="absolute right-0 h-full w-[62%] object-cover"/>
+            <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent"/>
+            <span className="absolute right-3 top-3 rounded-full bg-black/70 px-2 py-1 text-[11px] font-bold">{Math.max(1,Math.min(p-3,3))} / 3</span>
+            <p className="absolute left-4 top-12 w-[158px] text-[24px] font-black leading-[1.04] tracking-tight">{p===4?'Deux places ce mois-ci.':p===5?'On prépare tes 30 prochains posts.':'Parlons de ton projet.'}</p>
+            <p className="absolute bottom-4 left-4 flex items-center gap-1 text-xs font-bold text-empire">{p===6?'Réserver un appel':'Mon accompagnement'} <ArrowRight size={14}/></p>
+          </motion.div>
         </motion.div>
         <motion.p {...vis(wordOn, 0.3, { y: 12 })} className="absolute inset-x-3 bottom-3 text-[17px] font-black leading-[1.05] tracking-tight text-white">Commente PROMPT, je t’envoie mon prompt.</motion.p>
         <motion.div {...vis(p === 6, 0.2, { y: -10 })} className="absolute left-2.5 top-2.5">
@@ -226,6 +240,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         </motion.div>
       </motion.div>
 
+      {p<=4 && <>
       {/* Bienvenue : la photo est publiée */}
       <motion.div {...vis(p === 1, 0.35, { y: -10 })} className="absolute inset-x-3 top-[56px] flex h-8 items-center gap-2.5">
         <Avatar name="toi" src={me.photo} fallback={ME} size={32} />
@@ -240,26 +255,28 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
       {/* Bienvenue : le message part tout seul */}
       <motion.div {...vis(p >= 2 && p <= 3, 0.1, { y: 420 }, 0)} className="absolute left-3 top-[204px] h-[384px] w-[262px]">
         <div className="flex h-full flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_12px_30px_rgba(0,0,0,0.12)] ring-1 ring-black/5">
-          <div className="flex items-center gap-2 border-b border-neutral-100 px-3 py-2.5"><Avatar name="marie" size={28} /><div><p className="text-[12.5px] font-semibold leading-none">marie.guibaud</p><p className="mt-0.5 text-[9.5px] text-neutral-500">Nouvelle abonnée</p></div></div>
+          <div className="flex items-center gap-2 border-b border-neutral-100 px-3 py-2.5"><Avatar name="marie" size={28} /><div><p className="text-[12.5px] font-semibold leading-none">marie.guibaud</p><p className="mt-0.5 text-[10px] text-neutral-500">Nouvelle abonnée Instagram</p></div></div>
           <div className="flex flex-1 flex-col gap-2 p-3">
-            <motion.div {...vis(p >= 2, 0.45, { y: 12, scale: 0.9 })} className="ml-auto max-w-[88%] origin-bottom-right rounded-[20px] rounded-br-md bg-[#3797f0] px-3.5 py-2.5 text-[12.5px] leading-snug text-white"><TypeOn text={HELLO} mode={typ(2)} speed={15} delay={700} /></motion.div>
+            <motion.div {...vis(p >= 2, 0.45, { y: 12, scale: 0.9 })} className="ml-auto max-w-[88%] origin-bottom-right rounded-[20px] rounded-br-md bg-[#3797f0] px-3.5 py-2.5 text-[12.5px] leading-snug text-white"><TypeOn text={HELLO} mode={typ(2)} speed={32} delay={240} /></motion.div>
             <motion.p {...vis(p >= 3, 0.05, { y: 6 })} className="flex items-center justify-end gap-1 text-[10px] text-neutral-400"><Check size={11} /> {me.profile ? `Envoyé depuis @${me.handle} par Empire` : 'Envoyé par Empire'}</motion.p>
             <motion.div {...vis(p >= 3, 0.5, { x: -40 })} className="max-w-[80%] rounded-[20px] rounded-bl-md bg-[#efefef] px-3.5 py-2.5 text-[12.5px] leading-snug">Un projet, je lance mon cabinet en janvier</motion.div>
             <motion.div {...vis(p >= 3, 1.1, { scale: 0.5 })} className="mt-1 self-start">
               <Boom on={boomLead} className="rounded-full">
-                <span className="flex items-center gap-1.5 rounded-full bg-[#dafc68] px-3 py-1.5 text-[11.5px] font-bold text-black"><Check size={13} strokeWidth={3} /> Lead rangé · à rappeler</span>
+                <span className="flex items-center gap-1.5 rounded-full bg-[#dafc68] px-3 py-1.5 text-[11.5px] font-bold text-black"><Check size={13} strokeWidth={3} /> Prospect ajouté à Empire</span>
               </Boom>
             </motion.div>
           </div>
         </div>
       </motion.div>
 
+      </>}
+      {p>=3 && p<=7 && <>
       {/* Vente : les posts de vente remplissent la semaine 1, puis tout le mois se remplit tout seul, puis les démos tombent */}
       <motion.div {...vis(salesOn, 0.35, p > 6 ? { x: -320 } : { y: 30 })} className={`${card} absolute left-3 top-[252px] w-[262px] overflow-hidden`}>
         <div className="flex h-9 items-center gap-2 border-b border-neutral-100 px-3">
           <CalendarCheck size={14} />
-          <p className="text-[12.5px] font-bold">Ce mois-ci</p>
-          <motion.span {...vis(p >= 5, 0.15, { scale: 0.5 })} className="ml-auto flex items-center gap-1 rounded-full bg-[#dafc68] px-2 py-0.5 text-[10px] font-bold text-black"><Repeat size={11} /> Chaque semaine · tous tes réseaux</motion.span>
+          <p className="whitespace-nowrap text-[12.5px] font-bold">Ce mois-ci</p>
+          <motion.span {...vis(p >= 5, 0.15, { scale: 0.5 })} className="ml-auto flex items-center gap-1 rounded-full bg-[#dafc68] px-2 py-0.5 text-[10px] font-bold text-black"><Repeat size={11} /> Chaque semaine</motion.span>
         </div>
         <div className="flex flex-col gap-1 p-2">
           {WEEKS.map((w, wi) => {
@@ -274,7 +291,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
                     initial={fly ? { opacity: 0, y: -24, scale: 0.5 } : false}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ ...POP, delay: wi === 0 ? 0.5 + i * 0.4 : 0.25 + (wi - 1) * 0.45 + i * 0.1 }}
-                    className="flex h-[15px] items-center gap-1 rounded bg-[#111] px-1.5 text-[8.5px] font-bold text-white"
+                    className="flex h-[15px] shrink-0 items-center gap-0.5 rounded bg-[#111] px-1 text-[8.5px] font-bold text-white"
                   >
                     <x.Icon size={9} /> {x.kind}
                   </motion.span>
@@ -297,6 +314,8 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         </motion.div>
       ))}
 
+      </>}
+      {p>=6 && p<=10 && <>
       {/* Mot-clé : le commentaire, puis les messages en rafale */}
       <motion.div {...vis(wordOn, 0.35, p > 9 ? { y: -30, scale: 0.9 } : { y: 30 })} className={`${card} absolute left-3 top-[252px] flex h-16 w-[262px] items-center gap-2.5 px-3`}>
         <Avatar name="marie" size={34} />
@@ -326,18 +345,20 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
       <motion.div {...vis(p === 9, 0.3, p > 9 ? { y: -20, scale: 0.95 } : { x: 320 })} className={`${card} absolute left-3 top-[328px] w-[262px] overflow-hidden`}>
         <div className="flex items-center gap-2 border-b border-neutral-100 px-3 py-2">
           <Users size={14} />
-          <p className="text-[12.5px] font-bold">Tes prospects, avec leur email</p>
+          <p className="text-[12.5px] font-bold">Contacts Empire</p>
           <span className="ml-auto rounded-full bg-[#111] px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-white">+<Num to={p >= 9 ? 214 : 0} run={p === 9 && live(9)} ms={1800} delay={500} /></span>
         </div>
         {LEADS.map((l, i) => (
           <motion.div key={l.n} {...vis(p === 9, 0.5 + i * 0.15, { x: 40 })} className={`flex h-[44px] items-center gap-2 px-3 ${i ? 'border-t border-neutral-100' : 'bg-[#dafc68]/25'}`}>
             <Avatar name={l.n} size={24} />
             <div className="min-w-0"><p className="truncate text-[11.5px] font-semibold leading-tight">{l.who}</p><p className="flex items-center gap-1 truncate text-[9.5px] text-neutral-500"><Mail size={9} /> {l.mail}</p></div>
-            <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full bg-neutral-100 px-1.5 py-0.5 text-[9px] font-bold text-neutral-700"><UserCheck size={9} /> Abonné</span>
+            <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full bg-neutral-100 px-1.5 py-0.5 text-[9px] font-bold text-neutral-700"><UserCheck size={9} /> Synchronisé</span>
           </motion.div>
         ))}
       </motion.div>
 
+      </>}
+      {p>=9 && p<=13 && <>
       {/* Newsletter : le post devient un email */}
       <motion.div {...vis(p >= 10 && p <= 12, 0.1, { y: -12 })} className="absolute inset-x-4 top-[38px] flex h-10 items-center gap-2 border-b border-neutral-200">
         <img src={SUB} alt="" className="h-6 w-6 rounded-md" />
@@ -361,6 +382,8 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         <motion.p {...vis(p >= 12, 0.1, { y: 6 })}><b className="block text-[15px] tabular-nums"><Num to={p >= 12 ? 64 : 0} from={12} run={p === 12 && live(12)} ms={1200} delay={150} /></b><span className="text-[9.5px] text-neutral-500">clics</span></motion.p>
       </motion.div>
 
+      </>}
+      {p>=13 && <>
       {/* Lien suivi : le tableau de bord du mois, le chiffre d'affaires monte */}
       <motion.div {...vis(p >= 14, 0.3, { y: -40, scale: 0.94 })} className="absolute left-[10px] top-[40px] z-10 w-[266px]">
         <Boom on={boomCash} className="rounded-[20px]">
@@ -396,13 +419,14 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         </Boom>
       </motion.div>
 
+      </>}
       {/* Bienvenue : le nouvel abonné arrive */}
-      <motion.div {...vis(p === 1, 1.1, { y: -90 })} className="absolute inset-x-2 top-9 z-20">
+      <motion.div {...vis(p === 1, 0.08, { y: -90 })} className="absolute inset-x-2 top-9 z-20">
         <Boom on={boomFollow} className="rounded-[18px]">
           <div className="flex items-center gap-2.5 rounded-[18px] bg-white/95 p-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.22)] ring-1 ring-black/5">
             <Avatar name="marie" size={36} />
             <span className="min-w-0"><span className="block truncate text-[12px] font-semibold">marie.guibaud</span><span className="block truncate text-[11px] text-neutral-500">a commencé à te suivre</span></span>
-            <span className="ml-auto rounded-full bg-[#dafc68] px-2 py-1 text-[11px] font-bold text-black">+1</span>
+            <span className="ml-auto"><NetDot n="instagram" size={24}/></span>
           </div>
         </Boom>
       </motion.div>
@@ -421,18 +445,81 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
 /* ------------------------------------------------------------------ */
 
 /** Les images du shooting : l'une devient un post, une abonnée arrive, le message de bienvenue part, sa réponse devient un lead. */
-export const D_WELCOME = [700, 2800, 3200, 2600]
+export const D_WELCOME = [530,1680,2990,2610,1870,1950,2490]
 export function WelcomeScene({ play, onDone }: SceneProps) {
-  const s = useSteps(D_WELCOME, play, onDone, true)
-  return <Stage p={P_WELCOME + s} />
+  const s=useSteps(D_WELCOME,play,onDone)
+  const still=useReducedMotion()
+  const prospect='/maquette-v5/people/lea.jpg'
+  const reply='Oui, je veux bien une démo jeudi !'
+  return <div className="absolute inset-0 overflow-hidden bg-white text-black">
+    {s<=4&&<Stage p={Math.min(3,s)} still={!play}/>}
+    {s===4&&<motion.div initial={{y:-135}} animate={{y:0}} transition={{type:'spring',stiffness:220,damping:24}} className="absolute inset-x-2 top-10 z-30 rounded-[20px] bg-white/95 p-3 text-black shadow-lg ring-1 ring-black/10">
+      <div className="flex items-center gap-2 text-xs"><NetDot n="linkedin" size={22}/>LinkedIn<span className="ml-auto text-neutral-500">maintenant</span></div>
+      <div className="mt-2 flex items-center gap-2 text-sm"><Avatar name="lea" size={34}/><div><b>Léa</b><p>{reply}</p></div></div>
+      {play&&<Gesture x="70%" y="70%" at={1.75} left/>}
+    </motion.div>}
+    {s>=5&&<motion.div initial={still?false:{scale:.35,opacity:0}} animate={{scale:1,opacity:1}} transition={{duration:.38,ease}} className="absolute inset-0 origin-top bg-white px-3 pt-11 text-black">
+      <div className="flex items-center gap-2 border-b pb-3"><NetDot n="linkedin" size={24}/><b>Messagerie</b></div>
+      <div className="my-4 flex items-center gap-2"><Avatar name="lea" size={38}/><div><b>Léa</b><p className="text-xs text-green-700">En ligne</p></div></div>
+      <p className="mb-2 text-right text-xs text-neutral-500">Envoyé par Empire</p>
+      <div className="ml-8 rounded-2xl rounded-br-sm bg-[#0a66c2] p-3 text-sm text-white">Merci de me suivre, Léa ! Tu veux voir comment ça marche en démo ?</div>
+      {s>=5&&<motion.div initial={still?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} className="mt-3 mr-7 rounded-2xl rounded-bl-sm bg-neutral-100 p-3 text-sm">{reply}</motion.div>}
+      {s>=6&&<motion.div initial={still?false:{y:170}} animate={{y:0}} className="absolute inset-x-3 bottom-7 rounded-2xl bg-[#141513] p-4 text-white">
+        <p className="flex items-center gap-2 text-sm font-bold text-empire"><Check size={17}/>Prospect ajouté à Empire</p>
+        <div className="mt-3 flex items-center gap-2"><img alt="" className="size-10 rounded-full" src={prospect}/><div><b>Léa</b><p className="text-xs">LinkedIn · Démo demandée</p></div></div>
+        <p className="mt-3 text-sm text-white/80">{reply}</p>
+      </motion.div>}
+    </motion.div>}
+  </div>
+
 }
 export function WelcomeEndFrame() { return <Stage p={P_SALES} still /> }
 
-/** La photo devient un post de vente, rangé dans la semaine ; la suivante se remplit toute seule, puis les démos tombent. */
-export const D_SALES = [700, 2800, 2800, 2600]
+// Une seule création, de la vente attribuée au lien jusqu’aux prochaines dates.
+export const D_SALES = [1750, 2100, 1600, 1400, 2650]
 export function SalesScene({ play, onDone }: SceneProps) {
-  const s = useSteps(D_SALES, play, onDone, true)
-  return <Stage p={P_SALES + s} />
+  const step = useSteps(D_SALES,play,onDone)
+  const profile = useProfile()
+  const still = useReducedMotion()
+  const photo = profile?.posts.find(post=>post.thumb&&!post.textOnly)?.thumb || ME
+  const repeat = step >= 3
+  return <div className="absolute inset-0 overflow-hidden bg-[#101114] px-3 pt-11 text-white">
+    <div className="mb-3 flex items-center justify-between">
+      <b className="text-[17px] tracking-tight">Posts de vente</b>
+      <span className="text-[11px] text-neutral-400">Simulation</span>
+    </div>
+    <motion.div initial={false} animate={{height:repeat?159:300}} transition={{duration:.48,ease}} className="relative overflow-hidden rounded-2xl bg-white text-black">
+      <div className="flex items-center gap-2 px-3 pt-3">
+        <img alt="" src={profile?.photo||ME} className="size-8 rounded-full object-cover"/>
+        <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-[13px] font-bold">{profile?.name||'Kevin Dufraisse'}</p><p className="text-[10px] text-neutral-500">Mardi · 9 h</p></div>
+        <NetDot n="linkedin" size={23}/>
+      </div>
+      <p className="p-3 text-[14px] font-semibold leading-tight">Prépare tes 30 prochains posts en 2 h. Viens à mon atelier.</p>
+      {!repeat&&<img alt="" src={photo} className="h-[190px] w-full object-cover object-[50%_33%]"/>}
+      <div className={'absolute inset-x-0 bottom-0 flex items-center justify-between px-3 text-white '+(repeat?'bg-[#103352] py-2':'bg-gradient-to-t from-black/95 to-transparent pb-3 pt-9')}>
+        <span className="text-sm font-bold">Atelier · 150 €</span>
+        <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0a66c2]">Réserver</span>
+      </div>
+    </motion.div>
+    <div className="mt-3 flex items-center justify-between px-1">
+      <div><p className="text-[11px] text-neutral-400">Ventes via ce post</p><p className="text-[14px] font-bold">{step?'4 inscriptions':'Lien suivi'}</p></div>
+      <motion.div initial={false} animate={{scale:step===1&&!still?[1,1.14,1]:1}} className="text-[29px] font-extrabold tracking-tight text-empire">
+        {step?<><Num to={600} run={step===1&&!still} ms={800}/> €</>:'—'}
+      </motion.div>
+    </div>
+    <div className={'relative mt-3 flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold '+(repeat?'bg-white/10 text-empire':'bg-empire text-black')}>
+      {repeat?<Check size={16}/>:<Repeat size={16}/>}{repeat?'Tous les mardis à 9 h':'Republier chaque semaine'}
+      {play&&step===2&&<Gesture left x="73%" y="52%" at={1.5} agent="marie"/>}
+    </div>
+    {repeat&&<div className="mt-2">
+      {['Mardi prochain','Dans 2 semaines','Dans 3 semaines'].map((day,i)=>
+        <motion.div key={day} initial={still?false:{opacity:0,y:-12}} animate={{opacity:1,y:0}} transition={{delay:.36+i*.38,duration:.32,ease}}
+          className="flex h-[49px] items-center gap-2 border-b border-white/10 text-xs">
+          <div className="relative mr-1"><img src={photo} className="size-8 rounded-md object-cover" alt=""/><span className="absolute -bottom-1 -right-1"><NetDot n="linkedin" size={14}/></span></div>
+          <b>{day}</b><span className="ml-auto text-empire">Programmé</span>
+        </motion.div>)}
+    </div>}
+  </div>
 }
 export function SalesEndFrame() { return <Stage p={P_KEYWORD} still /> }
 
@@ -440,7 +527,7 @@ export function SalesEndFrame() { return <Stage p={P_KEYWORD} still /> }
 export const D_KEYWORD = [700, 2400, 4400, 2600]
 export function KeywordScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_KEYWORD, play, onDone, true)
-  return <Stage p={P_KEYWORD + s} />
+  return <Stage p={P_KEYWORD + s} still={!play} />
 }
 export function KeywordEndFrame() { return <Stage p={P_MAIL} still /> }
 

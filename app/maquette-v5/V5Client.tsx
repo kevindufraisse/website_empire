@@ -7,13 +7,14 @@
  */
 
 import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion, useInView, useIsPresent, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
 import {
-  ArrowDown, ArrowRight, Bot, Camera, Check, ChevronDown, Clapperboard, Eye, Film, Hand, LayoutGrid, Link as LinkIcon,
-  Mail, MessageSquare, Pencil, Plus, RefreshCw, RotateCw, Share2, ShoppingBag, Sparkles, Users, X,
+  ArrowDown, ArrowRight, Bot, Camera, Check, ChevronDown, Clapperboard, Film, Hand, LayoutGrid, Link as LinkIcon,
+  Mail, MessageSquare, Pencil, Plus, RefreshCw, RotateCw, Search, Share2, ShoppingBag, Sparkles, Users, X,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
+import { MonthlyEstimate, Savings } from './savings'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, TrialGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
@@ -21,15 +22,17 @@ import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, TrialGate, PLANS5,
 /** Un seul prix sur le site : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € » (Kevin, 16 décembre 2026). false remet la grille des 3 offres. */
 const SINGLE_PRICE = true
 import { FilmSheet, type FilmAsk } from './film'
-import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, toolAction, type ActionKey, type OfferId } from './offers'
+import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, seasonOfferEmoji, seasonOfferName, toolAction, type ActionKey, type OfferId } from './offers'
 import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
 import { MonthBeforeAfter } from './month'
 import { ChainCtx, Phone, SpeedCtx } from './phone'
 import { D_KEYWORD, D_LINK, D_MAIL, D_SALES, D_WELCOME, KeywordScene, LinkScene, MailScene, SalesScene, WelcomeScene } from './simple3'
-import { CloneScene, CopyScene, D_CLONE, D_COPY, D_FORMATS, D_LONG, D_WATCH, FormatsScene, LongScene, WatchScene } from './simple1'
+import { CloneScene, CopyScene, D_CLONE, D_COPY, D_FORMATS, D_LONG, FormatsScene, LongScene } from './simple1'
 import { AutoReactHomeScene, D_AUTOREAC_HOME } from './simple4'
+import { Distribution } from './distribution'
+import { SearchShowcase, Showcase } from './showcase'
 import { D_MCP, D_NETS, D_RECYCLE, D_SHOOT, D_TRIAL, McpScene, NetworksScene, RecycleScene, ShootScene, TrialScene } from './simple2'
 import { NetDot } from './scenes2'
 import {
@@ -40,6 +43,8 @@ import {
 
 
 const ease = [0.22, 1, 0.36, 1] as const
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 
 /** Un bloc qui monte doucement en fondu quand il arrive à l'écran. */
 function Rise({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -89,30 +94,30 @@ const TABS: Tab[] = [
   {
     id: 'temps', title: 'Idées en vues',
     lines: [
-      { id: 'copy', gain: 'Copie ce qui a déjà fait 1 million de vues', cta: 'Copier un reel qui a percé', label: 'Refaire un reel viral', icon: Clapperboard, a: 'Colle un reel qui a fait un million de vues.', b: 'Empire te donne son script, plan par plan, pour le tourner avec tes mots.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
+      { id: 'search', gain: 'Trouve ce qui devient viral dans ta niche', cta: 'Explorer la recherche virale', label: 'Recherche virale', icon: Search, a: 'Classe les posts viraux et suis les prochaines publications de leurs créateurs.', b: 'Retrouve les contenus qui marchent et ajoute tes préférés à tes idées.', usage: 'Tape un sujet pour explorer les réseaux. Compare les reels, les comptes et les publicités, puis ajoute un résultat à tes idées.', result: 'Une recherche, plusieurs réseaux', durations: [2300, 2300, 3200, 3200, 3000], Scene: SearchShowcase },
+      { id: 'copy', gain: 'Copie ce qui a déjà fait 1 million de vues', cta: 'Copier un reel qui a percé', label: 'Refaire un reel viral', icon: Clapperboard, a: 'Reprends son montage avec tes mots et tes images.', b: 'Empire te donne son script, plan par plan, pour le tourner avec tes mots.', usage: 'Empire n’invente rien. Il relève l’accroche, le rythme et le montage d’un reel qui a marché. Toi, tu dis le texte avec tes mots.', result: 'Même montage, tes mots', durations: D_COPY, Scene: CopyScene },
       { id: 'clone', gain: 'Publie un reel sans allumer ta caméra', cta: 'Cloner un reel', label: 'Clone vidéo IA', icon: Sparkles, a: 'Envoie un reel et une photo de toi.', b: 'Il ressort avec ton visage et ta voix, sans que tu allumes la caméra.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
-      { id: 'autoreact', gain: 'Filme-toi une fois, sois sur toutes les vidéos virales d’Internet', cta: 'Réagir sans filmer', label: 'Réaction automatique', icon: RotateCw, a: 'Tu te filmes une fois, en regardant ton téléphone.', b: 'Empire pose cette prise enregistrée sur chaque vidéo virale que tu choisis, sans refilmer.', usage: 'Tu filmes une seule prise de 2 minutes en regardant ton téléphone. Ensuite, chaque vidéo virale que tu envoies à Empire devient une réaction : ta tête en haut, la vidéo en bas, montée toute seule et rangée dans ton calendrier. Inclus dans Vues en abonnés.', result: 'Une prise, toutes les vidéos', durations: D_AUTOREAC_HOME, Scene: AutoReactHomeScene },
-      { id: 'formats', gain: 'Mets tes idées dans les formats les plus viraux d’Internet', cta: 'Refaire ma meilleure vidéo', label: 'Formats qui percent', icon: LayoutGrid, a: 'Ton idée, mise dans les formats qui font des millions de vues.', b: 'Tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton idée, ou ton post qui a le plus marché, et la met dans les formats qui font le plus de vues sur Internet. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats viraux, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
-      { id: 'watch', gain: 'Sache chaque matin quoi poster', cta: 'Suivre mes concurrents', label: 'Veille concurrents', icon: Eye, a: 'Chaque matin, les posts qui ont percé chez les comptes que tu suis, et pourquoi.', b: 'Tu choisis lesquels refaire.', usage: 'Tu suis qui tu veux, sur Instagram, LinkedIn ou X. Empire te montre ce qui a pris chez eux, à côté de tes propres idées. Pour chacune, tu choisis un des formats les plus viraux d’Internet. Ça part dans ta liste, et tu lances tout d’un coup.', result: '2 idées, 2 formats, prêts à filmer', tool: 'spy', durations: D_WATCH, Scene: WatchScene },
-      { id: 'long', gain: 'Délègue le montage de tes vidéos longues à notre équipe', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu filmes 30 minutes, notre équipe fait le reste.', b: 'Montage et découpage inclus : une vingtaine de contenus, prêts dans ton calendrier.', usage: 'Interview, face caméra ou cours en slides : tu filmes 20 à 40 minutes et tu envoies. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
+      { id: 'autoreact', gain: 'Filme-toi une fois, sois sur toutes les vidéos virales d’Internet', cta: 'Automatiser mes réactions', label: 'Réaction automatique', icon: RotateCw, a: 'Empire réutilise ta prise au-dessus de chaque reel.', b: 'Empire pose cette prise enregistrée sur chaque vidéo virale que tu choisis, sans refilmer.', usage: 'Tu filmes une seule prise de 2 minutes en regardant ton téléphone. Ensuite, chaque vidéo virale que tu envoies à Empire devient une réaction : ta tête en haut, la vidéo en bas, montée toute seule et rangée dans ton calendrier. Inclus dans Vues en abonnés.', result: 'Une prise, toutes les vidéos', durations: D_AUTOREAC_HOME, Scene: AutoReactHomeScene },
+      { id: 'formats', gain: 'Une idée, quatre Reels', cta: 'Décliner mon idée', label: 'Formats qui percent', icon: LayoutGrid, a: 'Empire reprend le sujet d’un Reel viral et le décline en FAQ, tier list, « pour ou contre » et post illustré.', b: 'Tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton idée, ou ton post qui a le plus marché, et la met dans les formats qui font le plus de vues sur Internet. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats viraux, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
+      { id: 'long', gain: 'Fais-toi interviewer par l’IA', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu préfères un autre format long ? Notre équipe s’occupe du montage et découpe les meilleurs moments.', b: 'Montage et découpage inclus : une vingtaine de contenus, prêts dans ton calendrier.', usage: 'L’IA te pose les questions. Tu peux aussi envoyer une vidéo déjà tournée, une tier list, une réaction ou un cours. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
       { id: 'mcp', gain: 'Pilote Empire en une phrase, depuis Claude', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain 8 h », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
     ],
   },
   {
     id: 'statut', title: 'Vues en abonnés',
     lines: [
-      { id: 'nets', gain: 'Sois omniprésent sur 7 réseaux, sans rien refaire', cta: 'Publier sur mes 7 réseaux', label: 'Multidiffusion', icon: Share2, a: 'Tu dis oui une fois à ton contenu.', b: 'Il part adapté sur Instagram, TikTok, YouTube, LinkedIn, X, Threads et Facebook.', usage: 'Tu pars d’une vidéo : Empire en tire le post LinkedIn, la version courte et la newsletter. Tu pars d’un texte : Empire trouve tout seul le reel viral qui l’illustre et monte ta vidéo. Tu valides une fois, tout part sur 7 réseaux.', result: '175 127 vues, 1 validation', tool: 'cascade', durations: D_NETS, Scene: NetworksScene },
+      { id: 'nets', gain: 'Sois omniprésent sur 7 réseaux, sans rien refaire', cta: 'Publier sur mes 7 réseaux', label: 'Multidiffusion', icon: Share2, a: 'Chaque jour, Empire publie ta vidéo sur 4 réseaux et en tire 3 posts pour LinkedIn, Threads et X.', b: 'Il part adapté sur Instagram, TikTok, YouTube, LinkedIn, X, Threads et Facebook.', usage: 'Tu pars d’une vidéo : Empire en tire le post LinkedIn, la version courte et la newsletter. Tu pars d’un texte : Empire trouve tout seul le reel viral qui l’illustre et monte ta vidéo. Tu valides une fois, tout part sur 7 réseaux.', result: '175 127 vues, 1 validation', tool: 'cascade', durations: D_NETS, Scene: NetworksScene },
       { id: 'repost', gain: 'Tes meilleurs posts repartent chercher des vues', cta: 'Relancer mes meilleurs posts', label: 'Recyclage automatique', icon: RefreshCw, a: 'Empire republie tes meilleurs posts, tout seul.', b: 'Ceux qui ont marché repartent chercher des vues des mois plus tard.', usage: 'Tu fixes la règle une fois, par exemple « plus de 10 000 vues ». Empire republie ces posts tout seul, au bon moment, sans que tu les reprogrammes.', result: '98 400 vues de plus', tool: 'repost', durations: D_RECYCLE, Scene: RecycleScene },
-      { id: 'trial', gain: 'Montre tes posts à ceux qui ne te suivent pas encore', cta: 'Montrer mes reels à des inconnus', label: 'Vues de non-abonnés', icon: Users, a: 'Instagram montre tes reels uniquement à des gens qui ne te suivent pas encore.', b: 'Et ton équipe repartage tes posts LinkedIn en un clic, depuis Empire.', usage: 'Instagram a un mode « essai » : le reel est montré seulement à des gens qui ne te suivent pas, sans apparaître sur ton profil. Empire y publie tes meilleurs reels tout seul. En parallèle, ton équipe repartage tes posts LinkedIn en un clic, depuis Empire.', result: '108 247 vues de nouveaux gens', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
+      { id: 'trial', gain: 'Republie tes Reels en mode essai', cta: 'Lancer mes reels d’essai', label: 'Reels d’essai', icon: Users, a: 'Empire publie tes Reels en essai auprès des non-abonnés. Suis les vues et les abonnements gagnés.', b: 'Suis les vues et les nouveaux abonnés.', usage: 'Instagram a un mode « essai » : le reel est montré seulement à des gens qui ne te suivent pas, sans apparaître sur ton profil. Empire y publie tes meilleurs reels tout seul.', result: '108 247 vues de nouveaux gens', tool: 'trial', durations: D_TRIAL, Scene: TrialScene },
       { id: 'shoot', gain: 'Une image pro sur chaque post, sans photographe', cta: 'Créer mes photos', label: 'Shooting photo IA', icon: Camera, a: 'Une photo de toi au téléphone suffit.', b: 'Empire crée l’image de chaque post, la miniature YouTube et la couverture du reel.', usage: 'Tu ajoutes une photo de toi, prise au téléphone. Sur chaque post, Empire crée la photo qui va avec : l’image du post LinkedIn, la miniature YouTube, la couverture du reel Instagram.', result: '4 images créées, sans photographe', durations: D_SHOOT, Scene: ShootScene },
     ],
   },
   {
     id: 'argent', title: 'Abonnés en clients',
     lines: [
-      { id: 'welcome', gain: 'Un message automatique à chaque nouvel abonné', cta: 'Accueillir mes nouveaux abonnés', label: 'Bienvenue aux abonnés', icon: Hand, a: 'Sur Instagram, TikTok et LinkedIn, chaque nouvel abonné reçoit un message de toi.', b: 'Sa réponse arrive rangée dans tes leads.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
-      { id: 'sales', gain: 'Vends chaque semaine sans y penser', cta: 'Lancer mes posts de vente', label: 'Posts de vente automatiques', icon: ShoppingBag, a: 'Tes carrousels, reels et stories de vente reviennent chaque semaine sur tous tes réseaux.', b: 'Sans que tu les reprogrammes.', usage: 'Tu choisis ce qu’Empire publie pour vendre : carrousel, reel, post ou story de vente, avec ton mot à commenter. Empire les range dans ton calendrier et les republie chaque semaine, sur tous tes réseaux.', result: '3 démos réservées', tool: 'salesrepost', durations: D_SALES, Scene: SalesScene },
-      { id: 'keyword', gain: 'Commentaire vers DM inclus', cta: 'Choisir mon mot-clé', label: 'Commentaire vers DM', icon: MessageSquare, a: 'Quelqu’un commente un mot sous ton post.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
+      { id: 'welcome', gain: 'Un message automatique à chaque nouvel abonné', cta: 'Accueillir mes nouveaux abonnés', label: 'Bienvenue aux abonnés', icon: Hand, a: 'Empire envoie ton message et classe les réponses dans tes prospects.', b: 'Sa réponse arrive rangée dans tes leads.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
+      { id: 'sales', gain: 'Automatise tes posts de vente', cta: 'Lancer mes posts de vente', label: 'Posts de vente automatiques', icon: ShoppingBag, a: 'Un post a généré des ventes ? Programme-le chaque semaine, en story, en carrousel ou sur LinkedIn.', b: 'Sans que tu les reprogrammes.', usage: 'Tu choisis ce qu’Empire publie pour vendre : carrousel, reel, post ou story de vente, avec ton mot à commenter. Empire les range dans ton calendrier et les republie chaque semaine, sur tous tes réseaux.', result: '3 republications programmées', tool: 'salesrepost', durations: D_SALES, Scene: SalesScene },
+      { id: 'keyword', gain: 'Un commentaire, un message privé', cta: 'Choisir mon mot-clé', label: 'Commentaire vers DM', icon: MessageSquare, a: 'Un mot-clé en commentaire déclenche un DM. Empire envoie ta ressource et ajoute le contact à tes prospects.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
       { id: 'mail', gain: 'Transforme ton meilleur reel en newsletter', cta: 'Écrire ma newsletter', label: 'Newsletter de vente', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
       { id: 'link', gain: 'Chaque lien suivi, tes posts les plus rentables republiés', cta: 'Activer la promotion automatique', label: 'Liens suivis', icon: LinkIcon, a: 'Ton lien finit chaque post, chaque clic est compté.', b: 'Empire republie les posts qui ont le plus cliqué et le plus vendu.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
     ],
@@ -486,11 +491,10 @@ function StickyAccountBar({ onGo }: { onGo: (a: Account) => void }) {
     const vis = new Set<Element>()
     let past = window.scrollY > 260
     // Sur téléphone, elle se range pendant les fonctionnalités : elle cachait le téléphone des cartes.
-    const mobile = window.matchMedia('(max-width: 1023px)')
     let inScene = false
-    const upd = () => setShow(past && vis.size === 0 && !(mobile.matches && inScene))
+    const upd = () => setShow(past && vis.size === 0 && !inScene)
     const io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) vis.add(e.target); else vis.delete(e.target) } upd() })
-    document.querySelectorAll('[data-account-field]').forEach((el) => io.observe(el))
+    document.querySelectorAll('[data-account-field], .empire-month-scene').forEach((el) => io.observe(el))
     const scene = document.getElementById('scene')
     const io2 = new IntersectionObserver((es) => { inScene = es.some((e) => e.isIntersecting); upd() }, { rootMargin: '-20% 0px -20% 0px' })
     if (scene) io2.observe(scene)
@@ -506,12 +510,12 @@ function StickyAccountBar({ onGo }: { onGo: (a: Account) => void }) {
       {show && !closed && (
         <motion.div key="sticky-account" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25, ease }}
           className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:pb-5">
-          <div className="mx-auto flex w-full max-w-xl items-center gap-1.5 rounded-2xl border border-empire/50 bg-[#101012]/95 p-1.5 shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+          <div className="mx-auto flex w-full max-w-xl items-center gap-1.5 rounded-2xl border border-empire/50 bg-[#101012]/95 p-1.5 shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)]">
             <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex min-w-0 flex-1 items-center gap-1.5">
               <input value={h} onChange={(e) => setH(e.target.value)} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" placeholder="Ton @ ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-base text-white placeholder:text-neutral-500 focus:outline-none" />
               <button type="submit" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-empire px-3.5 py-2 text-sm font-bold text-black transition hover:brightness-110">Analyser mon compte</button>
             </form>
-            <button type="button" onClick={close} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-neutral-400 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={close} aria-label="Fermer" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-neutral-400 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
           </div>
         </motion.div>
       )}
@@ -523,15 +527,27 @@ function StickyAccountBar({ onGo }: { onGo: (a: Account) => void }) {
 function StickyAnalysisBar({ handle, photo, onSee }: { handle: string; photo?: string | null; onSee: () => void }) {
   const [show, setShow] = useState(false)
   useEffect(() => {
-    const on = () => setShow(window.scrollY > 600)
-    on(); window.addEventListener('scroll', on, { passive: true })
-    return () => window.removeEventListener('scroll', on)
+    let inScene = false
+    const on = () => setShow(window.scrollY > 600 && !inScene)
+    const visible = new Set<Element>()
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target)
+        else visible.delete(entry.target)
+      }
+      inScene = visible.size > 0
+      on()
+    })
+    document.querySelectorAll('#scene, .empire-month-scene').forEach(el => observer.observe(el))
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => { observer.disconnect(); window.removeEventListener('scroll', on) }
   }, [])
   return (
     <AnimatePresence>
       {show && (
         <motion.div key="sticky-analysis" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25, ease }} className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:pb-5">
-          <button type="button" onClick={onSee} className="mx-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-empire/50 bg-[#101012]/95 p-1.5 pl-2 text-left shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+          <button type="button" onClick={onSee} className="mx-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-empire/50 bg-[#101012]/95 p-1.5 pl-2 text-left shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)]">
             {photo ? <img src={photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-empire text-sm font-bold uppercase text-black">{handle[0]}</span>}
             <span className="min-w-0 flex-1 truncate text-sm text-neutral-300">L’analyse de <b className="text-white">@{handle}</b> est prête</span>
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-empire px-3.5 py-2 text-sm font-bold text-black">Voir mon analyse <ArrowRight className="h-4 w-4" /></span>
@@ -572,7 +588,7 @@ function LoadTracker({ steps, photo, name }: { steps: { label: string; done: boo
   )
   return (
     <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, ease }} className="fixed bottom-5 left-4 z-40 sm:bottom-8 sm:left-6">
-      <motion.button type="button" layout onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Revenir en haut"
+      <motion.button type="button" layout onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })} aria-label="Revenir en haut"
         className={`flex items-center gap-3 rounded-[2rem] border border-white/10 bg-[#101012]/85 p-1.5 text-left shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur-xl ${small ? '' : 'pr-5'}`}>
         {avatar}
         <AnimatePresence initial={false}>
@@ -668,6 +684,10 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
         <HeroSub />
         <div id="scan-anchor" className="mt-6 flex w-full scroll-mt-24 flex-col items-center sm:mt-9">
           {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AddAccountArrow /><AccountField onGo={onGo} /><ReelWall /></>}
+          {onTakeOffer && <button type="button" onClick={onTakeOffer} suppressHydrationWarning
+            className="mt-4 inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl border border-empire/35 bg-empire/[.08] px-4 text-sm font-semibold text-empire transition hover:bg-empire/15 active:scale-[.98]">
+            <span aria-hidden>{seasonOfferEmoji()}</span><span>{seasonOfferName()} · Découvrir</span><ArrowRight size={16} />
+          </button>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
           {account && (profile || profileLoading) && onMonth && <LiveReveal profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
           {scan && comp && onFormats && onWatch && <ScanReveal key={`${scan.profile.handle}-${scan.example ? 'ex' : 'me'}`} scan={scan} comp={comp} onFormats={onFormats} onWatch={onWatch} failedNet={account?.net} />}
@@ -730,44 +750,14 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
   return (
     <section id="scene" className="scroll-mt-16 px-4 pb-24 sm:px-6 md:pb-32 lg:pt-24">
       <div className="mx-auto max-w-6xl">
-        {desktop
+        <MonthlyEstimate>{desktop
           ? <DesktopStage onTry={onTry} jump={jump} />
-          : <><SnapZone /><PartsBar />{TABS.map((t, k) => <TabScene key={t.id} tab={t} n={k + 1} onTry={onTry} jump={jump?.tab === t.id ? jump : null} />)}</>}
-        <p className="mt-12 text-center text-xs text-neutral-600">Les vidéos sont celles du compte de Kevin, fondateur d’Empire, avec leurs vues sur Instagram, TikTok, Threads, X et YouTube. Les autres chiffres sont des exemples.</p>
+          : <><PartsBar />{TABS.map((t, k) => <TabScene key={t.id} tab={t} n={k + 1} onTry={onTry} jump={jump?.tab === t.id ? jump : null} />)}</>}</MonthlyEstimate>
+        <p className="mt-12 text-center text-xs text-neutral-600">Les scènes mêlent des reels publics et des vidéos de Kevin, fondateur d’Empire. Les résultats des simulations sont donnés à titre d’exemple.</p>
       </div>
     </section>
   )
 }
-
-/** Le scroll s'aimante sur chaque carte : un geste, une carte posée pile en place. */
-const SNAP_CSS = '@media (max-width:1023px){html[data-snap="1"]{scroll-snap-type:y mandatory}}.emp-snap{position:relative;height:1px;margin-bottom:-1px;scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none}'
-
-/** Un cran de l'aimant : remonté de `off` pour que la carte se pose sous les barres collées en haut. */
-function SnapPt({ off }: { off: number }) { return <div aria-hidden className="emp-snap" style={{ top: -off }} /> }
-
-/** L'aimant ne s'allume qu'entre le début de la première partie et la fin de la dernière : ailleurs, la page scrolle librement. */
-function useSnapZone() {
-  useEffect(() => {
-    const html = document.documentElement
-    let raf = 0
-    const f = () => {
-      raf = 0
-      const pts = Array.from(document.querySelectorAll<HTMLElement>('.emp-snap'))
-      if (!pts.length) return
-      const ys = pts.map((e) => e.getBoundingClientRect().top + window.scrollY)
-      const y = window.scrollY
-      const on = y > Math.min(...ys) + 2 && y < Math.max(...ys) - 2
-      if (on !== (html.dataset.snap === '1')) { if (on) html.dataset.snap = '1'; else delete html.dataset.snap }
-    }
-    const on = () => { if (!raf) raf = requestAnimationFrame(f) }
-    f()
-    window.addEventListener('scroll', on, { passive: true })
-    window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); delete html.dataset.snap }
-  }, [])
-}
-
-function SnapZone() { useSnapZone(); return <style dangerouslySetInnerHTML={{ __html: SNAP_CSS }} /> }
 
 /** Toutes les fonctionnalités à la suite, avec leur transformation : l'ordre des crans de la molette. */
 const STEPS = TABS.flatMap((tab, t) => tab.lines.map((line) => ({ tab, t, line })))
@@ -777,100 +767,53 @@ const WHEEL = TABS.flatMap((tab, t) => [{ head: true as const, tab, t, step: -1 
 const STEP_VH = 1
 /** Sur ordinateur, les scènes du téléphone vont un peu plus vite : on les voit en entier sans attendre. */
 const DESKTOP_SPEED = 1
-const HEADER = 56
+const HEADER = 64
+
+// Les scènes se croisent pendant le défilement dans les deux sens.
+const sceneTransition = {
+  enter: (direction: number) => ({ opacity: 0, y: direction * 10 }),
+  visible: { opacity: 1, y: 0 },
+  exit: (direction: number) => ({ opacity: 0, y: -direction * 8 }),
+}
 
 function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
   const scale = useStickyPhoneScale()
   const track = useRef<HTMLDivElement>(null)
-  const [g, setG] = useState(0)
+  const [position, setPosition] = useState({ index: 0, direction: 1 })
+  const g = position.index
+  const still = useReducedMotion()
   useEffect(() => {
     let raf = 0
-    const f = () => {
+    let previous = 0
+    const update = () => {
       raf = 0
       const el = track.current
       if (!el) return
       const step = window.innerHeight * STEP_VH
-      const k = Math.floor((HEADER - el.getBoundingClientRect().top) / step)
-      setG(Math.max(0, Math.min(STEPS.length - 1, k)))
+      const raw = Math.floor((HEADER - el.getBoundingClientRect().top) / step)
+      const index = Math.max(0, Math.min(STEPS.length - 1, raw))
+      if (index !== previous) {
+        const direction = Math.sign(index - previous)
+        previous = index
+        setPosition({ index, direction })
+      }
     }
-    // Aimant : quand le scroll s'arrête dans la scène, elle se pose sur la fonctionnalité suivante (ou précédente) dans le sens du geste.
-    let last = window.scrollY
-    let dir = 0
-    let idle = 0
-    let gliding = false
-    const settle = () => {
-      idle = 0
-      const el = track.current
-      if (!el) return
-      const step = window.innerHeight * STEP_VH
-      const base = window.scrollY + el.getBoundingClientRect().top - HEADER
-      const pos = (window.scrollY - base) / step - 0.5
-      if (pos < -0.5 || pos > STEPS.length - 0.5) return
-      const k = dir > 0 ? Math.ceil(pos - 0.05) : dir < 0 ? Math.floor(pos + 0.05) : Math.round(pos)
-      if (k < 0 || k > STEPS.length - 1) return
-      const top = base + (k + 0.5) * step
-      if (Math.abs(top - window.scrollY) < 2) return
-      gliding = true
-      window.scrollTo({ top, behavior: 'smooth' })
-      window.setTimeout(() => { gliding = false; last = window.scrollY }, 700)
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (raf) cancelAnimationFrame(raf)
     }
-    const on = () => {
-      if (!raf) raf = requestAnimationFrame(f)
-      if (gliding) return
-      const y = window.scrollY
-      if (y !== last) dir = Math.sign(y - last)
-      last = y
-      window.clearTimeout(idle)
-      idle = window.setTimeout(settle, 140)
-    }
-    // Un geste de molette ou de trackpad = une fonctionnalité. L'élan du trackpad (des dizaines d'événements après le geste)
-    // ne fait plus sauter deux crans puis revenir : le téléphone ne montrait trois scènes en une seconde (Loom de Kevin, 1:12).
-    let wheelLock = false
-    let wheelAcc = 0
-    let wheelQuiet = 0
-    let wheelAt = 0
-    const onWheel = (e: WheelEvent) => {
-      const el = track.current
-      if (!el || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
-      // Une fenêtre ouverte (analyse, tarifs, QR) garde sa molette : on ne touche qu'à un geste fait sur la scène elle-même.
-      if (document.body.style.overflow === 'hidden' || !(e.target instanceof Node) || !el.contains(e.target)) return
-      const step = window.innerHeight * STEP_VH
-      const base = window.scrollY + el.getBoundingClientRect().top - HEADER
-      const pos = (window.scrollY - base) / step - 0.5
-      // Hors de la scène, ou en sortie par le haut ou par le bas : la page scrolle normalement.
-      if (pos < -0.5 || pos > STEPS.length - 0.5) return
-      const k = Math.max(0, Math.min(STEPS.length - 1, Math.round(pos)))
-      const d = Math.sign(e.deltaY)
-      if (!wheelLock && ((d < 0 && k === 0 && pos <= 0.05) || (d > 0 && k === STEPS.length - 1 && pos >= k - 0.05))) return
-      e.preventDefault()
-      window.clearTimeout(wheelQuiet)
-      // Le verrou tombe quand le geste est fini : plus aucun événement depuis 220 ms, et au moins 450 ms après le saut.
-      wheelQuiet = window.setTimeout(() => { const wait = Math.max(0, 450 - (Date.now() - wheelAt)); window.setTimeout(() => { wheelLock = false; wheelAcc = 0 }, wait) }, 220)
-      if (wheelLock) return
-      wheelAcc += e.deltaY * (e.deltaMode === 1 ? 33 : 1)
-      if (Math.abs(wheelAcc) < 24) return
-      const to = Math.max(0, Math.min(STEPS.length - 1, k + Math.sign(wheelAcc)))
-      wheelLock = true
-      wheelAt = Date.now()
-      wheelAcc = 0
-      const top = base + (to + 0.5) * step
-      gliding = true
-      window.clearTimeout(idle)
-      window.scrollTo({ top, behavior: 'smooth' })
-      window.setTimeout(() => { gliding = false; last = window.scrollY }, 700)
-    }
-    f()
-    window.addEventListener('scroll', on, { passive: true })
-    window.addEventListener('wheel', onWheel, { passive: false })
-    window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('wheel', onWheel); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); window.clearTimeout(idle); window.clearTimeout(wheelQuiet) }
   }, [])
   /** Amène la scène sur une fonctionnalité : au milieu de son cran, pour qu'un petit scroll ne la fasse pas sauter. */
   const goTo = (k: number) => {
     const el = track.current
     if (!el) return
     const top = window.scrollY + el.getBoundingClientRect().top - HEADER + (k + 0.5) * window.innerHeight * STEP_VH
-    window.scrollTo({ top, behavior: 'smooth' })
+    window.scrollTo({ top, behavior: still ? 'auto' : 'smooth' })
   }
   useEffect(() => {
     if (!jump) return
@@ -888,7 +831,7 @@ function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => v
   const ROW = 40
   return (
     <div ref={track} id="scene-stage" style={{ height: `calc(${STEPS.length * STEP_VH * 100}svh + 100svh - ${HEADER}px)` }} className="relative">
-      <div style={{ top: HEADER, height: `calc(100svh - ${HEADER}px)` }} className="sticky grid grid-cols-[250px_1fr_0.85fr] items-center gap-10">
+      <div style={{ top: HEADER, height: `calc(100svh - ${HEADER}px)` }} className={`sticky grid items-center ${l.id === 'search' || l.id === 'autoreact' || l.id === 'formats' ? 'grid-cols-[200px_minmax(0,0.82fr)_minmax(0,1.18fr)] gap-6' : 'grid-cols-[250px_1fr_0.85fr] gap-10'}`}>
         <nav aria-label="Transformations et fonctionnalités" className="relative h-full overflow-hidden [perspective:700px]" style={{ maskImage: 'linear-gradient(180deg, transparent, #000 28%, #000 72%, transparent)', WebkitMaskImage: 'linear-gradient(180deg, transparent, #000 28%, #000 72%, transparent)' }}>
           <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 -mt-5 h-10 rounded-xl border border-empire/30 bg-empire/[0.07]" />
           {wheel.map((w, k) => {
@@ -914,22 +857,32 @@ function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => v
             )
           })}
         </nav>
-        <div className="relative">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={l.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -18 }} transition={{ duration: 0.25, ease }}>
+        <div className="relative grid">
+          <AnimatePresence initial={false} custom={position.direction}>
+            <motion.div key={l.id} className="col-start-1 row-start-1" custom={position.direction}
+              initial={still ? false : 'enter'} animate="visible" exit={still ? 'visible' : 'exit'}
+              variants={sceneTransition} transition={{ duration: 0.28, ease }}>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-empire">{cur.tab.title}</p>
               <h2 className={`${display} text-balance text-[3rem] leading-[1.05]`}>{l.gain}</h2>
               {l.id === 'welcome' && <WelcomeNets className="mt-4" />}
               <p className="mt-5 max-w-md text-balance text-xl leading-snug text-neutral-300">{l.a}</p>
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <button type="button" onClick={() => onTry(l.id, beta)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-5 py-3 font-semibold text-black transition hover:brightness-110">{l.cta} <ArrowRight className="h-4 w-4" /></button>
+              <Savings ids={STEPS.slice(0,g+1).map(s=>s.line.id)} />
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <button type="button" onClick={() => onTry(l.id, beta)} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-empire px-6 py-3 font-bold text-black transition hover:bg-[#e6ff99] hover:shadow-[0_6px_26px_#dafc6830] active:scale-[.98]">{l.cta} <ArrowRight className="h-4 w-4" /></button>
               </div>
             </motion.div>
           </AnimatePresence>
         </div>
-        <div className="flex justify-center">
-          <SpeedCtx.Provider value={DESKTOP_SPEED}>
-            <FeaturePhone key={l.id} line={l} scale={scale} beta={beta} />
-          </SpeedCtx.Provider>
+        <div className="grid min-w-0 justify-items-center">
+          <AnimatePresence initial={false} custom={position.direction}>
+            <motion.div key={l.id} className="col-start-1 row-start-1 w-full min-w-0" custom={position.direction}
+              initial={still ? false : 'enter'} animate="visible" exit={still ? 'visible' : 'exit'}
+              variants={sceneTransition} transition={{ duration: 0.32, ease }}>
+              <SpeedCtx.Provider value={DESKTOP_SPEED}>
+                <FeatureVisual line={l} scale={scale} beta={beta} />
+              </SpeedCtx.Provider>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </div>
@@ -938,7 +891,7 @@ function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => v
 
 /** Sur téléphone, la hauteur de l'en-tête, puis celle de la barre des parties : le haut des cartes empilées. */
 const HEADER_H = 64
-const PARTS_H = 44
+const PARTS_H = 54
 const PIN_TOP = HEADER_H + PARTS_H
 
 /** La phrase d'intro de chaque partie, sur téléphone. */
@@ -950,12 +903,17 @@ const PART_LEAD: Record<string, string> = {
 
 /** Sur téléphone : la barre collée sous l'en-tête. Les 3 parties, celle en cours en lime, avec sa progression. */
 function PartsBar() {
-  const [st, setSt] = useState<{ on: boolean; cur: number; frac: number }>({ on: false, cur: 0, frac: 0 })
+  const [st, setSt] = useState({ on: false, cur: 0 })
+  const progress = useMotionValue(0)
+  const stateRef = useRef(st)
   useEffect(() => {
+    const section = document.getElementById('scene')
+    if (!section) return
+    let visible = false
     let raf = 0
     const f = () => {
       raf = 0
-      const mid = window.innerHeight * 0.5
+      const mid = HEADER_H + PARTS_H + 16
       const els = TABS.map((t) => document.getElementById(`scene-${t.id}`))
       if (els.some((e) => !e)) return
       const first = els[0]!.getBoundingClientRect(), last = els[els.length - 1]!.getBoundingClientRect()
@@ -964,28 +922,40 @@ function PartsBar() {
       els.forEach((e, k) => { if (e!.getBoundingClientRect().top <= mid) cur = k })
       const r = els[cur]!.getBoundingClientRect()
       const frac = Math.max(0, Math.min(1, (mid - r.top) / Math.max(1, r.height - mid)))
-      setSt((o) => (o.on === on && o.cur === cur && Math.abs(o.frac - frac) < 0.005 ? o : { on, cur, frac }))
+      progress.set(frac)
+      if (stateRef.current.on !== on || stateRef.current.cur !== cur) {
+        stateRef.current = { on, cur }
+        setSt(stateRef.current)
+      }
     }
-    const on = () => { if (!raf) raf = requestAnimationFrame(f) }
-    f()
+    const on = () => { if (visible && !raf) raf = requestAnimationFrame(f) }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) on()
+      else if (stateRef.current.on) {
+        stateRef.current = { ...stateRef.current, on: false }
+        setSt(stateRef.current)
+      }
+    }, { rootMargin: '100px 0px' })
+    observer.observe(section)
     window.addEventListener('scroll', on, { passive: true })
     window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf) }
-  }, [])
+    return () => { observer.disconnect(); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf) }
+  }, [progress])
   return (
     <div style={{ top: HEADER_H, height: PARTS_H }}
-      className={`sticky z-40 -mx-4 flex items-center gap-2 border-b border-white/[0.07] bg-[#090909]/90 px-4 backdrop-blur-md transition-opacity duration-300 sm:-mx-6 sm:px-6 ${st.on ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      className={`sticky z-40 -mx-4 flex items-center gap-2 border-b border-white/[0.07] bg-[#090909] px-4 transition-opacity duration-300 sm:-mx-6 sm:px-6 ${st.on ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
       {TABS.map((t, k) => {
         const done = k < st.cur, cur = k === st.cur
         return (
-          <button key={t.id} type="button" onClick={() => document.getElementById(`scene-${t.id}`)?.scrollIntoView({ behavior: 'smooth' })}
-            className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
-            <span className={`flex min-w-0 items-center gap-1.5 text-[11px] font-semibold leading-none transition-colors ${cur ? 'text-empire' : done ? 'text-neutral-400' : 'text-neutral-600'}`}>
+          <button key={t.id} type="button" onClick={() => document.getElementById(`scene-${t.id}`)?.scrollIntoView({ behavior: scrollBehavior() })}
+            className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-1.5 text-left">
+            <span className={`flex min-w-0 items-center gap-1.5 text-[11px] font-semibold leading-none transition-colors ${cur ? 'text-empire' : done ? 'text-neutral-400' : 'text-neutral-300'}`}>
               <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9.5px] ${cur ? 'bg-empire text-black' : done ? 'bg-neutral-500 text-black' : 'bg-white/10 text-neutral-400'}`}>{k + 1}</span>
-              <span className="truncate">{t.title}</span>
+              <span className="min-w-0 text-left leading-[1.12]">{t.title}</span>
             </span>
             <span className="h-[3px] overflow-hidden rounded-full bg-white/10">
-              <span className="block h-full rounded-full bg-empire transition-[width] duration-150" style={{ width: `${done ? 100 : cur ? st.frac * 100 : 0}%`, opacity: cur ? 1 : 0.45 }} />
+              <motion.span className="block h-full w-full origin-left rounded-full bg-empire" style={{ scaleX: done ? 1 : cur ? progress : 0, opacity: cur ? 1 : 0.45 }} />
             </span>
           </button>
         )
@@ -1026,31 +996,97 @@ let lastDone: string | null = null
 function FeaturePhone({ line, scale, active }: { line: Line; scale?: number; beta?: boolean; active?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const seen = useInView(ref, { amount: 0.35 })
-  // Sur téléphone, c'est la carte devant toi qui joue (`active`) : jamais une carte recouverte ni une qui arrive encore.
-  const play = active ?? seen
-  const near = useInView(ref, { once: true, margin: '600px 0px' })
+  const present = useIsPresent()
+  const still = useReducedMotion()
+  const play = (active ?? true) && seen && present
+  const playRef = useRef(play)
+  playRef.current = play
+  const near = useInView(ref, { margin: '600px 0px' })
+  const replay = useRef<number | null>(null)
   const prev = STEPS[STEPS.findIndex((x) => x.line.id === line.id) - 1]?.line.id
-  // Chaque scène part sur son propre contenu, en fondu : jamais depuis l’image de fin de la scène d’avant.
   const [st, setSt] = useState(() => ({ run: 0, chained: !!prev && lastDone === prev }))
   const next = () => setSt((x) => ({ run: x.run + 1, chained: !!prev && lastDone === prev }))
   const key = `${line.id}-${st.run}`
-  // L’image de fin (le départ de la scène suivante) reste un moment avant que la scène reparte.
-  const onDone = () => { lastDone = line.id; window.setTimeout(next, 2500) }
-  // Elle repart du début chaque fois qu'elle passe devant.
+  const onDone = () => {
+    if (!playRef.current || still) return
+    lastDone = line.id
+    if (replay.current !== null) window.clearTimeout(replay.current)
+    replay.current = window.setTimeout(() => {
+      replay.current = null
+      if (playRef.current) next()
+    }, 2500)
+  }
   useEffect(() => { if (active) next() }, [active]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (play) lastDone = null }, [play, st.run])
+  useEffect(() => {
+    if (play) return
+    if (replay.current !== null) window.clearTimeout(replay.current)
+    replay.current = null
+  }, [play])
+  useEffect(() => () => {
+    if (replay.current !== null) window.clearTimeout(replay.current)
+  }, [])
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const sync = () => {
+      root.querySelectorAll('video').forEach((video) => {
+        video.autoplay = false
+        video.muted = true
+        if (play && !still && !document.hidden) {
+          if (!video.getAttribute('src') && video.dataset.previewSrc) {
+            video.setAttribute('src', video.dataset.previewSrc)
+            video.load()
+          }
+          void video.play().catch(() => {})
+        } else {
+          video.pause()
+          const src = video.getAttribute('src')
+          if (src) {
+            video.dataset.previewSrc = src
+            video.removeAttribute('src')
+            video.load()
+          }
+        }
+      })
+    }
+    const observer = new MutationObserver((records) => {
+      if (records.some((record) => Array.from(record.addedNodes).some((node) =>
+        node instanceof Element && (node.matches('video') || !!node.querySelector('video'))
+      ))) sync()
+    })
+    sync()
+    observer.observe(root, { childList: true, subtree: true })
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+      root.querySelectorAll('video').forEach((video) => video.pause())
+    }
+  }, [play, still, near])
   return (
-    <div ref={ref} className="relative isolate mx-auto w-fit">
+    <div ref={ref} className="pointer-events-none relative isolate mx-auto w-fit select-none"
+      onPlayCapture={(event) => {
+        if ((!play || still || document.hidden) && event.target instanceof HTMLVideoElement) event.target.pause()
+      }}>
       <Aura />
       <Tilt><Phone scale={scale}>{near ? (
         <ChainCtx.Provider value={false}>
-          <motion.div key={key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }} className="absolute inset-0">
-            <line.Scene play={play} onDone={onDone} />
+          <motion.div key={key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="absolute inset-0">
+            {line.id === 'nets' || line.id === 'repost' || line.id === 'trial'
+              ? <Distribution kind={line.id} play={play} onDone={onDone} />
+              : <line.Scene play={play} onDone={onDone} />}
           </motion.div>
         </ChainCtx.Provider>
       ) : <div className="h-full w-full bg-[#0b0b0c]" />}</Phone></Tilt>
     </div>
   )
+}
+
+/** Les deux scènes de recherche et de réaction montrent le studio sur ordinateur. */
+function FeatureVisual({ line, scale, active, beta }: { line: Line; scale?: number; active?: boolean; beta?: boolean }) {
+  if (line.id === 'search' || line.id === 'autoreact' || line.id === 'formats') return <Showcase kind={line.id} active={active} />
+  return <FeaturePhone line={line} scale={scale} active={active} beta={beta} />
 }
 
 /** Les réseaux où part le message de bienvenue. */
@@ -1065,7 +1101,7 @@ function useCardPhoneScale() {
     // Sur tablette le texte est à gauche : le téléphone a toute la hauteur de la carte.
     const f = () => setS(window.innerWidth >= 768
       ? Math.max(0.5, Math.min(1.2, (window.innerHeight - PIN_TOP - 90) / 640, (window.innerWidth * 0.42) / 300))
-      : Math.max(0.42, Math.min(0.8, (window.innerHeight - PIN_TOP - 300) / 620)))
+      : Math.max(0.54, Math.min(0.8, (window.innerHeight - 366) / 620, (window.innerWidth - 68) / 300)))
     f()
     window.addEventListener('resize', f)
     return () => window.removeEventListener('resize', f)
@@ -1080,22 +1116,22 @@ function useCardPhoneScale() {
 function StackCard({ line, k, count, beta, onTry, active }: { line: Line; k: number; count: number; beta: boolean; onTry: (id: string, beta: boolean) => void; active: boolean }) {
   const scale = useCardPhoneScale()
   return (
-    <>
-    <SnapPt off={PIN_TOP + 4 + k * 10} />
-    <div id={`feat-${line.id}`} data-feature={k} style={{ top: PIN_TOP + 4 + k * 10, height: `calc(100svh - ${PIN_TOP + 16 + k * 10}px)` }}
-      className="sticky mb-6 flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#111113] px-5 pb-4 pt-5 shadow-[0_-18px_40px_rgba(0,0,0,0.65)] md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8 md:px-10">
-      <div className="md:text-left">
-        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-empire md:text-left">{line.label} <span className="text-neutral-600">· {k + 1}/{count}</span></p>
-        <h2 className={`${display} mt-1.5 text-balance text-center text-[2rem] leading-[1.05] md:text-left md:text-[2.4rem]`}>{line.gain}</h2>
+    <article id={`feat-${line.id}`} data-feature={k}
+      className="relative mb-6 flex flex-col gap-3 overflow-clip rounded-3xl border border-white/10 bg-[#111113] px-4 py-5 sm:px-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-x-8 md:px-10">
+      <div className="flex flex-col md:col-start-1 md:row-start-1">
+        <div className="-mt-5 -mb-2 md:order-last md:mt-1"><Savings ids={STEPS.slice(0,STEPS.findIndex(s=>s.line.id===line.id)+1).map(s=>s.line.id)} /></div>
+        <p className="hidden text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-empire md:block md:text-left">{line.label} <span className="text-neutral-500">· {k + 1}/{count}</span></p>
+        <h2 className={`${display} mt-1.5 text-balance text-center text-[clamp(1.45rem,6.8vw,2rem)] leading-[1.05] md:text-left md:text-[2.4rem]`}>{line.gain}</h2>
         {line.id === 'welcome' && <WelcomeNets className="mt-2 justify-center md:justify-start" />}
         <p className="mx-auto mt-2 max-w-sm text-balance text-center text-[14.5px] leading-snug text-neutral-400 md:mx-0 md:text-left md:text-base">{line.a}</p>
-        <div className="mt-3 flex justify-center md:mt-5 md:justify-start">
-          <button type="button" onClick={() => onTry(line.id, beta)} className="inline-flex items-center gap-2 rounded-xl bg-empire px-4 py-2.5 text-[15px] font-semibold text-black">{line.cta} <ArrowRight className="h-4 w-4" /></button>
-        </div>
       </div>
-      <div className="mt-4 flex flex-1 items-start justify-center md:mt-0 md:items-center"><FeaturePhone line={line} scale={scale} active={active} /></div>
-    </div>
-    </>
+      <div className="flex min-w-0 items-center justify-center md:col-start-2 md:row-span-2 md:row-start-1">
+        <FeatureVisual line={line} scale={scale} active={active} beta={beta} />
+      </div>
+      <div className={`flex justify-center md:col-start-1 md:row-start-2 md:justify-start ${active ? 'sticky bottom-[max(12px,env(safe-area-inset-bottom))] z-20 md:static' : ''}`}>
+        <button type="button" onClick={() => onTry(line.id, beta)} className="inline-flex min-h-[54px] w-full touch-manipulation items-center justify-center gap-2 rounded-2xl bg-empire px-3 py-2 text-[15px] font-bold text-black shadow-[0_4px_15px_#0006] active:brightness-90 md:w-auto">{line.cta} <ArrowRight className="h-4 w-4" /></button>
+      </div>
+    </article>
   )
 }
 
@@ -1104,36 +1140,53 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
   const ref = useRef<HTMLDivElement>(null)
   // La carte devant toi, celle dont le haut a passé le milieu de l'écran. Elle seule joue son animation.
   const [front, setFront] = useState(-1)
+  const frontRef = useRef(-1)
   useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    let visible = false
     let raf = 0
+    const updateFront = (k: number) => {
+      if (frontRef.current !== k) { frontRef.current = k; setFront(k) }
+    }
     const f = () => {
       raf = 0
       const box = ref.current
       if (!box) return
       const r = box.getBoundingClientRect()
-      if (r.bottom < PIN_TOP + 80 || r.top > window.innerHeight) { setFront(-1); return }
+      if (r.bottom < PIN_TOP + 80 || r.top > window.innerHeight) { updateFront(-1); return }
       const cards = Array.from(box.querySelectorAll<HTMLElement>('[data-feature]'))
+      const middle = (window.innerHeight + PIN_TOP) / 2
       let k = -1
-      cards.forEach((el, j) => { if (el.getBoundingClientRect().top <= window.innerHeight * 0.45) k = j })
-      setFront(k)
+      let distance = Infinity
+      cards.forEach((el, j) => {
+        const rect = el.getBoundingClientRect()
+        const d = Math.abs((rect.top + rect.bottom) / 2 - middle)
+        if (d < distance) { distance = d; k = j }
+      })
+      updateFront(k)
     }
-    const on = () => { if (!raf) raf = requestAnimationFrame(f) }
-    f()
+    const on = () => { if (visible && !raf) raf = requestAnimationFrame(f) }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) on()
+      else updateFront(-1)
+    }, { rootMargin: '100px 0px' })
+    observer.observe(element)
     window.addEventListener('scroll', on, { passive: true })
     window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf) }
+    return () => { observer.disconnect(); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf) }
   }, [])
   // Une fonctionnalité choisie dans le menu du header : on scrolle jusqu'à elle.
   useEffect(() => {
     if (!jump) return
     requestAnimationFrame(() => {
       const el = document.getElementById(`feat-${jump.line}`)
-      if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - (window.innerHeight - el.offsetHeight) / 2, behavior: 'smooth' })
+      if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - PIN_TOP - 6, behavior: scrollBehavior() })
     })
   }, [jump])
   return (
     <div id={`scene-${tab.id}`} ref={ref} className="pt-20" style={{ scrollMarginTop: PIN_TOP }}>
-      <SnapPt off={PIN_TOP + 80} />
       <Rise className="flex flex-col items-center pb-10 text-center">
         <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500">Partie {n}/{TABS.length}</p>
         <p className="inline-flex items-center gap-2.5 rounded-full bg-empire py-1.5 pl-1.5 pr-5 text-[15px] font-bold uppercase tracking-[0.1em] text-black shadow-[0_0_40px_-8px_rgba(218,252,104,0.6)] md:text-lg">
@@ -1145,7 +1198,6 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
       <div>
         {tab.lines.map((l, k) => <StackCard key={l.id} line={l} k={k} count={tab.lines.length} beta={!!tab.soon} onTry={onTry} active={k === front} />)}
       </div>
-      <SnapPt off={PIN_TOP} />
     </div>
   )
 }
@@ -1224,20 +1276,21 @@ function FeaturesMenu({ onPick }: { onPick: (tab: TabId, line: string) => void }
   }, [open])
   return (
     <div ref={ref}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-neutral-300 hover:text-white md:px-3">
-        Fonctionnalités <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-neutral-300 hover:text-white md:px-3">
+        <span className="max-[400px]:sr-only">Fonctionnalités</span><LayoutGrid className="h-5 w-5 min-[401px]:hidden" /> <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
       </button>
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: 6, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 6, x: '-50%' }} transition={{ duration: 0.18, ease }} className="fixed left-1/2 top-[64px] z-50 max-h-[calc(100dvh-80px)] w-[min(64rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#0f0f10] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
+            <a className="mb-4 flex min-h-11 items-center justify-between rounded-lg bg-white/5 px-3 text-sm font-semibold text-empire md:hidden" href="/tarifs">Tarifs <ArrowRight size={16}/></a>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
               {TABS.map((t) => (
                 <div key={t.id}>
                   <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">{t.title}{t.soon && <span className="ml-1.5 normal-case tracking-normal text-neutral-600">· bêta</span>}</p>
                   <ul className="space-y-0.5">
                     {t.lines.map((l) => (
                       <li key={l.id}>
-                        <button type="button" onClick={() => { setOpen(false); onPick(t.id, l.id) }} className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm text-neutral-300 transition hover:bg-white/[0.05] hover:text-white">
+                        <button type="button" onClick={() => { setOpen(false); onPick(t.id, l.id) }} className="group flex min-h-12 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm text-neutral-300 transition hover:bg-white/[0.05] hover:text-white">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/[0.06] text-neutral-400 transition group-hover:bg-empire group-hover:text-black"><l.icon className="h-3.5 w-3.5" /></span>
                           {l.label}
                         </button>
@@ -1311,6 +1364,7 @@ function Shell() {
   const [offer, setOffer] = useState<WelcomeOffer | null>(null)
   // L'outil ouvert : la personne fait la chose sur ses vraies données, puis paie pour voir le résultat.
   const [tool, setTool] = useState<string | null>(null)
+  const [seasonOpen, setSeasonOpen] = useState(false)
   const toolBeta = useRef(false)
   const openOffer = (handle: string) => {
     const k = `empire_v5_offer_${handle.toLowerCase()}`
@@ -1319,7 +1373,7 @@ function Shell() {
     if (!until) { until = Date.now() + WELCOME_OFFER_MS; try { localStorage.setItem(k, String(until)) } catch { /* l'offre vaut pour cette visite */ } }
     setOffer(until > Date.now() ? { plan: 'growth', firstMonth: WELCOME_FIRST_MONTH, until } : null)
   }
-  const see = () => document.getElementById('scene')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const see = () => document.getElementById('scene')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
   // Sans compte (« je n'ai pas encore de compte ») : le scan tourne sur le compte de Kevin, dit tel quel.
   const [exampleMode, setExampleMode] = useState(false)
   // Le début du chargement de son compte : sert à dire combien de secondes il reste.
@@ -1393,7 +1447,7 @@ function Shell() {
   /** Amène le scan à l'écran (depuis le bas de page, ou la barre collante). */
   const bringScan = () => requestAnimationFrame(() => {
     const el = document.getElementById('scan-anchor')
-    if (el && Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (el && Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 0.6) el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
   })
   // Le compte reste sur cet appareil : en revenant, la personne se retrouve reliée.
   useEffect(() => {
@@ -1462,7 +1516,7 @@ function Shell() {
     setUnlock({ label: what.label.charAt(0).toLowerCase() + what.label.slice(1), action })
   }
   const more = () => launch({ label: 'tes autres réseaux' })
-  const takeOffer = () => { setPlan('growth'); launch({ label: 'Empire Growth' }) }
+  const takeOffer = () => setSeasonOpen(true)
   const openTool = (id: string) => { toolBeta.current = false; setTool(id) }
   // Ce qui charge encore, dit dans les illustrations (jamais un écran qui bloque).
   const loadBusy = !!account && (profileLoading || (!!profile && (insight.loading || comp.loading)))
@@ -1494,10 +1548,10 @@ function Shell() {
   // Dans l'analyse, chaque recommandation montre l'animation et le texte de sa fonctionnalité sur le site.
   const featureView = (id: string) => {
     const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id)
-    return l ? { usage: l.usage, phone: <FeaturePhone line={l} scale={0.56} /> } : null
+    return l ? { usage: l.usage, phone: <FeatureVisual line={l} scale={0.56} /> } : null
   }
-  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: takeOffer, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') }, tagline: quick.value?.tagline || quick.value?.niche, onMonth: () => setMonth(true) }
-  useEffect(() => { document.body.style.overflow = step || tool || month ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool, month])
+  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: paid ? undefined : takeOffer, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') }, tagline: quick.value?.tagline || quick.value?.niche, onMonth: () => setMonth(true) }
+  useEffect(() => { document.body.style.overflow = step || tool || month || seasonOpen || unlock || gate || film ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool, month, seasonOpen, unlock, gate, film])
   const [jump, setJump] = useState<Jump | null>(null)
   const close = () => setStep(null)
 
@@ -1509,23 +1563,24 @@ function Shell() {
       <LoadCtx.Provider value={loadValue}>
       <style dangerouslySetInnerHTML={{ __html: '[data-chrome="header"],[data-chrome="header"] *,[data-chrome="footer"],[data-chrome="footer"] *{display:none!important}' }} />
 
-      <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-[#090909]/90 backdrop-blur-md">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2 md:gap-6">
+      <header className="sticky top-0 z-50 h-16 border-b border-white/[0.07] bg-[#090909]">
+        <nav className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1 px-3 sm:px-6">
+          <div className="flex items-center gap-1 md:gap-6">
             <a href="#top" className="text-lg font-bold tracking-tight md:text-xl">Empire</a>
-            <div className="max-[359px]:hidden"><FeaturesMenu onPick={(tab, line) => setJump({ tab, line, k: Date.now() })} /></div>
+            <div className="min-w-0"><FeaturesMenu onPick={(tab, line) => setJump({ tab, line, k: Date.now() })} /></div>
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             {account && (
-              <a href="#top" className="hidden shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-3 text-sm font-medium sm:flex">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span>{profile ? <span className="flex items-center gap-0.5 text-[11px] font-semibold text-empire"><Check className="h-3 w-3" strokeWidth={3} /><span className="hidden sm:inline">Connecté</span></span> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-500" />}</a>
+              <a href="#top" className="hidden shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-3 text-sm font-medium lg:flex">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span>{profile ? <span className="flex items-center gap-0.5 text-[11px] font-semibold text-empire"><Check className="h-3 w-3" strokeWidth={3} /><span className="hidden sm:inline">Connecté</span></span> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-500" />}</a>
             )}
             {paid
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>
               : <>
                 <a href="https://app.empire-internet.com/login" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white sm:inline">Se connecter</a>
-                {/* Kevin, 17 décembre 2026 : « quand tu dis s'inscrire, tu vois le pricing ». La page /tarifs : l'offre du moment à 49 €, puis les 3 offres. */}
                 <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
-                <a href="/tarifs" className="whitespace-nowrap rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">S’inscrire</a>
+                <button type="button" onClick={takeOffer} suppressHydrationWarning className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-empire px-3 text-sm font-bold text-black transition hover:brightness-110 active:scale-[.98] sm:px-4">
+                  <span aria-hidden>{seasonOfferEmoji()}</span>{seasonOfferName()}
+                </button>
               </>}
           </div>
         </nav>
@@ -1536,6 +1591,7 @@ function Shell() {
       <div className="px-4 pb-12 sm:px-6 md:pb-16"><Rise className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></Rise></div>
       <Scene jump={jump} onTry={(id, beta) => {
         toolBeta.current = beta
+        if (id === 'search') { launch({ label: 'la recherche virale' }); return }
         if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Top des posts Empire' }); return }
         if (id === 'mcp' && !beta) { launch({ label: 'Empire MCP' }); return }
         // Pas d'outil à essayer pour la réaction automatique : elle se règle dans l'app (une prise filmée), donc l'offre.
@@ -1556,6 +1612,10 @@ function Shell() {
         )}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {seasonOpen && <TrialGate key="season" ask={null} handle={profile?.handle ?? account?.handle}
+          email={savedEmail()} onClose={() => setSeasonOpen(false)} />}
+      </AnimatePresence>
       {tool && (
         <ToolSheet
           key={tool}
@@ -1581,8 +1641,8 @@ function Shell() {
         {step === 'launched' && <LaunchedSheet key="launched" ask={ask} plan={plan} onClose={close} />}
         {step === 'beta' && <BetaGate key="beta" onClose={close} />}
       </AnimatePresence>
-      {!account && !tool && !step && !gate && <StickyAccountBar onGo={(a) => go(a)} />}
-      {account && profile && !month && !tool && !step && !gate && !unlock && !film && <StickyAnalysisBar handle={profile.handle} photo={profile.photo} onSee={() => setMonth(true)} />}
+      {!account && !tool && !step && !gate && !seasonOpen && !unlock && <StickyAccountBar onGo={(a) => go(a)} />}
+      {account && profile && !month && !tool && !step && !gate && !unlock && !film && !seasonOpen && <StickyAnalysisBar handle={profile.handle} photo={profile.photo} onSee={() => setMonth(true)} />}
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>
@@ -1592,5 +1652,5 @@ function Shell() {
 }
 
 export default function V5Client() {
-  return <StateProvider><Shell /></StateProvider>
+  return <MotionConfig reducedMotion="user"><StateProvider><Shell /></StateProvider></MotionConfig>
 }
