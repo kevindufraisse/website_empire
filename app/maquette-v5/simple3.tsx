@@ -17,7 +17,7 @@ import { MeMedia } from './mine'
 import { captionedPosts, shortCaption, slugOf, useProfile, type Profile } from './profile'
 
 import { Gesture } from './gesture'
-const ME = '/maquette-v5/kevin-rue.jpg'
+const ME = '/maquette-v5/shoot-studio.jpg'
 const SUB = '/maquette-v5/mail/substack.png'
 
 function useMe() {
@@ -207,7 +207,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
           <motion.span {...vis(p >= 13, 1.5, { scale: 0.4 })} className="rounded-full bg-[#dafc68] px-1.5 py-0.5 text-[9.5px] font-bold text-black">suivi</motion.span>
         </p>
         <div className="absolute inset-x-3 top-[334px] flex items-center text-[11px] text-neutral-500">
-          <span>👍 ❤️ 128</span>
+          <span>128 réactions</span>
           <motion.span {...vis(p >= 14, 0.1, { y: 6 })} className="ml-auto flex items-center gap-1 font-semibold text-black"><MousePointerClick size={12} /> <Num to={p >= 14 ? 37 : 0} run={p === 14 && live(14)} ms={2400} delay={200} /> clics</motion.span>
         </div>
       </motion.div>
@@ -215,12 +215,12 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
       </>}
       {/* La photo qui voyage d'une scène à l'autre */}
       <motion.div initial={false} animate={photo} transition={SPRING} className="absolute overflow-hidden bg-neutral-200">
-        {p >= 13 ? <img src={me.profile?.posts.find(post=>post.thumb&&!post.textOnly)?.thumb || "/maquette-v5/kevin-terrasse.jpg"} alt="" className="h-full w-full object-cover object-[50%_36%]"/> : <MeMedia image i={0} poster={p<=3?"/maquette-v5/work-desk.jpg":p<=9?"/maquette-v5/vsl-c2.jpg":"/maquette-v5/kevin-terrasse.jpg"} pos="50% 30%" />}
+        <MeMedia image i={0} poster={SHOTS3[0]} pos="50% 22%" />
         <motion.div {...vis(wordOn, 0.3, {})} className="absolute inset-x-0 bottom-0 h-28" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)' }} />
         {/* Vente : un carrousel typographique, lisible d'un coup d'œil */}
         <motion.div {...vis(salesOn, 0.25, {})} className="absolute inset-0 flex flex-col bg-[#111] px-4 pb-3 pt-3 text-white">
           <motion.div key={Math.min(p,6)} initial={still ? false : {x:250}} animate={{x:0}} transition={{duration:.44,ease}} className="absolute inset-0 overflow-hidden">
-            <img src={['atelier','veste','librairie'][p-4] ? '/maquette-v5/shoot-'+['atelier','veste','librairie'][p-4]+'.jpg' : ME} alt="" className="absolute right-0 h-full w-[62%] object-cover"/>
+            <img src={SHOTS3[p-4] || ME} alt="" className="absolute right-0 h-full w-[62%] object-cover"/>
             <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent"/>
             <span className="absolute right-3 top-3 rounded-full bg-black/70 px-2 py-1 text-[11px] font-bold">{Math.max(1,Math.min(p-3,3))} / 3</span>
             <p className="absolute left-4 top-12 w-[158px] text-[24px] font-black leading-[1.04] tracking-tight">{p===4?'Deux places ce mois-ci.':p===5?'On prépare tes 30 prochains posts.':'Parlons de ton projet.'}</p>
@@ -481,7 +481,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
   const step = useSteps(D_SALES,play,onDone)
   const profile = useProfile()
   const still = useReducedMotion()
-  const photo = profile?.posts.find(post=>post.thumb&&!post.textOnly)?.thumb || ME
+  const photo = profile?.posts.find(post=>post.thumb&&!post.textOnly)?.thumb || SHOTS3[0]
   const repeat = step >= 3
   return <div className="absolute inset-0 overflow-hidden bg-[#101114] px-3 pt-11 text-white">
     <div className="mb-3 flex items-center justify-between">

@@ -131,7 +131,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
           <div className={'flex h-full overflow-hidden rounded-lg bg-[#303236] '+(picked&&(!calendar||phase===5&&rank===0)?'ring-2 ring-empire ':'')+(dim?'grayscale':'')}>
             <div className={'relative shrink-0 overflow-hidden '+(calendar?'w-[29%]':'w-full')}>
               {li?<div className="h-full bg-[#123a62]">
-                <img src={post.image||post.authorPhoto||A+'/work-desk.jpg'} alt="" className="size-full object-cover" onError={e=>{if(!e.currentTarget.src.endsWith('/work-desk.jpg'))e.currentTarget.src=A+'/work-desk.jpg'}}/>
+                <img src={post.image||post.authorPhoto||A+'/shoot-atelier.jpg'} alt="" className="size-full object-cover" onError={e=>{if(!e.currentTarget.src.endsWith('/shoot-atelier.jpg'))e.currentTarget.src=A+'/shoot-atelier.jpg'}}/>
                 {!calendar&&<p className="absolute inset-x-0 bottom-5 bg-gradient-to-t from-black/90 to-transparent px-1.5 pt-4 text-[11px] font-bold leading-tight md:text-sm"><span className="line-clamp-2 [@media(max-height:710px)]:hidden">{excerpt}</span></p>}
               </div>:reddit?<div className="flex h-full items-center bg-gradient-to-br from-[#932f18] to-[#381817] px-2 pt-1 text-xs font-bold leading-tight md:text-base">
                 <span className="line-clamp-3 [@media(max-height:710px)]:hidden">{redditExample.title}</span></div>:

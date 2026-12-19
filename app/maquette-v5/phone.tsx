@@ -12,7 +12,7 @@ import { NetIcon, type Net } from '../maquette-v2/ui'
 import { useProfile } from './profile'
 
 export const ease = [0.22, 1, 0.36, 1] as const
-export const KEVIN = '/maquette-v5/kevin-rue.jpg'
+export const KEVIN = '/founders/kevin-ig.jpg'
 const INK = '#17191c'
 
 /* ------------------------------------------------------------------ */

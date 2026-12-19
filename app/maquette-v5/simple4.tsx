@@ -403,7 +403,7 @@ const LIVE_Q = [
 const GROUP = [
   { who: 'Inès', text: 'Quelqu’un a testé le format Classement ?' },
   { who: 'Paul', text: 'Oui, je poste le mien demain' },
-  { who: 'Léa', text: 'Rendez-vous au live de lundi 👋' },
+  { who: 'Léa', text: 'Rendez-vous au live de lundi' },
 ]
 
 /** Le live du lundi, les questions en direct, puis la communauté WhatsApp. */

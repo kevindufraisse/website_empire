@@ -22,7 +22,7 @@ import { OfferGate, TrialGate, PLANS5, type Plan5Id, WELCOME_FIRST_MONTH, WELCOM
 /** Un seul prix sur le site : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € » (Kevin, 16 décembre 2026). false remet la grille des 3 offres. */
 const SINGLE_PRICE = true
 import { FilmSheet, type FilmAsk } from './film'
-import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, seasonOfferEmoji, seasonOfferName, type ActionKey, type OfferId } from './offers'
+import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, seasonOfferName, type ActionKey, type OfferId } from './offers'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
 import { MonthBeforeAfter } from './month'
@@ -609,7 +609,7 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
           {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AddAccountArrow /><AccountField onGo={onGo} /><ReelWall /></>}
           {onTakeOffer && <button type="button" onClick={onTakeOffer} suppressHydrationWarning
             className="mt-4 inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl border border-empire/35 bg-empire/[.08] px-4 text-sm font-semibold text-empire transition hover:bg-empire/15 active:scale-[.98]">
-            <span aria-hidden>{seasonOfferEmoji()}</span><span>{seasonOfferName()} · Découvrir</span><ArrowRight size={16} />
+            <span>{seasonOfferName()} · Découvrir</span><ArrowRight size={16} />
           </button>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
           {account && (profile || profileLoading) && <LiveReveal key={account.net + account.handle} onReady={onReady} profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
@@ -1486,7 +1486,7 @@ function Shell() {
                 <a href="https://app.empire-internet.com/login" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white sm:inline">Se connecter</a>
                 <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
                 <button type="button" onClick={takeOffer} suppressHydrationWarning className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-empire px-3 text-sm font-bold text-black transition hover:brightness-110 active:scale-[.98] sm:px-4">
-                  <span aria-hidden>{seasonOfferEmoji()}</span>{seasonOfferName()}
+                  {seasonOfferName()}
                 </button>
               </>}
           </div>

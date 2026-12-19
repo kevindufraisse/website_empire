@@ -4,7 +4,7 @@ import { useProfile, shortCaption } from './profile'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { NET_LABEL, type Net } from '../maquette-v2/ui'
-import { useSeq, useSteps, type SceneProps } from './phone'
+import { KEVIN, useSeq, useSteps, type SceneProps } from './phone'
 import { Gesture } from './gesture'
 import { NetDot } from './scenes2'
 
@@ -58,7 +58,7 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
           </motion.div>
         </> : <motion.div key={draft} initial={{x:90,opacity:0}} animate={{x:0,opacity:1}} className={'flex h-full flex-col p-4 '+(draft===2?'bg-black text-white':'')}>
           <div className="flex items-center gap-2 border-b border-neutral-300/40 pb-3 font-bold"><NetDot n={networks[draft+4]} size={26}/>{NET_LABEL[networks[draft+4]]}</div>
-          <div className="my-4 flex items-center gap-2 text-sm font-bold"><img className="size-9 rounded-full object-cover" alt="" src={profile?.photo||'/maquette-v5/kevin-rue.jpg'}/><span className="truncate">{profile?.name||'Kevin Dufraisse'}</span></div>
+          <div className="my-4 flex items-center gap-2 text-sm font-bold"><img className="size-9 rounded-full object-cover" alt="" src={profile?.photo||KEVIN}/><span className="truncate">{profile?.name||'Kevin Dufraisse'}</span></div>
           <div className="relative flex-1 text-[15px] leading-relaxed">
             {(own?.caption?[shortCaption(own.caption,[104,83,60][draft])]:drafts[draft]).map((line,i)=><motion.p key={line} className="w-fit" initial={n===7?false:{clipPath:'inset(0 100% 0 0)'}} animate={{clipPath:'inset(0 0% 0 0)'}} transition={{duration:.44,delay:i*.44,ease:'linear'}}>{line}</motion.p>)}
           </div>

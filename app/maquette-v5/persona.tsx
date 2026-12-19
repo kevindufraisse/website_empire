@@ -293,7 +293,7 @@ function LinkScreen({ post, p }: { post: ProfilePost; p: Profile }) {
           <Me p={p} size={22} />
           <div className="min-w-0 flex-1 rounded-lg rounded-tl-none bg-[#f2f2f2] px-2 py-1.5">
             <p className="flex items-center gap-1 text-[10px] font-bold">{name} <span className="rounded bg-neutral-600 px-1 text-[8px] font-semibold text-white">Auteur</span></p>
-            <p className="mt-0.5 text-[10.5px]">Le lien est ici 👉</p>
+            <p className="mt-0.5 text-[10.5px]">Le lien est ici</p>
             <p className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-[#0a66c2]"><Link2 className="h-3 w-3" />graab.me/{slugOf(p.handle)} <span className="rounded bg-[#dafc68] px-1 text-[9px] text-black">suivi</span></p>
           </div>
         </In>
@@ -314,7 +314,7 @@ function WelcomeScreen({ v, p }: { v: Extract<Visual, { kind: 'welcome' }>; p: P
         <In d={0.2} className="flex flex-col items-center gap-1 py-1"><Avatar name="marie" size={54} /><p className="text-[12px] font-bold">{who}</p><p className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[9.5px] text-neutral-500">vient de s’abonner à ton compte</p></In>
         <In d={0.9} className="ml-auto flex max-w-[86%] items-end gap-1.5"><p className="rounded-[18px] rounded-br-md bg-[#3797f0] px-3 py-2 text-[11.5px] leading-snug text-white">Salut Marie, merci pour le follow ! Tu es là pour quoi : du contenu gratuit, ou te faire aider ?</p><Me p={p} size={20} /></In>
         <In d={1.3} className="text-right text-[9px] text-neutral-400">Envoyé depuis @{p.handle} par Empire</In>
-        <In d={2.2} className="flex max-w-[82%] items-end gap-1.5"><Avatar name="marie" size={20} /><p className="rounded-[18px] rounded-bl-md bg-[#efefef] px-3 py-2 text-[11.5px] leading-snug">Me faire aider, j’ai un projet 🙂</p></In>
+        <In d={2.2} className="flex max-w-[82%] items-end gap-1.5"><Avatar name="marie" size={20} /><p className="rounded-[18px] rounded-bl-md bg-[#efefef] px-3 py-2 text-[11.5px] leading-snug">Me faire aider, j’ai un projet.</p></In>
         <In d={2.9} className="mx-auto w-fit"><Tag><Check className="h-3 w-3" strokeWidth={3} /> Rangée dans tes leads</Tag></In>
       </div>
       <p className="pb-3 text-center text-[9.5px] text-neutral-400">Exemple : ton message, tu l’écris une fois dans Empire</p>
@@ -350,7 +350,7 @@ function SalesScreen({ v, p }: { v: Extract<Visual, { kind: 'sales' }>; p: Profi
               <Face p={p} className="absolute inset-0 h-full w-full opacity-90" />
               <div className="absolute inset-x-0 top-[72px] flex items-center gap-1.5 px-3"><Me p={p} size={24} /><p className="text-[11px] font-bold text-white">{p.handle}</p><span className="text-[10px] text-white/70">2 h</span></div>
               <p className="absolute inset-x-5 top-[38%] rounded-xl bg-white px-3 py-2 text-center text-[15px] font-extrabold leading-tight">{SALES_OFFER}</p>
-              <p className="absolute inset-x-6 bottom-12 rounded-full bg-[#dafc68] py-2 text-center text-[11px] font-bold">Réponds « INFO » 👇</p>
+              <p className="absolute inset-x-6 bottom-12 rounded-full bg-[#dafc68] py-2 text-center text-[11px] font-bold">Réponds « INFO »</p>
             </div>
           )}
           {k === 2 && (

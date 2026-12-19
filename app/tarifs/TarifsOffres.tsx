@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Loader2, Lock, Play, X } from 'lucide-react'
-import { CHANGES, OFFERS, seasonOfferName, seasonOfferEmoji, type ClientsTier, type OfferId } from '../maquette-v5/offers'
+import { CHANGES, OFFERS, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
 import { OfferPrice, startOfferCheckout } from '../maquette-v5/gates'
 import { PROOFS } from '../maquette-v5/wow'
 import { Phone, type SceneProps } from '../maquette-v5/phone'
@@ -190,7 +190,7 @@ export default function TarifsOffres() {
         <div className="offer-glow mx-auto mt-10 max-w-3xl">
           <div className="flex flex-col gap-4 bg-[#0f1114] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black" suppressHydrationWarning>{seasonOfferEmoji()} {seasonOfferName()}</p>
+              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black" suppressHydrationWarning>{seasonOfferName()}</p>
               <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">Tout Empire pendant 7 jours</p>
               <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><s className="text-lg text-neutral-500">499 €</s></p>
               <p className="mt-2 max-w-md text-[13px] text-neutral-400">Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus.</p>

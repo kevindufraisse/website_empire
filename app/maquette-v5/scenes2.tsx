@@ -1244,7 +1244,7 @@ const SHOTS: { n: NetLike; title: string; kind: string; img: string; wide?: bool
   { n: 'linkedin', title: '99 % de mes nouveaux abonnés me répondent', kind: 'Image du post', img: `${A}/shoot-cafe.jpg` },
   { n: 'youtube', title: 'Respire : lancée avec une seule vidéo', kind: 'Miniature', img: `${A}/yt-respire.jpg`, wide: true },
   { n: 'instagram', title: 'J’ai 35 ans et je suis célibataire', kind: 'Couverture', img: `${A}/ig/ig-hero.jpg` },
-  { n: 'threads', title: 'LEGO ne vend pas des briques', kind: 'Image du post', img: `${A}/kevin-terrasse.jpg` },
+  { n: 'threads', title: 'LEGO ne vend pas des briques', kind: 'Image du post', img: `${A}/shoot-atelier.jpg` },
 ]
 const GRID = Array.from({ length: 9 }, (_, i) => `${A}/ig/ig${i + 1}.jpg`)
 export const D_SHOOT = [2400, 4400, 3400, 3800, 3600]

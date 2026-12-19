@@ -58,7 +58,7 @@ export function BurstFrame() {
 }
 
 /** Les 3 images du shooting IA, en grille sur fond clair. Fin de Shooting, début de Bienvenue. */
-export const SHOTS3 = [`${A}/kevin-terrasse.jpg`, `${A}/shoot-cafe.jpg`, `${A}/shoot-librairie.jpg`]
+export const SHOTS3 = [`${A}/shoot-atelier.jpg`, `${A}/shoot-cafe.jpg`, `${A}/shoot-studio.jpg`]
 
 export function ShotsFrame() {
   return (

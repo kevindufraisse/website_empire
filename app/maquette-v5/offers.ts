@@ -222,14 +222,3 @@ export function seasonOfferName(d = new Date()): string {
   if (m === 9) return 'Offre de rentrée'
   return 'Offre d’automne'
 }
-
-/** Repère de saison pour les boutons du site et de la fenêtre d’offre. */
-export function seasonOfferEmoji(d = new Date()): string {
-  const m = d.getMonth() + 1
-  if (m === 12) return '🎄'
-  if (m <= 2) return '❄️'
-  if (m <= 5) return '🌱'
-  if (m <= 8) return '☀️'
-  if (m === 9) return '🎒'
-  return '🍂'
-}

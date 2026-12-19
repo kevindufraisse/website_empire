@@ -536,7 +536,7 @@ function WelcomeOut({ profile, on }: { profile: Profile; on: boolean }) {
         <span className="flex">{[0, 1, 2, 3].map((i) => <span key={i} style={{ marginLeft: i ? -8 : 0 }} className="h-6 w-6 rounded-full border-2 border-black bg-gradient-to-br from-neutral-600 to-neutral-800" />)}</span>
         Tes nouveaux abonnés
       </div>
-      {['Salut, merci pour l’abonnement ! 🙌', 'Je t’envoie ma ressource gratuite ?'].map((t, i) => (
+      {['Salut, merci pour l’abonnement !', 'Je t’envoie ma ressource gratuite ?'].map((t, i) => (
         <motion.p key={t} initial={false} animate={{ opacity: k > i ? 1 : 0, y: k > i ? 0 : 8 }} transition={{ duration: 0.3 }}
           className="mb-1.5 ml-auto w-fit max-w-[88%] rounded-[18px] rounded-br-[4px] bg-empire px-3 py-2 text-[13px] font-semibold leading-snug text-black">{t}</motion.p>
       ))}

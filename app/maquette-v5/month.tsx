@@ -397,7 +397,7 @@ function DayMini({ j, id }: { j: number; id: JobId }) {
   const posts = profile?.posts.filter(p=>p.thumb&&!p.textOnly)||[]
   const post=posts[j%posts.length]
   const face = profile?.photo||VSL_IMGS[j % VSL_IMGS.length]
-  const image = post?.thumb || '/maquette-v5/'+['work-desk','faq-face','tier-face','shoot-cafe','clone-api','kevin-terrasse','t-lego','shoot-librairie','vsl-c3','reaction-water'][j%10]+'.jpg'
+  const image = post?.thumb || '/maquette-v5/'+['shoot-atelier','faq-face','tier-face','shoot-cafe','clone-api','shoot-studio','t-lego','shoot-veste','vsl-c3','reaction-water'][j%10]+'.jpg'
   const k = Math.floor(j / 6)
   switch (id) {
     case 'video':
