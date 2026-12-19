@@ -1,3 +1,4 @@
+import { PreviewProvider } from './firstProject'
 import V5Client from './V5Client'
 
 export const metadata = {
@@ -6,5 +7,6 @@ export const metadata = {
 }
 
 export default function MaquetteV5Page() {
+  if (process.env.NODE_ENV === 'development') return <PreviewProvider><V5Client /></PreviewProvider>
   return <V5Client />
 }

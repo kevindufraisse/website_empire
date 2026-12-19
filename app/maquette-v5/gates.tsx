@@ -6,6 +6,7 @@
  * Compte et paiement sont simulés (rien ne part chez Stripe) ; « Rejoindre la bêta » écrit, lui, dans Systeme.io par la route de la communauté.
  */
 
+import { usePreview } from './previewSlots'
 import { Proof } from './wow'
 import { useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -239,6 +240,7 @@ export function BetaGate({ onClose }: { onClose: () => void }) {
  * premier mois (siteOffersV2, côté app).
  */
 export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | null; handle?: string | null; email?: string; take?: string; onClose: () => void }) {
+  const preview = usePreview()
   const [paying, setPaying] = useState(false)
   const [err, setErr] = useState('')
   const pay = async () => {
@@ -246,6 +248,11 @@ export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | nu
     const e = await startOfferCheckout({ offer: 'idees', email, handle, take })
     if (e) { setErr(e); setPaying(false) }
   }
+  if (preview) return (
+    <Modal onClose={onClose} wide="xl" steady>
+      <preview.FirstMonth ask={ask} handle={handle} pay={pay} paying={paying} error={err} />
+    </Modal>
+  )
   return (
     <Modal onClose={onClose} steady>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.14),transparent_70%)]" />

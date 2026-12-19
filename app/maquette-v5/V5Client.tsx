@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
+import { usePreview } from './previewSlots'
 import { MonthlyEstimate, Savings } from './savings'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
@@ -22,7 +23,7 @@ import { OfferGate, TrialGate, PLANS5, type Plan5Id, WELCOME_FIRST_MONTH, WELCOM
 /** Un seul prix sur le site : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € » (Kevin, 16 décembre 2026). false remet la grille des 3 offres. */
 const SINGLE_PRICE = true
 import { FilmSheet, type FilmAsk } from './film'
-import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, seasonOfferName, type ActionKey, type OfferId } from './offers'
+import { ACTION_FEATURE, contextOffer, maxOffer, offerById, savedEmail, seasonOfferName, type ActionKey, type OfferId } from './offers'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
 import { MonthBeforeAfter } from './month'
@@ -693,6 +694,7 @@ const STEP_HEIGHT = 'clamp(300px, 52svh, 510px)'
 const stepSize = (track: HTMLElement) => (track.offsetHeight - window.innerHeight + HEADER) / STEPS.length
 
 function DesktopStage({ action, jump }: { action: FeatureAction; jump: Jump | null }) {
+  const preview = usePreview()
   const scale = useStickyPhoneScale()
   const track = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState({ index: 0, direction: 1 })
@@ -788,7 +790,7 @@ function DesktopStage({ action, jump }: { action: FeatureAction; jump: Jump | nu
             })}
           </motion.div>
         </nav>
-        <div className="flex h-[min(476px,64svh)] min-w-0 flex-col items-start justify-center">
+        <div className={`relative flex h-[min(476px,64svh)] min-w-0 flex-col items-start justify-center ${preview ? '[@media(max-height:760px)]:-translate-y-5' : ''}`}>
           <motion.div key={l.id} initial={enter} animate={{ opacity: 1, y: 0 }} transition={transition}
             className="flex w-full flex-1 flex-col justify-center">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-empire">{cur.tab.title} <span className="ml-1 tabular-nums text-neutral-400">· {g+1}/{STEPS.length}</span></p>
@@ -798,6 +800,7 @@ function DesktopStage({ action, jump }: { action: FeatureAction; jump: Jump | nu
           </motion.div>
           <Savings ids={STEPS.slice(0,g+1).map(s=>s.line.id)} />
           <button type="button" onClick={action.run} className="mt-2 inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-empire px-6 py-3 font-bold text-black transition hover:bg-[#e6ff99] hover:shadow-[0_6px_26px_#dafc6830] active:scale-[.98]">{action.label} <ArrowRight className="h-4 w-4" /></button>
+          {preview && <div className="absolute inset-x-0 top-full mt-3 hidden [@media(min-height:630px)]:block"><preview.Testimonial chapter={cur.t} /></div>}
         </div>
         <motion.div key={l.id} className="w-full min-w-0" initial={enter} animate={{ opacity: 1, y: 0 }} transition={transition}>
           <FeatureVisual line={l} scale={scale} beta={beta} />
@@ -1057,6 +1060,7 @@ function StackCard({ line, k, count, beta, action, active }: { line: Line; k: nu
 /** Sur téléphone, une transformation : ses fonctionnalités en cartes empilées, qu'on découvre en scrollant. */
 function TabScene({ tab, n, action, jump }: { tab: Tab; n: number; action: FeatureAction; jump: Jump | null }) {
   const ref = useRef<HTMLDivElement>(null)
+  const preview = usePreview()
   // La carte devant toi, celle dont le haut a passé le milieu de l'écran. Elle seule joue son animation.
   const [front, setFront] = useState(-1)
   const frontRef = useRef(-1)
@@ -1117,6 +1121,7 @@ function TabScene({ tab, n, action, jump }: { tab: Tab; n: number; action: Featu
       <div>
         {tab.lines.map((l, k) => <StackCard key={l.id} line={l} k={k} count={tab.lines.length} beta={!!tab.soon} action={action} active={k === front} />)}
       </div>
+      {preview && <div className="mx-auto max-w-md px-2"><preview.Testimonial chapter={n - 1} /></div>}
     </div>
   )
 }
@@ -1256,6 +1261,7 @@ function LeftText({ until, on }: { until: number; on: boolean }) {
 }
 
 function Shell() {
+  const preview = usePreview()
   const { paid, setHandle } = useEmpire()
   const [account, setAccount] = useState<Account | null>(null)
   // Le profil réel du visiteur : lu sur son compte dès qu'il donne son @, gardé sur l'appareil, et servi aux scènes.
@@ -1486,7 +1492,7 @@ function Shell() {
                 <a href="https://app.empire-internet.com/login" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white sm:inline">Se connecter</a>
                 <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
                 <button type="button" onClick={takeOffer} suppressHydrationWarning className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-empire px-3 text-sm font-bold text-black transition hover:brightness-110 active:scale-[.98] sm:px-4">
-                  {seasonOfferName()}
+                  {preview ? `Démarrer · ${offerById('idees').price} €/mois` : seasonOfferName()}
                 </button>
               </>}
           </div>

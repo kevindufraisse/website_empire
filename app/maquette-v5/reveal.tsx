@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight, Check, Loader2, Smartphone, UserRound } from 'lucide-react'
+import { usePreview } from './previewSlots'
 import { Modal } from './gates'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { SELLS, clearPrefillEmail, contextOffer, giftStart, offerById, prefillEmail, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
@@ -682,6 +683,7 @@ const OPEN_IN_APP = true
 const EMAIL_POPUP = false
 
 export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onClose }: { profile: Profile; tagline?: string; feature?: FeatureView; onOffer: (label: string, action?: ActionKey, offer?: OfferId) => void; onFilm?: (a: FilmAsk) => void; onClose: () => void }) {
+  const preview = usePreview()
   const a = useAnalysis(profile, tagline)
   const blocks = useBlocks(profile, tagline)
   const cards = useWowCards(profile, blocks)
@@ -752,6 +754,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
           </div>
         </div>
 
+        {preview && !open && <preview.FirstIdea />}
         {/* La liste classée : chaque carte montre ce qu'Empire fait de son vrai contenu. Avant l'email, tout est flouté. */}
         {!EMAIL_POPUP && state === 'going' && (
           <div className="sticky top-0 z-20 -mx-1 mt-5 flex items-center gap-3 rounded-2xl border border-empire/40 bg-[#141611]/95 p-4 backdrop-blur">
@@ -768,10 +771,10 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
         {!EMAIL_POPUP && !open && state !== 'going' && (
           <form onSubmit={(e) => { e.preventDefault(); get() }} className="sticky top-0 z-20 -mx-1 mt-5 rounded-2xl border border-empire/40 bg-[#141611]/95 p-2 backdrop-blur sm:p-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Reçois-la par email.</span></p>
+              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">{preview ? 'Ton email permet de créer ou retrouver ton compte Empire.' : <>Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Reçois-la par email.</span></>}</p>
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
                 className="min-w-0 rounded-xl border border-white/10 bg-black/50 px-3.5 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none sm:w-64" />
-              <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90 disabled:opacity-70">Tout débloquer <ArrowRight className="h-4 w-4" /></button>
+              <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90 disabled:opacity-70">{preview ? 'Ouvrir mon analyse' : 'Tout débloquer'} <ArrowRight className="h-4 w-4" /></button>
             </div>
             {err && <p className="mt-1.5 px-2 text-[13px] text-red-400">{err}</p>}
           </form>
