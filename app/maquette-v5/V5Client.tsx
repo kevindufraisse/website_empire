@@ -17,17 +17,16 @@ import FeaturedInSection from '@/components/FeaturedInSection'
 import { MonthlyEstimate, Savings } from './savings'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { type Ask, BetaGate, LaunchedSheet, Modal, OfferGate, TrialGate, PLANS5, type Plan5Id, PayGate, SignupGate, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+import { OfferGate, TrialGate, PLANS5, type Plan5Id, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
 
 /** Un seul prix sur le site : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € » (Kevin, 16 décembre 2026). false remet la grille des 3 offres. */
 const SINGLE_PRICE = true
 import { FilmSheet, type FilmAsk } from './film'
-import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, seasonOfferEmoji, seasonOfferName, toolAction, type ActionKey, type OfferId } from './offers'
-import { OPEN_TOOL_EVENT, ToolSheet, seedReel } from './tools5'
+import { ACTION_FEATURE, contextOffer, maxOffer, savedEmail, seasonOfferEmoji, seasonOfferName, type ActionKey, type OfferId } from './offers'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
 import { MonthBeforeAfter } from './month'
-import { ChainCtx, Phone, SpeedCtx } from './phone'
+import { ChainCtx, Phone } from './phone'
 import { D_KEYWORD, D_LINK, D_MAIL, D_SALES, D_WELCOME, KeywordScene, LinkScene, MailScene, SalesScene, WelcomeScene } from './simple3'
 import { CloneScene, CopyScene, D_CLONE, D_COPY, D_FORMATS, D_LONG, FormatsScene, LongScene } from './simple1'
 import { AutoReactHomeScene, D_AUTOREAC_HOME } from './simple4'
@@ -218,82 +217,6 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false, stacked
   )
 }
 
-/**
- * Quand on clique un outil sans avoir mis son compte : une popup qui le demande, pour tester l'outil sur ses vrais posts.
- * Sans compte réseau, on laisse son email et on voit l'outil sur un exemple. Pendant la lecture du compte, sa photo dans un anneau.
- */
-type GateState = { id: string; label: string; Icon: ComponentType<{ className?: string }>; waiting?: boolean; account?: Account }
-function TryGate({ gate, profile, steps, onAccount, onEmail, onClose }: { gate: GateState; profile: Profile | null; steps: { label: string; done: boolean }[]; onAccount: (a: Account) => void; onEmail: (email: string) => void; onClose: () => void }) {
-  const still = useReducedMotion()
-  const [mode, setMode] = useState<'account' | 'email'>('account')
-  const [email, setEmail] = useState('')
-  const [sending, setSending] = useState(false)
-  const { Icon } = gate
-  const nets: Net[] = ['instagram', 'tiktok', 'linkedin', 'youtube']
-  const sendEmail = async () => {
-    const e = email.trim()
-    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(e)) return
-    setSending(true)
-    try { await fetch('/api/maquette/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, feature: gate.label }) }) } catch { /* le test s'ouvre quand même */ }
-    onEmail(e)
-  }
-  return (
-    <Modal onClose={onClose}>
-      {/* L'outil au centre, ses réseaux qui tournent autour. */}
-      <div className="relative mx-auto mb-5 mt-1 h-28 w-28">
-        <motion.div className="absolute inset-0" animate={still ? undefined : { rotate: 360 }} transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}>
-          {nets.map((n, i) => {
-            const a = (i / nets.length) * Math.PI * 2
-            return <span key={n} className="absolute left-1/2 top-1/2 -ml-3.5 -mt-3.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[#16161a] ring-1 ring-white/10 [&_svg]:h-4 [&_svg]:w-4" style={{ transform: `translate(${Math.cos(a) * 50}px, ${Math.sin(a) * 50}px)` }}><motion.span animate={still ? undefined : { rotate: -360 }} transition={{ duration: 14, repeat: Infinity, ease: 'linear' }} className="flex"><NetIcon n={n} /></motion.span></span>
-          })}
-        </motion.div>
-        {gate.waiting && <motion.span aria-hidden className="absolute inset-[18px] rounded-[1.4rem] border-2 border-transparent border-t-empire border-r-empire/40" animate={{ rotate: 360 }} transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }} />}
-        <span className="absolute inset-[26px] flex items-center justify-center overflow-hidden rounded-2xl bg-empire text-black shadow-[0_0_40px_rgba(218,252,104,0.45)]">
-          {gate.waiting
-            ? (profile?.photo ? <img src={profile.photo} alt="" className="h-full w-full object-cover" /> : <span className="text-2xl font-bold uppercase">{(gate.account?.handle || '?')[0]}</span>)
-            : <Icon className="h-7 w-7" />}
-        </span>
-      </div>
-      <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">{gate.label}</p>
-      {gate.waiting ? (
-        <div className="text-center">
-          <h2 className={`${display} mt-2 text-balance text-2xl sm:text-3xl`}>On prépare l'outil sur @{gate.account?.handle}</h2>
-          <p className="mt-2 text-sm text-neutral-400">Il s'ouvre avec tes vrais posts dans quelques secondes.</p>
-          <ul className="mx-auto mt-5 w-fit space-y-2 text-left">
-            {steps.map((st, k) => {
-              const cur = !st.done && steps.slice(0, k).every((x) => x.done)
-              return (
-                <li key={st.label} className={`flex items-center gap-2.5 text-sm transition ${st.done ? 'text-white' : cur ? 'text-neutral-200' : 'text-neutral-600'}`}>
-                  <span className={`flex h-5 w-5 items-center justify-center rounded-full ${st.done ? 'bg-empire text-black' : 'bg-white/10'}`}>
-                    {st.done ? <Check className="h-3 w-3" strokeWidth={3.5} /> : cur ? <motion.span className="h-2.5 w-2.5 rounded-full border-2 border-white/30 border-t-white" animate={{ rotate: 360 }} transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }} /> : null}
-                  </span>
-                  {st.label}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      ) : mode === 'account' ? (
-        <div className="text-center">
-          <h2 className={`${display} mt-2 text-balance text-2xl sm:text-3xl`}>Teste-le sur ton compte.</h2>
-          <p className="mx-auto mt-2 max-w-sm text-balance text-sm text-neutral-400">Colle ton Instagram, TikTok, LinkedIn ou YouTube : Empire prépare l'outil avec tes vrais posts.</p>
-          <div className="mt-5 flex justify-center"><AccountField stacked onGo={(a) => (a ? onAccount(a) : setMode('email'))} /></div>
-        </div>
-      ) : (
-        <div className="text-center">
-          <h2 className={`${display} mt-2 text-balance text-2xl sm:text-3xl`}>Pas encore de compte ?</h2>
-          <p className="mx-auto mt-2 max-w-sm text-balance text-sm text-neutral-400">Laisse ton email : tu vois l'outil sur un exemple, et on te garde ta place.</p>
-          <form onSubmit={(e) => { e.preventDefault(); sendEmail() }} className="mx-auto mt-5 flex max-w-sm flex-col gap-2">
-            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" placeholder="ton@email.fr" className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base text-white placeholder:text-neutral-600 focus:border-empire/60 focus:outline-none" />
-            <button type="submit" disabled={sending} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-bold text-black hover:brightness-110 disabled:opacity-60">Voir l'outil <ArrowRight className="h-4 w-4" /></button>
-          </form>
-          <button type="button" onClick={() => setMode('account')} className="mt-3 text-sm text-neutral-400 underline decoration-neutral-600 underline-offset-4 hover:text-white">J'ai un compte, je le mets</button>
-        </div>
-      )}
-    </Modal>
-  )
-}
-
 /** Le compte à rebours de l'offre de bienvenue, rendu mm:ss. */
 function useCountdown(until: number | null) {
   const [now, setNow] = useState(() => Date.now())
@@ -435,7 +358,7 @@ type Scan = { profile: Profile; example: boolean; failed: boolean }
  * Sous sa carte : ce qui perce en ce moment chez les comptes comme lui, en vraies vignettes, avec leurs vues.
  * Pas ses propres posts (il les connaît) : les reels qu'Empire va l'aider à refaire. Un bouton descend vers les scènes.
  */
-function ScanReveal({ scan, comp, failedNet }: { scan: Scan; comp: CompetitorsState; onFormats?: () => void; onWatch: (r?: Reel) => void; failedNet?: string }) {
+function ScanReveal({ scan, comp, failedNet }: { scan: Scan; comp: CompetitorsState; failedNet?: string }) {
   const { profile, example, failed } = scan
   return (
     <motion.div id="scan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }} className="relative mt-4 w-full max-w-3xl text-left">
@@ -546,7 +469,7 @@ function StickyAnalysisBar({ handle, photo, onSee }: { handle: string; photo?: s
   return (
     <AnimatePresence>
       {show && (
-        <motion.div key="sticky-analysis" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25, ease }} className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:pb-5">
+        <motion.div key="sticky-analysis" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25, ease }} className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:pb-5 lg:hidden">
           <button type="button" onClick={onSee} className="mx-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-empire/50 bg-[#101012]/95 p-1.5 pl-2 text-left shadow-[0_0_0_4px_rgba(218,252,104,0.08),0_20px_60px_rgba(0,0,0,0.7)]">
             {photo ? <img src={photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-empire text-sm font-bold uppercase text-black">{handle[0]}</span>}
             <span className="min-w-0 flex-1 truncate text-sm text-neutral-300">L’analyse de <b className="text-white">@{handle}</b> est prête</span>
@@ -671,11 +594,11 @@ function HeroSub() {
 type AccountApi = {
   account: Account | null; profile: Profile | null; profileLoading: boolean; offer?: WelcomeOffer | null; onTakeOffer?: () => void
   onGo: (a: Account | null) => void; onChange: () => void; onMore: () => void; onSee: () => void
-  scan?: Scan | null; comp?: CompetitorsState; onFormats?: () => void; onWatch?: (r?: Reel) => void
-  tagline?: string; onMonth?: () => void
+  scan?: Scan | null; comp?: CompetitorsState
+  tagline?: string; onMonth: () => void; onReady: (ready: boolean) => void
 }
 
-function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onFormats, onWatch, tagline, onMonth }: AccountApi) {
+function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onReady, tagline, onMonth }: AccountApi) {
   return (
     <section className="px-4 pb-14 pt-6 text-center sm:px-6 sm:pt-12 md:pb-20 md:pt-20">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
@@ -689,8 +612,8 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
             <span aria-hidden>{seasonOfferEmoji()}</span><span>{seasonOfferName()} · Découvrir</span><ArrowRight size={16} />
           </button>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
-          {account && (profile || profileLoading) && onMonth && <LiveReveal profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
-          {scan && comp && onFormats && onWatch && <ScanReveal key={`${scan.profile.handle}-${scan.example ? 'ex' : 'me'}`} scan={scan} comp={comp} onFormats={onFormats} onWatch={onWatch} failedNet={account?.net} />}
+          {account && (profile || profileLoading) && <LiveReveal key={account.net + account.handle} onReady={onReady} profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
+          {scan && comp && <ScanReveal key={`${scan.profile.handle}-${scan.example ? 'ex' : 'me'}`} scan={scan} comp={comp} failedNet={account?.net} />}
         </div>
       </div>
     </section>
@@ -737,22 +660,21 @@ function Aura() {
   )
 }
 
-/** Le bouton d'une scène : voir est gratuit, lancer passe par la porte (compte puis formule). L'onglet Community passe par la bêta. */
-type Launch = (ask: Ask) => void
+type FeatureAction = { label: string; run: () => void }
 /**
  * Les quatre transformations (idées en vues, vues en abonnés, abonnés en clients, communauté).
  * Sur ordinateur : une seule scène fixée à l'écran. À gauche la molette liste tout, au milieu la fonctionnalité en cours,
  * à droite son téléphone. Chaque cran de scroll passe à la fonctionnalité suivante : on ne voit jamais la suivante en avance.
  * Sur téléphone : les cartes empilées, transformation par transformation.
  */
-function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
+function Scene({ action, jump }: { action: FeatureAction; jump: Jump | null }) {
   const desktop = useIsDesktop()
   return (
     <section id="scene" className="scroll-mt-16 px-4 pb-24 sm:px-6 md:pb-32 lg:pt-24">
       <div className="mx-auto max-w-6xl">
         <MonthlyEstimate>{desktop
-          ? <DesktopStage onTry={onTry} jump={jump} />
-          : <><PartsBar />{TABS.map((t, k) => <TabScene key={t.id} tab={t} n={k + 1} onTry={onTry} jump={jump?.tab === t.id ? jump : null} />)}</>}</MonthlyEstimate>
+          ? <DesktopStage action={action} jump={jump} />
+          : <><PartsBar />{TABS.map((t, k) => <TabScene key={t.id} tab={t} n={k + 1} action={action} jump={jump?.tab === t.id ? jump : null} />)}</>}</MonthlyEstimate>
         <p className="mt-12 text-center text-xs text-neutral-600">Les scènes mêlent des reels publics et des vidéos de Kevin, fondateur d’Empire. Les résultats des simulations sont donnés à titre d’exemple.</p>
       </div>
     </section>
@@ -763,35 +685,36 @@ function Scene({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; ju
 const STEPS = TABS.flatMap((tab, t) => tab.lines.map((line) => ({ tab, t, line })))
 /** Les lignes de la molette : le titre de chaque transformation, puis ses fonctionnalités. */
 const WHEEL = TABS.flatMap((tab, t) => [{ head: true as const, tab, t, step: -1 }, ...tab.lines.map((line) => ({ head: false as const, tab, t, line, step: STEPS.findIndex((x) => x.line.id === line.id) }))])
-/** La part de l'écran à scroller pour passer d'une fonctionnalité à la suivante. */
-const STEP_VH = 1
-/** Sur ordinateur, les scènes du téléphone vont un peu plus vite : on les voit en entier sans attendre. */
-const DESKTOP_SPEED = 1
+const ROW = 40
+const STOPS = STEPS.map((_, i) => WHEEL.findIndex(w => w.step === i))
 const HEADER = 64
+const STEP_HEIGHT = 'clamp(300px, 52svh, 510px)'
+// Un clic et le défilement natif doivent viser la même position, y compris après redimensionnement.
+const stepSize = (track: HTMLElement) => (track.offsetHeight - window.innerHeight + HEADER) / STEPS.length
 
-// Les scènes se croisent pendant le défilement dans les deux sens.
-const sceneTransition = {
-  enter: (direction: number) => ({ opacity: 0, y: direction * 10 }),
-  visible: { opacity: 1, y: 0 },
-  exit: (direction: number) => ({ opacity: 0, y: -direction * 8 }),
-}
-
-function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
+function DesktopStage({ action, jump }: { action: FeatureAction; jump: Jump | null }) {
   const scale = useStickyPhoneScale()
   const track = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState({ index: 0, direction: 1 })
+  const progress = useMotionValue(0)
+  const wheelY = useMotionValue(-ROW * STOPS[0])
   const g = position.index
   const still = useReducedMotion()
   useEffect(() => {
     let raf = 0
-    let previous = 0
+    let previous = -1
     const update = () => {
       raf = 0
       const el = track.current
       if (!el) return
-      const step = window.innerHeight * STEP_VH
-      const raw = Math.floor((HEADER - el.getBoundingClientRect().top) / step)
-      const index = Math.max(0, Math.min(STEPS.length - 1, raw))
+      const raw = Math.max(0, Math.min(STEPS.length, (HEADER - el.getBoundingClientRect().top) / stepSize(el)))
+      const index = Math.min(STEPS.length - 1, Math.floor(raw))
+      progress.set(raw / STEPS.length)
+      // Le rail suit le geste, titres de section compris, sans remonter une démo à chaque pixel.
+      const cursor = still ? index : Math.max(0, Math.min(STEPS.length - 1, raw - 0.5))
+      const from = Math.floor(cursor)
+      const to = Math.ceil(cursor)
+      wheelY.set(-ROW * (STOPS[from] + (STOPS[to] - STOPS[from]) * (cursor - from)))
       if (index !== previous) {
         const direction = Math.sign(index - previous)
         previous = index
@@ -807,18 +730,20 @@ function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => v
       window.removeEventListener('resize', onScroll)
       if (raf) cancelAnimationFrame(raf)
     }
-  }, [])
+  }, [progress, wheelY, still])
   /** Amène la scène sur une fonctionnalité : au milieu de son cran, pour qu'un petit scroll ne la fasse pas sauter. */
   const goTo = (k: number) => {
     const el = track.current
     if (!el) return
-    const top = window.scrollY + el.getBoundingClientRect().top - HEADER + (k + 0.5) * window.innerHeight * STEP_VH
-    window.scrollTo({ top, behavior: still ? 'auto' : 'smooth' })
+    const top = window.scrollY + el.getBoundingClientRect().top - HEADER + (k + 0.5) * stepSize(el)
+    window.scrollTo({ top, behavior: 'instant' })
   }
   useEffect(() => {
     if (!jump) return
     const k = STEPS.findIndex((x) => x.line.id === jump.line)
-    if (k >= 0) requestAnimationFrame(() => goTo(k))
+    if (k < 0) return
+    const frame = requestAnimationFrame(() => goTo(k))
+    return () => cancelAnimationFrame(frame)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump])
   const cur = STEPS[g]
@@ -826,64 +751,57 @@ function DesktopStage({ onTry, jump }: { onTry: (id: string, beta: boolean) => v
   const beta = !!cur.tab.soon
   // Toute la molette, parties à la suite : sous la dernière fonctionnalité d'une partie, on voit déjà la partie suivante
   // (sinon, sur Empire MCP ou Shooting photo IA, la molette s'arrêtait et la page avait l'air finie).
-  const wheel = WHEEL
-  const row = wheel.findIndex((w) => !w.head && w.step === g)
-  const ROW = 40
+  const row = STOPS[g]
+  const enter = still ? false : { opacity: 0.65, y: position.direction * 7 }
+  const transition = { duration: 0.17, ease }
   return (
-    <div ref={track} id="scene-stage" style={{ height: `calc(${STEPS.length * STEP_VH * 100}svh + 100svh - ${HEADER}px)` }} className="relative">
-      <div style={{ top: HEADER, height: `calc(100svh - ${HEADER}px)` }} className={`sticky grid items-center ${l.id === 'search' || l.id === 'autoreact' || l.id === 'formats' ? 'grid-cols-[200px_minmax(0,0.82fr)_minmax(0,1.18fr)] gap-6' : 'grid-cols-[250px_1fr_0.85fr] gap-10'}`}>
+    <div ref={track} id="scene-stage" style={{ height: `calc(${STEPS.length} * ${STEP_HEIGHT} + 100svh - ${HEADER}px)` }} className="relative">
+      <div style={{ top: HEADER, height: `calc(100svh - ${HEADER}px)` }} className="sticky grid grid-cols-[clamp(216px,19vw,234px)_minmax(0,0.96fr)_minmax(0,1.04fr)] items-center gap-6 xl:gap-9">
+        <div aria-hidden className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-white/5">
+          <motion.div className="h-full origin-left bg-empire" style={{ scaleX: progress }} />
+        </div>
         <nav aria-label="Transformations et fonctionnalités" className="relative h-full overflow-hidden [perspective:700px]" style={{ maskImage: 'linear-gradient(180deg, transparent, #000 28%, #000 72%, transparent)', WebkitMaskImage: 'linear-gradient(180deg, transparent, #000 28%, #000 72%, transparent)' }}>
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 -mt-5 h-10 rounded-xl border border-empire/30 bg-empire/[0.07]" />
-          {wheel.map((w, k) => {
-            const d = k - row
-            const a = Math.abs(d)
-            if (a > 9) return null
-            const style = {
-              transform: `translateY(${d * ROW}px) rotateX(${Math.max(-60, Math.min(60, -d * 9))}deg)`,
-              opacity: Math.max(0.12, 1 - a * 0.16),
-            }
-            const cls = 'absolute inset-x-0 top-1/2 -mt-5 flex h-10 items-center gap-2 whitespace-nowrap px-3 text-left transition-[transform,opacity] duration-500 ease-out'
-            if (w.head) return (
-              <button key={`h-${w.tab.id}`} type="button" tabIndex={-1} onClick={() => goTo(STEPS.findIndex((x) => x.t === w.t))} style={style} className={`${cls} text-[19px] font-semibold tracking-tight ${w.t === cur.t ? 'text-empire' : 'text-neutral-300'}`}>
-                {w.tab.title}
-                {w.tab.soon && <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] tracking-normal text-neutral-400">Bêta</span>}
-              </button>
-            )
-            const on = w.step === g
-            return (
-              <button key={w.line.id} type="button" onClick={() => goTo(w.step)} aria-current={on ? 'step' : undefined} style={style} className={`${cls} pl-5 text-[13px] ${on ? 'font-semibold text-white' : 'text-neutral-500 hover:text-neutral-300'}`}>
-                {w.line.label}
-              </button>
-            )
-          })}
+          <motion.div className="absolute inset-0" style={{ y: wheelY }}>
+            <span aria-hidden style={{ transform: `translateY(${row * ROW}px)` }}
+              className="pointer-events-none absolute inset-x-0 top-1/2 -mt-5 h-10 rounded-xl border border-empire/30 bg-empire/[0.07] motion-safe:transition-transform motion-safe:duration-150" />
+            {WHEEL.map((w, k) => {
+              const d = k - row
+              const a = Math.abs(d)
+              if (a > 9) return null
+              const style = {
+                transform: `translateY(${k * ROW}px) rotateX(${Math.max(-60, Math.min(60, -d * 9))}deg)`,
+                opacity: Math.max(0.18, 1 - a * 0.115),
+              }
+              const cls = 'absolute inset-x-0 top-1/2 -mt-5 flex h-10 items-center gap-2 whitespace-nowrap px-3 text-left motion-safe:transition-[transform,opacity] motion-safe:duration-200 ease-out'
+              if (w.head) return (
+                <button key={`h-${w.tab.id}`} type="button" tabIndex={-1} onClick={() => goTo(STEPS.findIndex((x) => x.t === w.t))} style={style} className={`${cls} text-[19px] font-semibold tracking-tight ${w.t === cur.t ? 'text-empire' : 'text-neutral-300'}`}>
+                  {w.tab.title}
+                  {w.tab.soon && <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] tracking-normal text-neutral-400">Bêta</span>}
+                </button>
+              )
+              const on = w.step === g
+              return (
+                <button key={w.line.id} type="button" onClick={() => goTo(w.step)} aria-current={on ? 'step' : undefined} style={style} className={`${cls} pl-5 text-[13px] ${on ? 'font-semibold text-white' : 'text-neutral-400 hover:text-white'}`}>
+                  {w.line.label}
+                </button>
+              )
+            })}
+          </motion.div>
         </nav>
-        <div className="relative grid">
-          <AnimatePresence initial={false} custom={position.direction}>
-            <motion.div key={l.id} className="col-start-1 row-start-1" custom={position.direction}
-              initial={still ? false : 'enter'} animate="visible" exit={still ? 'visible' : 'exit'}
-              variants={sceneTransition} transition={{ duration: 0.28, ease }}>
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-empire">{cur.tab.title}</p>
-              <h2 className={`${display} text-balance text-[3rem] leading-[1.05]`}>{l.gain}</h2>
-              {l.id === 'welcome' && <WelcomeNets className="mt-4" />}
-              <p className="mt-5 max-w-md text-balance text-xl leading-snug text-neutral-300">{l.a}</p>
-              <Savings ids={STEPS.slice(0,g+1).map(s=>s.line.id)} />
-              <div className="mt-3 flex flex-wrap items-center gap-4">
-                <button type="button" onClick={() => onTry(l.id, beta)} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-empire px-6 py-3 font-bold text-black transition hover:bg-[#e6ff99] hover:shadow-[0_6px_26px_#dafc6830] active:scale-[.98]">{l.cta} <ArrowRight className="h-4 w-4" /></button>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+        <div className="flex h-[min(476px,64svh)] min-w-0 flex-col items-start justify-center">
+          <motion.div key={l.id} initial={enter} animate={{ opacity: 1, y: 0 }} transition={transition}
+            className="flex w-full flex-1 flex-col justify-center">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-empire">{cur.tab.title} <span className="ml-1 tabular-nums text-neutral-400">· {g+1}/{STEPS.length}</span></p>
+            <h2 className={`${display} text-balance text-[clamp(1.9rem,min(3.35vw,5.6svh),3rem)] leading-[1.05]`}>{l.gain}</h2>
+            {l.id === 'welcome' && <WelcomeNets className="mt-3" />}
+            <p className="mt-4 max-w-md text-balance text-[clamp(1rem,2.4svh,1.25rem)] leading-snug text-neutral-300">{l.a}</p>
+          </motion.div>
+          <Savings ids={STEPS.slice(0,g+1).map(s=>s.line.id)} />
+          <button type="button" onClick={action.run} className="mt-2 inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-empire px-6 py-3 font-bold text-black transition hover:bg-[#e6ff99] hover:shadow-[0_6px_26px_#dafc6830] active:scale-[.98]">{action.label} <ArrowRight className="h-4 w-4" /></button>
         </div>
-        <div className="grid min-w-0 justify-items-center">
-          <AnimatePresence initial={false} custom={position.direction}>
-            <motion.div key={l.id} className="col-start-1 row-start-1 w-full min-w-0" custom={position.direction}
-              initial={still ? false : 'enter'} animate="visible" exit={still ? 'visible' : 'exit'}
-              variants={sceneTransition} transition={{ duration: 0.32, ease }}>
-              <SpeedCtx.Provider value={DESKTOP_SPEED}>
-                <FeatureVisual line={l} scale={scale} beta={beta} />
-              </SpeedCtx.Provider>
-            </motion.div>
-          </AnimatePresence>
-        </div>
+        <motion.div key={l.id} className="w-full min-w-0" initial={enter} animate={{ opacity: 1, y: 0 }} transition={transition}>
+          <FeatureVisual line={l} scale={scale} beta={beta} />
+        </motion.div>
       </div>
     </div>
   )
@@ -979,9 +897,10 @@ function useIsDesktop() {
 
 /** La taille du téléphone fixé à droite, sur ordinateur : il tient sous l'en-tête. */
 function useStickyPhoneScale() {
-  const [s, setS] = useState<number | undefined>(undefined)
+  const phoneScale = () => Math.max(0.6, Math.min(1.08, (window.innerHeight - HEADER - 100) / 620))
+  const [s, setS] = useState(phoneScale)
   useEffect(() => {
-    const f = () => setS(Math.max(0.7, Math.min(1.08, (window.innerHeight - HEADER - 130) / 620)))
+    const f = () => setS(phoneScale())
     f()
     window.addEventListener('resize', f)
     return () => window.removeEventListener('resize', f)
@@ -1001,7 +920,7 @@ function FeaturePhone({ line, scale, active }: { line: Line; scale?: number; bet
   const play = (active ?? true) && seen && present
   const playRef = useRef(play)
   playRef.current = play
-  const near = useInView(ref, { margin: '600px 0px' })
+  const near = useInView(ref, { margin: '600px 0px' }) || active === undefined
   const replay = useRef<number | null>(null)
   const prev = STEPS[STEPS.findIndex((x) => x.line.id === line.id) - 1]?.line.id
   const [st, setSt] = useState(() => ({ run: 0, chained: !!prev && lastDone === prev }))
@@ -1072,7 +991,7 @@ function FeaturePhone({ line, scale, active }: { line: Line; scale?: number; bet
       <Aura />
       <Tilt><Phone scale={scale}>{near ? (
         <ChainCtx.Provider value={false}>
-          <motion.div key={key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="absolute inset-0">
+          <motion.div key={key} initial={still || st.run === 0 ? false : { opacity: 0.6 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }} className="absolute inset-0">
             {line.id === 'nets' || line.id === 'repost' || line.id === 'trial'
               ? <Distribution kind={line.id} play={play} onDone={onDone} />
               : <line.Scene play={play} onDone={onDone} />}
@@ -1113,7 +1032,7 @@ function useCardPhoneScale() {
  * Sur téléphone : chaque fonctionnalité est une carte qui monte et se pose sur la précédente.
  * Les cartes déjà vues restent empilées en haut, un peu décalées : on voit qu'on avance.
  */
-function StackCard({ line, k, count, beta, onTry, active }: { line: Line; k: number; count: number; beta: boolean; onTry: (id: string, beta: boolean) => void; active: boolean }) {
+function StackCard({ line, k, count, beta, action, active }: { line: Line; k: number; count: number; beta: boolean; action: FeatureAction; active: boolean }) {
   const scale = useCardPhoneScale()
   return (
     <article id={`feat-${line.id}`} data-feature={k}
@@ -1129,14 +1048,14 @@ function StackCard({ line, k, count, beta, onTry, active }: { line: Line; k: num
         <FeatureVisual line={line} scale={scale} active={active} beta={beta} />
       </div>
       <div className={`flex justify-center md:col-start-1 md:row-start-2 md:justify-start ${active ? 'sticky bottom-[max(12px,env(safe-area-inset-bottom))] z-20 md:static' : ''}`}>
-        <button type="button" onClick={() => onTry(line.id, beta)} className="inline-flex min-h-[54px] w-full touch-manipulation items-center justify-center gap-2 rounded-2xl bg-empire px-3 py-2 text-[15px] font-bold text-black shadow-[0_4px_15px_#0006] active:brightness-90 md:w-auto">{line.cta} <ArrowRight className="h-4 w-4" /></button>
+        <button type="button" onClick={action.run} className="inline-flex min-h-[54px] w-full touch-manipulation items-center justify-center gap-2 rounded-2xl bg-empire px-3 py-2 text-[15px] font-bold text-black shadow-[0_4px_15px_#0006] active:brightness-90 md:w-auto">{action.label} <ArrowRight className="h-4 w-4" /></button>
       </div>
     </article>
   )
 }
 
 /** Sur téléphone, une transformation : ses fonctionnalités en cartes empilées, qu'on découvre en scrollant. */
-function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: string, beta: boolean) => void; jump: Jump | null }) {
+function TabScene({ tab, n, action, jump }: { tab: Tab; n: number; action: FeatureAction; jump: Jump | null }) {
   const ref = useRef<HTMLDivElement>(null)
   // La carte devant toi, celle dont le haut a passé le milieu de l'écran. Elle seule joue son animation.
   const [front, setFront] = useState(-1)
@@ -1196,7 +1115,7 @@ function TabScene({ tab, n, onTry, jump }: { tab: Tab; n: number; onTry: (id: st
         {PART_LEAD[tab.id] && <p className={`${display} mt-5 max-w-sm text-balance text-[1.75rem] leading-[1.1] text-white`}>{PART_LEAD[tab.id]}</p>}
       </Rise>
       <div>
-        {tab.lines.map((l, k) => <StackCard key={l.id} line={l} k={k} count={tab.lines.length} beta={!!tab.soon} onTry={onTry} active={k === front} />)}
+        {tab.lines.map((l, k) => <StackCard key={l.id} line={l} k={k} count={tab.lines.length} beta={!!tab.soon} action={action} active={k === front} />)}
       </div>
     </div>
   )
@@ -1337,16 +1256,13 @@ function LeftText({ until, on }: { until: number; on: boolean }) {
 }
 
 function Shell() {
-  const { paid, reset, setHandle } = useEmpire()
+  const { paid, setHandle } = useEmpire()
   const [account, setAccount] = useState<Account | null>(null)
   // Le profil réel du visiteur : lu sur son compte dès qu'il donne son @, gardé sur l'appareil, et servi aux scènes.
   const [profile, setProfile] = useState<Profile | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
   const profileReq = useRef(0)
-  // La porte : compte, puis formule, puis « c'est lancé ». `ask` dit ce que la personne a demandé, pour le dire dans chaque étape.
-  const [step, setStep] = useState<'signup' | 'pay' | 'launched' | 'beta' | null>(null)
-  // Un outil cliqué sans compte : la popup qui le demande (et l'outil à ouvrir une fois le compte lu).
-  const [gate, setGate] = useState<GateState | null>(null)
+  const [ready, setReady] = useState(false)
   // Son mois de contenus, ouvert depuis le récap en direct.
   const [month, setMonth] = useState(false)
   // Les recommandations de son analyse, à débloquer : la fenêtre des 3 offres.
@@ -1358,14 +1274,9 @@ function Shell() {
     if (t && /^[A-Za-z0-9_-]{22,40}$/.test(t)) setFilm({ takeId: t })
   }, [])
 
-  const [ask, setAsk] = useState<Ask | null>(null)
-  const [plan, setPlan] = useState<Plan5Id>('growth')
   // L'offre de bienvenue s'ouvre la première fois qu'un compte est lu sur cet appareil, et ne se rouvre jamais pour ce compte.
   const [offer, setOffer] = useState<WelcomeOffer | null>(null)
-  // L'outil ouvert : la personne fait la chose sur ses vraies données, puis paie pour voir le résultat.
-  const [tool, setTool] = useState<string | null>(null)
   const [seasonOpen, setSeasonOpen] = useState(false)
-  const toolBeta = useRef(false)
   const openOffer = (handle: string) => {
     const k = `empire_v5_offer_${handle.toLowerCase()}`
     let until = 0
@@ -1394,8 +1305,6 @@ function Shell() {
   const askNiche = (n: string) => {
     setNiche(n)
     try { if (nicheKey) localStorage.setItem(nicheKey, n) } catch { /* vaut pour cette visite */ }
-    // Il vient de dire ce qu'il fait : on descend sur les illustrations, qui cherchent ses concurrents.
-    setTimeout(see, 300)
   }
   // Ce qu'Empire tire de ses posts (Render) : sa niche, ses recherches de concurrents, son post refait, sa newsletter.
   // Le post refait est son meilleur, ou celui qu'il touche dans le scan.
@@ -1454,7 +1363,7 @@ function Shell() {
     const a = loadAccount()
     if (a) { setAccount(a); setHandle(a.handle) }
     const p = loadProfile()
-    if (a && p && p.handle.toLowerCase() === a.handle.toLowerCase()) {
+    if (a && p && a.net === p.net && p.handle.toLowerCase() === a.handle.toLowerCase()) {
       setProfile(p); openOffer(a.handle)
       // Un profil gardé depuis plus de 6 h est relu en fond : ses vues et ses posts ont bougé.
       if (Date.now() - (p.fetchedAt || 0) > 6 * 3600 * 1000) {
@@ -1464,6 +1373,7 @@ function Shell() {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const go = (a: Account | null, scroll = true) => {
+    setReady(false)
     setExampleMode(!a)
     setAccount(a); setHandle(a?.handle || 'toi')
     try { if (a) localStorage.setItem(ACC_KEY, JSON.stringify(a)); else localStorage.removeItem(ACC_KEY) } catch { /* stockage refusé : le compte vaut pour cette visite */ }
@@ -1505,55 +1415,47 @@ function Shell() {
     const h = handleOf(raw)
     if (/^[^\s/]{2,60}$/.test(h)) go({ handle: h, net: netOf(raw) || 'instagram' })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const change = () => { setLoadStart(0); setExampleMode(false); setAccount(null); setProfile(null); setOffer(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
-  /** Lancer quelque chose : voir était gratuit, obtenir demande un compte, garder demande une formule. Déjà payé : c'est lancé tout de suite. */
-  const launch: Launch = (what) => {
-    setAsk({ ...what, handle: account?.handle ?? null })
-    if (paid) { setStep('launched'); return }
-    // Pas d'email redemandé : il paie pour qu'Empire le fasse, dans les 3 offres côte à côte.
-    const action = toolAction(tool)
-    setTool(null)
-    setUnlock({ label: what.label.charAt(0).toLowerCase() + what.label.slice(1), action })
-  }
-  const more = () => launch({ label: 'tes autres réseaux' })
+  const change = () => { setReady(false); setLoadStart(0); setExampleMode(false); setAccount(null); setProfile(null); setOffer(null); setProfileLoading(false); profileReq.current++; try { localStorage.removeItem(ACC_KEY) } catch { /* rien à retirer */ } saveProfile(null) }
   const takeOffer = () => setSeasonOpen(true)
-  const openTool = (id: string) => { toolBeta.current = false; setTool(id) }
+  const openApp = () => window.location.assign('https://app.empire-internet.com/')
+  // Toujours sur la vitrine. Seul un clic explicite ouvre le résultat.
+  const requestAnalysis = () => {
+    if (ready && profile) { setMonth(true); return }
+    if (failed) change()
+    const focusScan = () => {
+      const anchor = document.getElementById('scan-anchor')
+      anchor?.scrollIntoView({ behavior: 'instant', block: 'start' })
+      anchor?.querySelector('input')?.focus({ preventScroll: true })
+    }
+    if (failed) requestAnimationFrame(focusScan)
+    else focusScan()
+  }
+  const action: FeatureAction = paid
+    ? { label: 'Ouvrir mon Empire', run: openApp }
+    : { label: ready && profile ? 'Voir mon analyse' : failed ? 'Essayer un autre compte' : account ? 'Suivre mon analyse' : 'Analyser mon compte', run: requestAnalysis }
   // Ce qui charge encore, dit dans les illustrations (jamais un écran qui bloque).
   const loadBusy = !!account && (profileLoading || (!!profile && (insight.loading || comp.loading)))
   const loadLabel = profileLoading ? 'Empire lit ton compte' : insight.loading ? 'Empire comprend ce que tu fais' : 'Empire trouve tes concurrents'
-  // La popup « teste-le sur ton compte » attend que tout soit prêt (compte, analyse, concurrents) avant d'ouvrir l'outil :
-  // sinon il s'ouvre vide. 30 s au plus, puis il s'ouvre quand même.
-  const gateSteps = [
-    { label: 'Empire lit ton compte', done: !profileLoading },
-    { label: 'Empire comprend ce que tu fais', done: !profileLoading && !insight.loading },
-    { label: 'Empire trouve tes concurrents', done: !profileLoading && !insight.loading && !comp.loading },
-  ]
-  useEffect(() => {
-    if (!gate?.waiting) return
-    const open = () => { const id = gate.id; setGate(null); setTool(id) }
-    if (!loadBusy) { const t = setTimeout(open, profile ? 600 : 0); return () => clearTimeout(t) }
-    const cap = setTimeout(open, 30000)
-    return () => clearTimeout(cap)
-  }, [gate, loadBusy, profile]) // eslint-disable-line react-hooks/exhaustive-deps
   const busySince = useRef(0)
   if (loadBusy && !busySince.current) busySince.current = loadStart || Date.now()
   if (!loadBusy) busySince.current = 0
   const loadValue: LoadState = { busy: loadBusy, label: loadLabel, until: (busySince.current || Date.now()) + LOAD_ESTIMATE_MS }
-  // Un outil en ouvre un autre (« Le copier », « Le cloner » depuis le récap des concurrents).
-  useEffect(() => {
-    const on = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (id) { toolBeta.current = false; setTool(id) } }
-    window.addEventListener(OPEN_TOOL_EVENT, on)
-    return () => window.removeEventListener(OPEN_TOOL_EVENT, on)
-  }, [])
   // Dans l'analyse, chaque recommandation montre l'animation et le texte de sa fonctionnalité sur le site.
   const featureView = (id: string) => {
     const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id)
     return l ? { usage: l.usage, phone: <FeatureVisual line={l} scale={0.56} /> } : null
   }
-  const acc: AccountApi = { account, profile, profileLoading, offer, onTakeOffer: paid ? undefined : takeOffer, onGo: go, onChange: change, onMore: more, onSee: see, scan, comp: compValue, onFormats: () => openTool('formats'), onWatch: (r?: Reel) => { if (r) seedReel(r); openTool('clone') }, tagline: quick.value?.tagline || quick.value?.niche, onMonth: () => setMonth(true) }
-  useEffect(() => { document.body.style.overflow = step || tool || month || seasonOpen || unlock || gate || film ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [step, tool, month, seasonOpen, unlock, gate, film])
+  const acc: AccountApi = {
+    account, profile, profileLoading, offer, onTakeOffer: paid ? undefined : takeOffer, onGo: go, onChange: change,
+    onMore: paid ? openApp : takeOffer, onSee: see, scan, comp: compValue, tagline: quick.value?.tagline || quick.value?.niche,
+    onReady: setReady, onMonth: requestAnalysis,
+  }
+  useEffect(() => {
+    const previous = document.body.style.overflow
+    if (month || seasonOpen || unlock || film) document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previous }
+  }, [month, seasonOpen, unlock, film])
   const [jump, setJump] = useState<Jump | null>(null)
-  const close = () => setStep(null)
 
   return (
     <main className="min-h-screen overflow-x-clip bg-[#090909] text-white selection:bg-empire selection:text-black">
@@ -1571,7 +1473,12 @@ function Shell() {
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             {account && (
-              <a href="#top" className="hidden shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-1 pl-1 pr-3 text-sm font-medium lg:flex">{profile?.photo ? <img src={profile.photo} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold uppercase text-black">{account.handle[0]}</span>}<span className="hidden max-w-[9rem] truncate sm:inline">{profile?.firstName || `@${account.handle}`}</span>{profile ? <span className="flex items-center gap-0.5 text-[11px] font-semibold text-empire"><Check className="h-3 w-3" strokeWidth={3} /><span className="hidden sm:inline">Connecté</span></span> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-500" />}</a>
+              <button type="button" onClick={requestAnalysis}
+                className={`hidden min-h-11 w-[256px] shrink-0 whitespace-nowrap items-center justify-between gap-2 rounded-xl border pl-2 pr-3 text-sm font-semibold transition-colors lg:flex ${ready ? 'border-empire/40 bg-empire/10 text-empire hover:bg-empire/20' : 'border-white/10 bg-white/5 text-neutral-200 hover:bg-white/10'}`}>
+                {profile?.photo ? <img src={profile.photo} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-full bg-empire font-bold uppercase text-black">{account.handle[0]}</span>}
+                <span role="status">{ready ? 'Votre analyse est prête' : failed ? 'Changer de compte' : 'Analyse en cours…'}</span>
+                {ready || failed ? <ArrowRight size={17} /> : <span className="h-2 w-2 rounded-full bg-empire motion-safe:animate-pulse" />}
+              </button>
             )}
             {paid
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>
@@ -1589,44 +1496,16 @@ function Shell() {
       <div id="top" />
       <Hero {...acc} />
       <div className="px-4 pb-12 sm:px-6 md:pb-16"><Rise className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></Rise></div>
-      <Scene jump={jump} onTry={(id, beta) => {
-        toolBeta.current = beta
-        if (id === 'search') { launch({ label: 'la recherche virale' }); return }
-        if (id === 'top') { if (beta) setStep('beta'); else launch({ label: 'Top des posts Empire' }); return }
-        if (id === 'mcp' && !beta) { launch({ label: 'Empire MCP' }); return }
-        // Pas d'outil à essayer pour la réaction automatique : elle se règle dans l'app (une prise filmée), donc l'offre.
-        if (id === 'autoreact') { launch({ label: 'la réaction automatique' }); return }
-        // Pas encore de compte : on le demande d'abord, pour que l'outil s'ouvre sur ses vrais posts.
-        if (!account) { const l = TABS.flatMap((t) => t.lines).find((x) => x.id === id); setGate({ id, label: l?.label || 'Empire', Icon: l?.icon || Sparkles }); return }
-        setTool(id)
-      }} />
+      <Scene jump={jump} action={action} />
       {/* Le calendrier du mois tout en bas, en dernière chance avant de donner son compte : en haut, il ralentissait l'arrivée. */}
       <MonthBeforeAfter />
-      <Final {...acc} />
-      <AnimatePresence>
-        {gate && (
-          <TryGate key="gate" gate={gate} profile={profile} steps={gateSteps}
-            onAccount={(a) => { setGate({ ...gate, waiting: true, account: a }); go(a, false) }}
-            onEmail={() => { const id = gate.id; setGate(null); setTool(id) }}
-            onClose={() => setGate(null)} />
-        )}
-      </AnimatePresence>
-
+      <Final {...acc} onSee={requestAnalysis} />
       <AnimatePresence>
         {seasonOpen && <TrialGate key="season" ask={null} handle={profile?.handle ?? account?.handle}
           email={savedEmail()} onClose={() => setSeasonOpen(false)} />}
       </AnimatePresence>
-      {tool && (
-        <ToolSheet
-          key={tool}
-          id={tool}
-          onClose={() => setTool(null)}
-          requestAccount={(net, handle) => go({ net, handle } as Account, false)}
-          onPay={(what) => { if (toolBeta.current) setStep('beta'); else launch(what) }}
-        />
-      )}
       <AnimatePresence>
-        {month && profile && !step && !unlock && !film && <AnalysisSheet key="analysis" profile={profile} feature={featureView} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action, offer) => setUnlock({ label, action, offer })} onFilm={(a) => setFilm({ ask: a })} onClose={() => setMonth(false)} />}
+        {month && profile && !unlock && !film && <AnalysisSheet key="analysis" profile={profile} feature={featureView} tagline={quick.value?.tagline || quick.value?.niche} onOffer={(label, action, offer) => setUnlock({ label, action, offer })} onFilm={(a) => setFilm({ ask: a })} onClose={() => setMonth(false)} />}
         {film && !unlock && <FilmSheet key="film" ask={film.ask} takeId={film.takeId} onPay={(id) => { setUnlock({ label: 'monter et publier ta vidéo', action: film.ask?.kind === 'format' ? 'format' : 'copy', take: id }); }} onClose={() => setFilm(null)} />}
         {unlock && (() => {
           const ctx = contextOffer(profile)
@@ -1635,14 +1514,8 @@ function Shell() {
           return <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={rec} why={rec === ctx.offer ? ctx.why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} take={unlock.take} onClose={() => setUnlock(null)} />
         })()}
       </AnimatePresence>
-      <AnimatePresence>
-        {step === 'signup' && <SignupGate key="signup" ask={ask} onClose={close} onDone={() => setStep('pay')} />}
-        {step === 'pay' && <PayGate key="pay" ask={ask} initial={plan} offer={offer} onClose={close} onPaid={(id) => { setPlan(id); setTool(null); setStep('launched') }} />}
-        {step === 'launched' && <LaunchedSheet key="launched" ask={ask} plan={plan} onClose={close} />}
-        {step === 'beta' && <BetaGate key="beta" onClose={close} />}
-      </AnimatePresence>
-      {!account && !tool && !step && !gate && !seasonOpen && !unlock && <StickyAccountBar onGo={(a) => go(a)} />}
-      {account && profile && !month && !tool && !step && !gate && !unlock && !film && !seasonOpen && <StickyAnalysisBar handle={profile.handle} photo={profile.photo} onSee={() => setMonth(true)} />}
+      {!account && !seasonOpen && !unlock && !film && <StickyAccountBar onGo={(a) => go(a)} />}
+      {ready && profile && !month && !unlock && !film && !seasonOpen && <StickyAnalysisBar handle={profile.handle} photo={profile.photo} onSee={requestAnalysis} />}
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>

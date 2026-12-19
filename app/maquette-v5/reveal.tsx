@@ -104,9 +104,10 @@ function CompetitorFaces({ list }: { list: AutoCompetitor[] }) {
  * Sous sa carte « Connecté » : ce qu'Empire trouve, en direct. Chaque ligne passe d'attente à en cours à cochée,
  * et la dernière ouvre son mois. Rien d'inventé : chaque ligne vient de son compte ou de ses concurrents.
  */
-/** L'analyse s'ouvre toute seule dès qu'elle est prête. false : il clique sur « Voir mon analyse » (Kevin, 17 décembre 2026 : jamais « gratuit » sur le site). */
-const AUTO_OPEN = true
-export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { profile: Profile | null; loading: boolean; tagline?: string; onMonth: () => void; onSee: () => void }) {
+export function LiveReveal({ profile, loading, tagline, onMonth, onSee, onReady }: {
+  profile: Profile | null; loading: boolean; tagline?: string; onMonth: () => void; onSee: () => void
+  onReady: (ready: boolean) => void
+}) {
   const comp = useCompetitors()
   const ins = useInsight()
   const posts = profile?.posts ?? []
@@ -114,32 +115,23 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
   const mid = median(posts.map((p) => p.views))
   const times = best && mid ? Math.round(best.views / mid) : 0
   const what = (tagline || ins.value?.tagline || ins.value?.niche || comp.niche || '').trim()
-  // La recherche des concurrents peut ne rien rendre : passé 30 s, on n'attend plus.
-  const [late, setLate] = useState(false)
-  useEffect(() => { if (!profile) { setLate(false); return } const t = setTimeout(() => setLate(true), 30000); return () => clearTimeout(t) }, [profile?.handle]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Le rythme : même quand tout est déjà là (compte relu), chaque ligne se coche après la précédente.
+  // Un profil déjà en cache se révèle rapidement. Le chargement réel garde la priorité.
   const still = useReducedMotion()
   const [tick, setTick] = useState(0)
   useEffect(() => {
     if (!profile) { setTick(0); return }
-    if (still) { setTick(9); return }
+    if (still) { setTick(3); return }
     setTick(1)
-    const id = setInterval(() => setTick((t) => (t >= 4 ? t : t + 1)), 1000)
-    return () => clearInterval(id)
-  }, [profile?.handle, still]) // eslint-disable-line react-hooks/exhaustive-deps
+    const second = setTimeout(() => setTick(2), 350)
+    const third = setTimeout(() => setTick(3), 750)
+    return () => { clearTimeout(second); clearTimeout(third) }
+  }, [profile, still])
   const readDone = !!profile && tick >= 1
   const whatDone = readDone && tick >= 2 && (!!what || (!ins.loading && !loading))
-  const compDone = whatDone && tick >= 3 && !comp.loading && (comp.list.length > 0 || !!comp.needNiche || late || (!ins.loading && !comp.loading && tick >= 4))
-  const ready = compDone && tick >= 4
+  const compDone = whatDone && tick >= 3 && !comp.loading
+  const ready = compDone && !loading && !ins.loading
+  useEffect(() => { onReady(ready) }, [ready, onReady])
   const st = (done: boolean, prevDone: boolean): RowState => (done ? 'done' : prevDone ? 'busy' : 'wait')
-  // Kevin (17 décembre 2026) : « le rediriger directement vers l'analyse ». Une fois par compte et par visite ; s'il la ferme, le bouton reste là.
-  useEffect(() => {
-    if (!AUTO_OPEN || !ready || !profile) return
-    const k = `empire_v5_auto_${profile.handle.toLowerCase()}`
-    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1') } catch { /* s'ouvre quand même */ }
-    const t = setTimeout(onMonth, 700)
-    return () => clearTimeout(t)
-  }, [ready, profile?.handle]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }}
       className="mt-3 w-full max-w-xl rounded-2xl border border-white/10 bg-[#0e0e10] p-2 text-left" data-live-reveal>
@@ -168,20 +160,14 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee }: { prof
               : readDone ? <span className="text-neutral-400">Empire cherche tes concurrents…</span> : <span>En attente</span>}
         </Row>
       </ul>
-      <AnimatePresence>
-        {ready && (
-          <motion.div key="ready" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} transition={{ duration: 0.45, ease }} className="overflow-hidden">
-            <div className="px-1 pb-1 pt-2">
-              <motion.button type="button" onClick={onMonth} whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.98 }}
-                className="relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-empire px-4 py-3 font-bold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)]">
-                <motion.span aria-hidden className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/50 to-transparent" animate={{ x: ['-6rem', '36rem'] }} transition={{ duration: 2.2, repeat: 2, repeatDelay: 1.2, ease: 'linear' }} />
-                <span className="relative">Voir mon analyse</span><ArrowRight className="relative h-4 w-4" />
-              </motion.button>
-              <button type="button" onClick={onSee} className="mx-auto mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-neutral-400 hover:text-white">Voir ce qu’Empire fait pour toi <ArrowDown className="h-3.5 w-3.5" /></button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="px-1 pb-1 pt-2">
+        <button type="button" disabled={!ready} onClick={onMonth}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 font-bold text-black transition-colors enabled:hover:bg-[#e6ff99] disabled:bg-white/5 disabled:text-neutral-300">
+          <span role="status">{ready ? 'Voir mon analyse' : 'Analyse en cours…'}</span>
+          {ready && <ArrowRight className="h-4 w-4" />}
+        </button>
+        <button type="button" onClick={onSee} className="mx-auto flex min-h-11 items-center gap-1.5 text-sm font-medium text-neutral-300 hover:text-white">Découvrir les fonctionnalités <ArrowDown className="h-3.5 w-3.5" /></button>
+      </div>
     </motion.div>
   )
 }

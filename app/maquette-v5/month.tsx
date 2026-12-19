@@ -854,7 +854,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
           const target = readProgress()
           const dt = Math.min(42, now - lastFrame)
           lastFrame = now
-          displayed += (target - displayed) * (1 - Math.exp(-dt / 52))
+          displayed += (target - displayed) * (1 - Math.exp(-dt / (window.innerWidth >= 1024 ? 28 : 52)))
           const settling = Math.abs(target - displayed) > .0003
           if (!settling) displayed = target
           applyZoom(false)
@@ -893,7 +893,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
   return (
     <div
       ref={trackRef}
-      className="empire-month-scene relative w-full border-b border-white/[0.08] bg-[#09090b] h-[calc(100svh+3800px)] md:h-[calc(100svh+6800px)]"
+      className="empire-month-scene relative w-full border-b border-white/[0.08] bg-[#09090b] h-[calc(100svh+3800px)] md:h-[calc(100svh+6800px)] lg:h-[calc(100svh+3400px)]"
     >
       <div
         ref={stickyRef}
