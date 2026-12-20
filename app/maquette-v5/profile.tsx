@@ -42,6 +42,7 @@ export type Profile = {
   /** Les derniers posts, les plus vus d'abord. */
   posts: ProfilePost[]
   fetchedAt: number
+  observations?: { at?: number; views?: number; likes?: number; comments?: number; title?: string; question?: boolean; invitation?: boolean }[]
   activity?: { times: number[]; sample: number; networks: string[] }
   /** Le compte d'exemple (Kevin), montré quand le visiteur n'a rien donné ou que son compte n'a rien rendu. */
   example?: boolean

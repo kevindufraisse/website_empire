@@ -696,7 +696,9 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
   const known = useMemo(() => savedEmail(), [])
   // Venu du quiz : son email est déjà là, il n'a qu'à cliquer.
   const [email, setEmail] = useState(() => known || prefillEmail())
-  const [state, setState] = useState<'idle' | 'busy' | 'going' | 'exists' | 'done'>(known ? 'done' : 'idle')
+  const [adviceConsent, setAdviceConsent] = useState(false)
+  const journey = process.env.NEXT_PUBLIC_SITE_JOURNEY === 'on'
+  const [state, setState] = useState<'idle' | 'busy' | 'going' | 'exists' | 'done'>(known && !OPEN_IN_APP ? 'done' : 'idle')
   const [login, setLogin] = useState('')
   const [err, setErr] = useState('')
   const memo = analysisState.get(profile.handle)
@@ -712,20 +714,21 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
     setErr(''); setState('busy')
     saveEmail(email.trim().toLowerCase())
     clearPrefillEmail()
-    fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), feature: 'Analyse gratuite', handle: a.handle }) }).catch(() => {})
+    if (!journey) fetch('/api/maquette/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), feature: 'Analyse gratuite', handle: a.handle }) }).catch(() => {})
     if (!OPEN_IN_APP) { setState('done'); return }
     // L'email crée son compte et l'ouvre dans l'app, connecté. Si l'app ne répond pas, l'analyse s'ouvre ici comme avant.
     setState('going')
     const ready = async () => {
-      for (let i = 0; i < 16; i++) {
+      // Le relevé du compte suffit au diagnostic. Ne pas attendre la veille si les formats sont prêts.
+      for (let i = 0; i < 8; i++) {
         const s = snapRef.current()
-        if (s.copy && s.watch.length) return s
-        await new Promise((r) => setTimeout(r, 500))
+        if (s.formats.length || (s.copy && s.watch.length)) return s
+        await new Promise((r) => setTimeout(r, 250))
       }
       return snapRef.current()
     }
     ready()
-      .then((analysis) => fetch('/api/maquette/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), handle: a.handle, analysis }) }))
+      .then((analysis) => fetch('/api/maquette/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), handle: a.handle, analysis, adviceConsent }) }))
       .then((r) => r.json())
       .then((j: { url?: string; exists?: boolean; login?: string }) => {
         if (j.url) { window.location.href = j.url; return }
@@ -750,12 +753,11 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
           <Avatar src={profile.photo} net={profile.net} />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]">{preview ? 'Ton plan de publication' : <>Tiens{profile.firstName ? `, ${profile.firstName}` : ''}. Je t’ai trouvé {cards.length} choses à faire avec ton contenu.</>}</h2>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]">Ton analyse est prête{profile.firstName ? ', '+profile.firstName : ''}.</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus{a.competitors.length ? ` · ${a.competitors.length} concurrents trouvés` : ''}{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>
 
-        {preview && <preview.Diagnostic onOffer={()=>onOffer('')} />}
         {preview && !open && <preview.FirstIdea />}
         {/* La liste classée : chaque carte montre ce qu'Empire fait de son vrai contenu. Avant l'email, tout est flouté. */}
         {!EMAIL_POPUP && state === 'going' && (
@@ -773,11 +775,15 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
         {!EMAIL_POPUP && !open && state !== 'going' && (
           <form onSubmit={(e) => { e.preventDefault(); get() }} className="sticky top-0 z-20 -mx-1 mt-5 rounded-2xl border border-empire/40 bg-[#141611]/95 p-2 backdrop-blur sm:p-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">{preview ? 'Ton email permet de créer ou retrouver ton compte Empire.' : <>Ton analyse est prête{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Reçois-la par email.</span></>}</p>
+              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Entre ton email pour ouvrir ton compte Empire et voir par quoi commencer.</p>
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
                 className="min-w-0 rounded-xl border border-white/10 bg-black/50 px-3.5 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none sm:w-64" />
-              <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90 disabled:opacity-70">{preview ? 'Ouvrir mon analyse' : 'Tout débloquer'} <ArrowRight className="h-4 w-4" /></button>
+              <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90 disabled:opacity-70">Ouvrir mon analyse <ArrowRight className="h-4 w-4" /></button>
             </div>
+            {journey && <label className="flex min-h-11 cursor-pointer items-center gap-2.5 px-2 pt-1.5 text-[13px] leading-snug text-neutral-300">
+              <input type="checkbox" checked={adviceConsent} onChange={event => setAdviceConsent(event.target.checked)} className="h-5 w-5 shrink-0 accent-[#dafc68]" />
+              Je souhaite aussi recevoir les conseils et offres personnalisés d’Empire par email. Facultatif, désinscription à tout moment.
+            </label>}
             {err && <p className="mt-1.5 px-2 text-[13px] text-red-400">{err}</p>}
           </form>
         )}

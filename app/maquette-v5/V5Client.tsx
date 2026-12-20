@@ -6,7 +6,7 @@
  * rien d'autre. Trois onglets, un par transformation. Un seul bouton par zone.
  */
 
-import { Fragment, createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { AnimatePresence, MotionConfig, motion, useInView, useIsPresent, useMotionValue, useSpring } from 'framer-motion'
 import { useMotionPreference } from './motionPreference'
 import {
@@ -1263,7 +1263,6 @@ function LeftText({ until, on }: { until: number; on: boolean }) {
 
 function Shell() {
   const preview = usePreview()
-  const Scope = preview?.ProfileScope || Fragment
   const { paid, setHandle } = useEmpire()
   const [account, setAccount] = useState<Account | null>(null)
   // Le profil réel du visiteur : lu sur son compte dès qu'il donne son @, gardé sur l'appareil, et servi aux scènes.
@@ -1318,16 +1317,16 @@ function Shell() {
   // Le post refait est son meilleur, ou celui qu'il touche dans le scan.
   const [picked, setPicked] = useState<string | undefined>(undefined)
   const [insight, setInsight] = useState<{ value: Insight | null; loading: boolean; postId?: string }>({ value: null, loading: false })
-  useEffect(() => { setPicked(undefined) }, [profile?.handle])
+  useEffect(() => { setPicked(undefined) }, [profile?.net, profile?.handle])
   useEffect(() => {
     if (!profile) { setInsight({ value: null, loading: false }); return }
     const c = new AbortController()
-    setInsight((x) => ({ value: picked ? x.value : null, loading: true, postId: picked ?? x.postId }))
+    setInsight((x) => ({ value: picked ? x.value : null, loading: true, postId: picked ? x.postId : undefined }))
     fetchInsight(profile.net, profile.handle, picked, c.signal).then(({ insight: v, postId }) => {
-      if (!c.signal.aborted) setInsight((x) => ({ value: v ?? (picked ? x.value : null), loading: false, postId: postId ?? picked }))
+      if (!c.signal.aborted) setInsight((x) => ({ value: v ?? (picked ? x.value : null), loading: false, postId: v ? postId ?? picked : picked ? x.postId : undefined }))
     })
     return () => c.abort()
-  }, [profile?.handle, profile?.fetchedAt, picked]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [profile?.net, profile?.handle, profile?.fetchedAt, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   const insightValue: InsightState = { ...insight, pick: setPicked }
   // L'analyse rapide (niche + recherches) arrive avant l'analyse complète : c'est elle qui lance la recherche des concurrents.
   const [quick, setQuick] = useState<{ handle: string; value: QuickNiche | null; loading: boolean }>({ handle: '', value: null, loading: false })
@@ -1468,7 +1467,6 @@ function Shell() {
   return (
     <main className="min-h-screen overflow-x-clip bg-[#090909] text-white selection:bg-empire selection:text-black">
       <ProfileProvider profile={profile}>
-      <Scope>
       <CompetitorsProvider value={compValue}>
       <InsightProvider value={insightValue}>
       <LoadCtx.Provider value={loadValue}>
@@ -1504,7 +1502,6 @@ function Shell() {
 
       <div id="top" />
       <Hero {...acc} />
-      {preview && <div className="px-4"><preview.ExitOpportunity enabled={!!profile && ready && !paid && !month && !unlock && !film && !seasonOpen} action={requestAnalysis} label="Voir mon analyse" /></div>}
       <div className="px-4 pb-12 sm:px-6 md:pb-16"><Rise className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></Rise></div>
       <Scene jump={jump} action={action} />
       {/* Le calendrier du mois tout en bas, en dernière chance avant de donner son compte : en haut, il ralentissait l'arrivée. */}
@@ -1529,7 +1526,6 @@ function Shell() {
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>
-      </Scope>
       </ProfileProvider>
     </main>
   )

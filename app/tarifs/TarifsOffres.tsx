@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Loader2, Lock, Play, X } from 'lucide-react'
-import { CHANGES, OFFERS, offerById, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
+import { CHANGES, OFFERS, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
 import { OfferPrice, startOfferCheckout } from '../maquette-v5/gates'
 import { PROOFS } from '../maquette-v5/wow'
 import { Phone, type SceneProps } from '../maquette-v5/phone'
@@ -25,7 +25,6 @@ import { ApiScene, CascadeFlowScene, ClippingScene, EndSubscribeScene, LiveScene
 import { Showcase } from '../maquette-v5/showcase'
 import { Distribution } from '../maquette-v5/distribution'
 import { loadProfile, ProfileProvider } from '../maquette-v5/profile'
-import { ProfileScope, usePlan } from '../maquette-v5/profileAdvice'
 import { usePreview } from '../maquette-v5/previewSlots'
 import { trackAmplitude } from '@/lib/amplitude'
 
@@ -164,20 +163,18 @@ function useFeaturePreview() {
 }
 
 export default function TarifsOffres() {
-  const preview = usePreview()
   const [profile, setProfile] = useState<ReturnType<typeof loadProfile>>(null)
   useEffect(() => setProfile(loadProfile()), [])
   const table = <TarifsTable profile={profile}/>
-  return <ProfileProvider profile={profile}>{preview ? <ProfileScope>{table}</ProfileScope> : table}</ProfileProvider>
+  return <ProfileProvider profile={profile}>{table}</ProfileProvider>
 }
 
 function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
   const preview = usePreview()
-  const advice = usePlan()?.plan.primary
   const [tier, setTier] = useState<ClientsTier>(499)
   const [paying, setPaying] = useState<OfferId | 'essai' | null>(null)
   const [err, setErr] = useState<{ id: OfferId | 'essai'; msg: string } | null>(null)
-  const { bind, layer, open } = useFeaturePreview()
+  const { bind, layer } = useFeaturePreview()
 
   const pay = async (id: OfferId, from: OfferId | 'essai') => {
     setPaying(from); setErr(null)
@@ -220,20 +217,17 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
           </div>
         </div>}
 
-        {preview && advice && <preview.ExitOpportunity enabled={!open && !paying} label={'Voir l’offre '+offerById(advice.offer).name}
-          action={()=>document.getElementById('tarif-'+advice.offer)?.scrollIntoView({block:'start'})} />}
         <p id="comparatif" className="mt-8 flex scroll-mt-24 items-center justify-center gap-1.5 text-center text-[13px] text-neutral-500">
           <Play className="h-3 w-3" /> <span className="hidden md:inline">Survole une fonctionnalité pour la voir en action.</span><span className="md:hidden">Touche une fonctionnalité pour voir la démo.</span>
         </p>
 
         <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-3">
           {OFFERS.map((o, i) => {
-            const best = o.id === (advice?.offer ?? FEATURED)
+            const best = o.id === FEATURED
             const prev = i > 0 ? OFFERS[i - 1] : null
             return (
               <div id={'tarif-'+o.id} key={o.id} style={{scrollMarginTop:92}} className={best ? 'offer-glow' : 'rounded-2xl border border-white/10'}>
                 <div className={`flex h-full flex-col p-5 sm:p-6 ${best ? 'bg-[#0d0f12]' : 'rounded-2xl bg-white/[0.02]'}`}>
-                  {best && advice && <p className="mb-1 text-[13px] font-semibold text-empire">Pour toi · {advice.feature}</p>}
                   <h2 className="text-lg font-semibold tracking-tight">{o.name}</h2>
                   <p className="text-[13px] text-white/60">{o.tagline}</p>
                   <div className="mt-3 flex min-h-[64px] items-end justify-between gap-2">

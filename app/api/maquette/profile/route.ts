@@ -18,7 +18,7 @@ type Net = 'instagram' | 'linkedin' | 'tiktok' | 'youtube'
 type Post = { publishedAt?: number; viewsEstimated?: boolean; id: string; thumb: string; views: number; url?: string; caption?: string; likes?: number; comments?: number; textOnly?: boolean; video?: string | null }
 type Profile = {
   net: Net; handle: string; name: string; firstName: string; photo: string | null; bio: string
-  followers: number | null; posts: Post[]; fetchedAt: number; activity?: ReturnType<typeof activityOf>
+  followers: number | null; posts: Post[]; fetchedAt: number; activity?: ReturnType<typeof activityOf>; observations?: ReturnType<typeof observationsOf>
 }
 
 const BASE = 'https://api.scrapecreators.com'
@@ -94,12 +94,31 @@ function activityOf(posts: Post[], sources: unknown[]) {
   return { times, sample: unique.size, networks };
 }
 
+// Le classement des vignettes favorise les meilleurs posts. On observe le lot avant ce tri.
+function observationsOf(posts: Post[]) {
+  const seen = new Set();
+  return posts.filter((p, i) => {
+    const key = p.id || p.url || i;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 40).map(p => ({
+    at: p.publishedAt,
+    views: p.viewsEstimated || !p.views ? undefined : p.views,
+    likes: p.likes, comments: p.comments,
+    title: p.caption?.replace(/\s+/g, ' ').trim().slice(0, 80),
+    question: p.caption?.slice(0, 140).includes('?'),
+    invitation: /\b(?:commente[rz]?|lien en bio|envoie[- ]moi|réserve[rz]?|inscris[- ]toi|comment below|link in bio|send me)\b/i.test(p.caption || ''),
+  }));
+}
+
 function finish(net: Net, handle: string, name: string, photo: unknown, bio: unknown, followers: number, posts: Post[], links: unknown[] = []): Profile | null {
   const n = clean(name) || handle
   if (!n && !posts.length) return null
   return {
     net, handle, name: n, firstName: firstNameOf(n), photo: proxied(photo), bio: clean(bio).slice(0, 220),
     followers: followers > 0 ? followers : null,
+    observations: observationsOf(posts),
     activity: activityOf(posts, [bio, ...links]),
     posts: posts.map(p => !p.thumb && net === 'linkedin' && p.caption ? { ...p, thumb: textCard(p.caption, n), textOnly: true } : p).filter((p) => p.thumb).sort((a, b) => b.views - a.views).slice(0, 12),
     fetchedAt: Date.now(),

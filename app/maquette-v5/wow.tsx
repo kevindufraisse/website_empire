@@ -745,7 +745,9 @@ function reachOf(profile: Profile) {
 /** Ce que les cartes montrent, choisi une seule fois : les cartes du site et le résumé envoyé à l'app partent de là. */
 function pickWow(profile: Profile, blocks: WowBlock[], compList: ReturnType<typeof useCompetitors>['list']) {
   const posts = [...profile.posts].filter((p) => p.views > 0).sort((a, b) => b.views - a.views)
-  const top = posts[0]
+  const top = profile.net === 'linkedin'
+    ? [...profile.posts].sort((a,b) => ((b.likes ?? 0)+(b.comments ?? 0))-((a.likes ?? 0)+(a.comments ?? 0)))[0]
+    : posts.find(p => !p.viewsEstimated) || posts[0]
   const video = profile.posts.find((p) => p.video)?.video || null
   const vis = <K extends Visual['kind']>(k: K) => blocks.map((b) => b.visual).find((v): v is Extract<Visual, { kind: K }> => v?.kind === k)
   const remake = vis('remake')
@@ -763,7 +765,7 @@ function pickWow(profile: Profile, blocks: WowBlock[], compList: ReturnType<type
 /** Le résumé de l'analyse pour son compte Empire : l'Accueil de l'app remontre les mêmes cartes. Liens rendus absolus. */
 export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
   const comp = useCompetitors()
-  const ins = useInsight().value
+  const { value: ins, postId: sourceId } = useInsight()
   const liViral = useLinkedInViral(ins?.competitorQueries, profile.net === 'linkedin')
   const bridge = useBridge(ins?.ponts)
   const nicheReel = pickWow(profile, blocks, comp.list).remake?.reel
@@ -776,9 +778,16 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
     return {
       net: profile.net, firstName: profile.firstName, photo: abs(profile.photo), followers: profile.followers,
       name: profile.name,
-      top: top ? { thumb: abs(top.thumb), views: top.views, video: abs(top.video), caption: top.caption || '', likes: top.likes ?? null, comments: top.comments ?? null, textOnly: !!top.textOnly } : null,
+      // Le diagnostic se fait dans l’app après la création du compte. Aucun exemple dans le bilan.
+      evidence: !profile.example && profile.fetchedAt ? {
+        observedAt: profile.fetchedAt,
+        activity: profile.activity,
+        posts: profile.observations,
+        niche: ins?.niche?.slice(0, 100),
+      } : undefined,
+      top: top ? { thumb: abs(top.thumb), views: top.views, video: abs(top.video), caption: top.caption || '', estimated: top.viewsEstimated, publishedAt: top.publishedAt, likes: top.likes ?? null, comments: top.comments ?? null, textOnly: !!top.textOnly } : null,
       copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
-      formats: (top ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
+      formats: (top && sourceId === top.id ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       lipost: liViral[0] ? { url: liViral[0].url, text: liViral[0].text, likes: liViral[0].likes, comments: liViral[0].comments, author: liViral[0].author, authorPhoto: abs(liViral[0].authorPhoto), authorHeadline: liViral[0].authorHeadline, image: abs(liViral[0].image) } : null,
       bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
       nichefmt: nicheReel && nicheFmt && nicheReel.views >= 10000 ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
