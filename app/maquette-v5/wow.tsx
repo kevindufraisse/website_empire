@@ -772,6 +772,8 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
   const nicheFmt = pickNicheFormat(useNicheRemakes(nicheReel?.url, (comp.niche || ins?.niche || '').trim()))
   return () => {
     const { top, remake, remakes, remakeText, ideas, contentIdeas } = pickWow(profile, blocks, comp.list)
+    // L’angle existe souvent avant que la recherche du Reel soit terminée.
+    const topic = !profile.example ? bridge?.pont || ins?.ponts?.[0] : null
     const abs = (u?: string | null) => { if (!u) return null; try { return new URL(u, window.location.origin).href } catch { return null } }
     let follow: string[] = []
     try { follow = JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]') } catch {}
@@ -789,6 +791,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
       formats: (top && sourceId === top.id ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       lipost: liViral[0] ? { url: liViral[0].url, text: liViral[0].text, likes: liViral[0].likes, comments: liViral[0].comments, author: liViral[0].author, authorPhoto: abs(liViral[0].authorPhoto), authorHeadline: liViral[0].authorHeadline, image: abs(liViral[0].image) } : null,
+      topic: topic ? { idee: topic.idee, mecanisme: topic.mecanisme, sujet: topic.sujet, titre: topic.titre } : null,
       bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
       nichefmt: nicheReel && nicheFmt && nicheReel.views >= 10000 ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
       reach: profile.net === 'linkedin' ? null : reachOf(profile),
