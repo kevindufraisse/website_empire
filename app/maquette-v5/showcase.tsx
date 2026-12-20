@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { motion, useInView, useIsPresent, useReducedMotion } from 'framer-motion'
+import { motion, useInView, useIsPresent } from 'framer-motion'
+import { useMotionPreference } from './motionPreference'
 import { creators } from './creators'
 import { Gesture } from './gesture'
 import { Bookmark, Check, Clapperboard, Heart, Layers3, MessageCircle, Search, Send } from 'lucide-react'
@@ -160,7 +161,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
 export function ReactionShowcase({ play, onDone }: { play: boolean; onDone: () => void }) {
   const phase = useSteps([1200,1150,3550,3200],play,onDone)
   const reels = creators
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const profile=useProfile()
   const source = A + '/reaction-water'
   return <Canvas title={phase===3?"10 réactions prêtes":"Réaction automatique"}>
@@ -262,7 +263,7 @@ function FormatFrame({index, active, reel}: {index:number; active:boolean; reel:
 
 export function FormatsShowcase({play,onDone}:{play:boolean;onDone:()=>void}) {
   const {reels} = useDiscovery()
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const step = useSteps(formatTiming,play,onDone)
   const phase = still ? 1 : step
   return <div data-format-reels className="relative flex w-full justify-center overflow-hidden py-0.5 [mask-image:linear-gradient(to_right,transparent,#000_6%,#000_94%,transparent)]">
@@ -287,7 +288,7 @@ export function Showcase({ kind, active }: { kind: 'search' | 'autoreact' | 'for
   const ref = useRef<HTMLDivElement>(null)
   const seen = useInView(ref, { amount: .25 })
   const present = useIsPresent()
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const play = (active ?? true) && seen && present
   const [run, setRun] = useState(0)
   const live = useRef(play)

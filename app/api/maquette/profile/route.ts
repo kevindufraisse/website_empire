@@ -15,10 +15,10 @@ export const runtime = 'nodejs'
 export const maxDuration = 30
 
 type Net = 'instagram' | 'linkedin' | 'tiktok' | 'youtube'
-type Post = { id: string; thumb: string; views: number; url?: string; caption?: string; likes?: number; comments?: number; textOnly?: boolean; video?: string | null }
+type Post = { publishedAt?: number; viewsEstimated?: boolean; id: string; thumb: string; views: number; url?: string; caption?: string; likes?: number; comments?: number; textOnly?: boolean; video?: string | null }
 type Profile = {
   net: Net; handle: string; name: string; firstName: string; photo: string | null; bio: string
-  followers: number | null; posts: Post[]; fetchedAt: number
+  followers: number | null; posts: Post[]; fetchedAt: number; activity?: ReturnType<typeof activityOf>
 }
 
 const BASE = 'https://api.scrapecreators.com'
@@ -61,13 +61,47 @@ async function sc(path: string, key: string) {
 }
 const settle = async <T,>(p: Promise<T>): Promise<T | null> => { try { return await p } catch { return null } }
 
-function finish(net: Net, handle: string, name: string, photo: unknown, bio: unknown, followers: number, posts: Post[]): Profile | null {
+// Conserver la chronologie de tout le lot, avant le tri des vignettes par vues.
+// On ne transforme ni une date relative ni la date du scan en date de publication.
+function publishedAt(...fields: unknown[]) {
+  for (const raw of fields) {
+    const v = String(raw ?? '').trim();
+    const t = /^\d{10,13}$/.test(v) ? Number(v) * (v.length === 10 ? 1000 : 1)
+      : /^\d{4}-\d\d-\d\d(?:T| |$)/.test(v) ? Date.parse(v) : NaN;
+    if (t >= Date.UTC(2004,0,1) && t <= Date.now()) return t;
+  }
+}
+
+function activityOf(posts: Post[], sources: unknown[]) {
+  const unique = new Map();
+  for (const [i,p] of posts.entries()) {
+    const key = p.id || p.url || i;
+    if (!unique.has(key) || p.publishedAt) unique.set(key, p.publishedAt);
+  }
+  const times = Array.from(unique.values()).filter(Number.isFinite).sort((a,b) => b-a);
+  // Un lien public ne prouve ni la propriété ni la fréquence de publication.
+  const text = sources.filter(v => typeof v === 'string').join(' ').slice(0,4000);
+  const links: Record<string, RegExp> = {
+    instagram: /instagram\.com\/(?!p\/|reels?\/|stories\/)[\w.]/i,
+    linkedin: /linkedin\.com\/(?:in|company)\/[\w-]/i,
+    youtube: /youtube\.com\/(?:@|channel\/|c\/|user\/)[\w.-]/i,
+    tiktok: /tiktok\.com\/@[\w.]/i,
+    twitter: /(?:x|twitter)\.com\/(?!i\/|share\b|intent\/)\w/i,
+    threads: /threads\.(?:net|com)\/@[\w.]/i,
+    facebook: /facebook\.com\/(?!share\/|watch\/)[\w.]/i,
+  };
+  const networks = Object.keys(links).filter(n => new RegExp('(?:^|[\\s(/]|\\bwww\\.)'+links[n].source,'i').test(text));
+  return { times, sample: unique.size, networks };
+}
+
+function finish(net: Net, handle: string, name: string, photo: unknown, bio: unknown, followers: number, posts: Post[], links: unknown[] = []): Profile | null {
   const n = clean(name) || handle
   if (!n && !posts.length) return null
   return {
     net, handle, name: n, firstName: firstNameOf(n), photo: proxied(photo), bio: clean(bio).slice(0, 220),
     followers: followers > 0 ? followers : null,
-    posts: posts.filter((p) => p.thumb).sort((a, b) => b.views - a.views).slice(0, 12),
+    activity: activityOf(posts, [bio, ...links]),
+    posts: posts.map(p => !p.thumb && net === 'linkedin' && p.caption ? { ...p, thumb: textCard(p.caption, n), textOnly: true } : p).filter((p) => p.thumb).sort((a, b) => b.views - a.views).slice(0, 12),
     fetchedAt: Date.now(),
   }
 }
@@ -89,6 +123,8 @@ async function instagram(handle: string, key: string): Promise<Profile | null> {
     const views = num(it.play_count ?? it.ig_play_count ?? it.view_count) || num(it.like_count) * VIEWS_PER_LIKE
     return {
       id: String(code || it.pk || it.id || ''), thumb: proxied(thumb) || '', views,
+      publishedAt: publishedAt(it.taken_at, it.taken_at_timestamp, it.timestamp),
+      viewsEstimated: !num(it.play_count ?? it.ig_play_count ?? it.view_count),
       video: isVideo ? (it.video_url || pickUrl(it.video_versions) || null) : null,
       url: code ? `https://www.instagram.com/${isVideo ? 'reel' : 'p'}/${code}/` : undefined,
       caption: captionOf(typeof it.caption === 'string' ? it.caption : it.caption?.text) || undefined,
@@ -99,7 +135,7 @@ async function instagram(handle: string, key: string): Promise<Profile | null> {
     user?.profile_pic_url_hd || user?.hd_profile_pic_url_info?.url || user?.profile_pic_url,
     user?.biography,
     num(user?.edge_followed_by?.count ?? user?.follower_count ?? user?.followers_count),
-    posts)
+    posts, [user?.external_url, ...(Array.isArray(user?.bio_links) ? user.bio_links.map((b: any) => b?.url) : [])])
 }
 
 async function linkedin(slug: string, key: string): Promise<Profile | null> {
@@ -111,11 +147,15 @@ async function linkedin(slug: string, key: string): Promise<Profile | null> {
   // LinkedIn ne rend ni vues ni vignette sur un profil perso : ces posts servent au texte, pas aux grilles.
   const posts: Post[] = recent.map((p, i) => ({
     id: String(p.link || p.url || i), thumb: proxied(p.image || p.thumbnail || pickUrl(p.images)) || '',
+    publishedAt: publishedAt(p.postedAt, p.publishedAt, p.datePublished, p.posted_at, p.createdAt),
+    viewsEstimated: !num(p.views),
+    likes: p.numLikes != null || p.likes != null || p.reactions?.total != null ? num(p.numLikes ?? p.likes ?? p.reactions?.total) : undefined,
+    comments: p.numComments != null || p.comments != null ? num(p.numComments ?? p.comments) : undefined,
     views: num(p.views ?? p.numLikes ?? p.likes ?? p.reactions?.total) * (p.views ? 1 : VIEWS_PER_LIKE),
     url: p.link || p.url, caption: captionOf(p.title || p.text) || undefined,
   }))
   const out = finish('linkedin', slug, name, pr.image || pr.profilePicture || pr.avatar, pr.headline || pr.summary || pr.about,
-    num(pr.followers ?? pr.followerCount ?? pr.connections), posts)
+    num(pr.followers ?? pr.followerCount ?? pr.connections), posts, [pr.website,pr.websiteUrl])
   return out
 }
 
@@ -123,7 +163,7 @@ async function tiktok(handle: string, key: string): Promise<Profile | null> {
   // Endpoints documentés chez ScrapeCreators, pas encore utilisés côté Empire : on tolère chaque échec.
   const [prof, vids, search] = await Promise.all([
     settle(sc(`/v1/tiktok/profile?handle=${enc(handle)}`, key)),
-    settle(sc(`/v1/tiktok/profile/videos?handle=${enc(handle)}&trim=true`, key)),
+    settle(sc(`/v3/tiktok/profile/videos?handle=${enc(handle)}&trim=true`, key)),
     settle(sc(`/v1/tiktok/search/users?query=${enc(handle)}&trim=true`, key)),
   ])
   let user = prof?.user || prof?.data?.user || prof?.userInfo?.user || null
@@ -138,6 +178,7 @@ async function tiktok(handle: string, key: string): Promise<Profile | null> {
     return {
       id, thumb: proxied(pickUrl(v.video?.cover) || pickUrl(v.video?.origin_cover) || pickUrl(v.cover)) || '',
       video: pickUrl(v.video?.play_addr) || pickUrl(v.video?.download_addr) || null,
+      publishedAt: publishedAt(v.create_time, v.createTime, v.create_time_utc),
       views: num(v.statistics?.play_count ?? v.stats?.playCount ?? v.play_count),
       url: id ? `https://www.tiktok.com/@${handle}/video/${id}` : undefined, caption: captionOf(v.desc) || undefined,
     }
@@ -145,7 +186,7 @@ async function tiktok(handle: string, key: string): Promise<Profile | null> {
   return finish('tiktok', handle, user?.nickname || handle,
     pickUrl(user?.avatar_larger) || pickUrl(user?.avatarLarger) || pickUrl(user?.avatar_medium),
     user?.signature,
-    num(stats?.followerCount ?? user?.follower_count ?? user?.followerCount), posts)
+    num(stats?.followerCount ?? user?.follower_count ?? user?.followerCount), posts,[user?.bioLink?.link])
 }
 
 async function youtube(handle: string, key: string): Promise<Profile | null> {
@@ -161,6 +202,7 @@ async function youtube(handle: string, key: string): Promise<Profile | null> {
     const id = String(v.id || v.videoId || '')
     return {
       id, thumb: proxied(pickUrl(v.thumbnail) || pickUrl(v.thumbnails)) || (id ? proxied(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`)! : ''),
+      publishedAt: publishedAt(v.publishedAt, v.datePublished, v.publishDate, v.publishedTime, v.uploadDate),
       views: num(v.viewCountInt ?? v.viewCount ?? v.views),
       url: v.url || v.link || (id ? `https://www.youtube.com/watch?v=${id}` : undefined), caption: captionOf(v.title || v.name) || undefined,
     }
@@ -169,7 +211,7 @@ async function youtube(handle: string, key: string): Promise<Profile | null> {
     c.title || c.name || fromVideo.channel?.title || fromVideo.channelName || fromVideo.channel?.name || handle,
     pickUrl(c.thumbnail) || pickUrl(c.avatar) || pickUrl(c.thumbnails) || pickUrl(fromVideo.channel?.thumbnail) || pickUrl(fromVideo.channel?.avatar),
     c.description,
-    num(c.subscriberCountInt ?? c.subscriberCount ?? c.subscribers), posts)
+    num(c.subscriberCountInt ?? c.subscriberCount ?? c.subscribers), posts,Array.isArray(c.links) ? c.links.map((l:any) => l?.url || l) : [])
 }
 
 /* ---------------------------------------------------------------- */

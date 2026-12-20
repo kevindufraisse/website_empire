@@ -6,7 +6,8 @@
  */
 
 import { createContext, useContext, useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useMotionPreference } from './motionPreference'
 import { ArrowUp, BatteryFull, Bookmark, Check, ChevronLeft, Clapperboard, Compass, Heart, Home, Link2, Lock, MessageCircle, MousePointer2, Search, Send, Signal, Sparkles, SquarePlus } from 'lucide-react'
 import { NetIcon, type Net } from '../maquette-v2/ui'
 import { useProfile } from './profile'
@@ -38,7 +39,7 @@ export function useChainGo(play: boolean, ms: number) {
 export function useSteps(durations: number[], play: boolean, onDone: () => void, intro = false) {
   const speed = useContext(SpeedCtx)
   const chained = useContext(ChainCtx)
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const start = intro && !chained ? 1 : 0
   const [step, setStep] = useState(start)
   const done = useRef(onDone)
@@ -66,7 +67,7 @@ export function useSteps(durations: number[], play: boolean, onDone: () => void,
 /** Devient vrai un certain temps après le début d'une étape : c'est le moment où le curseur clique. */
 export function useAfter(active: boolean, ms: number) {
   const speed = useContext(SpeedCtx)
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const [on, setOn] = useState(false)
   useEffect(() => {
     if (still) return
@@ -80,7 +81,7 @@ export function useAfter(active: boolean, ms: number) {
 /** Une suite d'apparitions à l'intérieur d'une étape : rend le nombre d'éléments déjà montrés. */
 export function useSeq(active: boolean, times: number[]) {
   const speed = useContext(SpeedCtx)
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const [n, setN] = useState(0)
   useEffect(() => {
     if (!active || still) return
@@ -253,7 +254,7 @@ export function Swarm({ from, to, duration = 1.1, delay = 0, stagger = 0.16, cli
 export function Count({ to, ms = 1100, delay = 0 }: { to: number; ms?: number; delay?: number }) {
   const from = Math.round(to * 0.6)
   const ref = useRef<HTMLSpanElement>(null)
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const format = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, ' ')
   useEffect(() => {
     const el = ref.current

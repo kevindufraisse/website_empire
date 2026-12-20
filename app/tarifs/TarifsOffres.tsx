@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Loader2, Lock, Play, X } from 'lucide-react'
-import { CHANGES, OFFERS, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
+import { CHANGES, OFFERS, offerById, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
 import { OfferPrice, startOfferCheckout } from '../maquette-v5/gates'
 import { PROOFS } from '../maquette-v5/wow'
 import { Phone, type SceneProps } from '../maquette-v5/phone'
@@ -25,6 +25,8 @@ import { ApiScene, CascadeFlowScene, ClippingScene, EndSubscribeScene, LiveScene
 import { Showcase } from '../maquette-v5/showcase'
 import { Distribution } from '../maquette-v5/distribution'
 import { loadProfile, ProfileProvider } from '../maquette-v5/profile'
+import { ProfileScope, usePlan } from '../maquette-v5/profileAdvice'
+import { usePreview } from '../maquette-v5/previewSlots'
 import { trackAmplitude } from '@/lib/amplitude'
 
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
@@ -158,16 +160,24 @@ function useFeaturePreview() {
       </AnimatePresence>
     </>
   )
-  return { bind, layer }
+  return { bind, layer, open }
 }
 
 export default function TarifsOffres() {
+  const preview = usePreview()
+  const [profile, setProfile] = useState<ReturnType<typeof loadProfile>>(null)
+  useEffect(() => setProfile(loadProfile()), [])
+  const table = <TarifsTable profile={profile}/>
+  return <ProfileProvider profile={profile}>{preview ? <ProfileScope>{table}</ProfileScope> : table}</ProfileProvider>
+}
+
+function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
+  const preview = usePreview()
+  const advice = usePlan()?.plan.primary
   const [tier, setTier] = useState<ClientsTier>(499)
   const [paying, setPaying] = useState<OfferId | 'essai' | null>(null)
   const [err, setErr] = useState<{ id: OfferId | 'essai'; msg: string } | null>(null)
-  const { bind, layer } = useFeaturePreview()
-  const [profile, setProfile] = useState<ReturnType<typeof loadProfile>>(null)
-  useEffect(() => setProfile(loadProfile()), [])
+  const { bind, layer, open } = useFeaturePreview()
 
   const pay = async (id: OfferId, from: OfferId | 'essai') => {
     setPaying(from); setErr(null)
@@ -187,7 +197,12 @@ export default function TarifsOffres() {
         </header>
 
         {/* L'essai : le même que dans le tunnel (gates.tsx, TrialGate), payé sur l'offre Idées en vues. */}
-        <div className="offer-glow mx-auto mt-10 max-w-3xl">
+        {preview ? (
+          <section className="mx-auto mt-8 max-w-5xl rounded-3xl border border-white/10 bg-[#0d0d0e] p-4 sm:p-7 md:p-8">
+            <preview.FirstMonth inline ask={null} handle={profile?.handle} paying={!!paying} error={err?.id === 'essai' ? err.msg : null}
+              pay={() => pay('idees', 'essai')} />
+          </section>
+        ) : <div className="offer-glow mx-auto mt-10 max-w-3xl">
           <div className="flex flex-col gap-4 bg-[#0f1114] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
               <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black" suppressHydrationWarning>{seasonOfferName()}</p>
@@ -203,19 +218,22 @@ export default function TarifsOffres() {
               {err?.id === 'essai' && <p className="mt-2 text-center text-[13px] text-red-400">{err.msg}</p>}
             </div>
           </div>
-        </div>
+        </div>}
 
-        <p className="mt-8 flex items-center justify-center gap-1.5 text-center text-[13px] text-neutral-500">
+        {preview && advice && <preview.ExitOpportunity enabled={!open && !paying} label={'Voir l’offre '+offerById(advice.offer).name}
+          action={()=>document.getElementById('tarif-'+advice.offer)?.scrollIntoView({block:'start'})} />}
+        <p id="comparatif" className="mt-8 flex scroll-mt-24 items-center justify-center gap-1.5 text-center text-[13px] text-neutral-500">
           <Play className="h-3 w-3" /> <span className="hidden md:inline">Survole une fonctionnalité pour la voir en action.</span><span className="md:hidden">Touche une fonctionnalité pour voir la démo.</span>
         </p>
 
         <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-3">
           {OFFERS.map((o, i) => {
-            const best = o.id === FEATURED
+            const best = o.id === (advice?.offer ?? FEATURED)
             const prev = i > 0 ? OFFERS[i - 1] : null
             return (
-              <div key={o.id} className={best ? 'offer-glow' : 'rounded-2xl border border-white/10'}>
+              <div id={'tarif-'+o.id} key={o.id} style={{scrollMarginTop:92}} className={best ? 'offer-glow' : 'rounded-2xl border border-white/10'}>
                 <div className={`flex h-full flex-col p-5 sm:p-6 ${best ? 'bg-[#0d0f12]' : 'rounded-2xl bg-white/[0.02]'}`}>
+                  {best && advice && <p className="mb-1 text-[13px] font-semibold text-empire">Pour toi · {advice.feature}</p>}
                   <h2 className="text-lg font-semibold tracking-tight">{o.name}</h2>
                   <p className="text-[13px] text-white/60">{o.tagline}</p>
                   <div className="mt-3 flex min-h-[64px] items-end justify-between gap-2">
@@ -269,11 +287,11 @@ export default function TarifsOffres() {
             ))}
           </div>
           <p className="mt-8 text-center text-[14px] text-neutral-400">
-            Tu hésites entre deux offres ? <Link href="/" onClick={() => trackAmplitude('tarifs_analysis_clicked')} className="font-semibold text-white underline underline-offset-4 hover:text-empire">Analyse ton compte</Link>, on te dit laquelle te va.
+            Tu hésites entre deux offres ? <Link href={preview ? "/maquette-v5" : "/"} onClick={() => trackAmplitude('tarifs_analysis_clicked')} className="font-semibold text-white underline underline-offset-4 hover:text-empire">Analyse ton compte</Link>, on te dit laquelle te va.
           </p>
         </section>
       </div>
-      <ProfileProvider profile={profile}>{layer}</ProfileProvider>
+      {layer}
     </main>
   )
 }

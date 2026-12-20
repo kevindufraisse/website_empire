@@ -1,6 +1,7 @@
 'use client'
 
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
+import { useMotionPreference } from './motionPreference'
 
 const team = {
   marc: ['Marc','#DAFC68'], theo: ['Théo','#7DD3FC'], ines: ['Inès','#F9A8D4'],
@@ -21,7 +22,7 @@ type Props = {
 
 // Même courbe de Bézier et même pression au dépôt que dans le calendrier.
 export function Gesture({ x,y,at,label,left=false,agent='marc',from,carry,quick }: Props) {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   if (still) return null
   const [name,color] = team[agent]
   const [dx,dy] = from || [left ? -139 : 139, -86]

@@ -7,7 +7,8 @@
  * - AnalysisSheet : son analyse (son compte et ses concurrents lus), une recommandation claire par fonctionnalité, toute l'analyse contre son email.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useInView } from 'framer-motion'
+import { useMotionPreference } from './motionPreference'
 import { ArrowDown, ArrowRight, Check, Loader2, Smartphone, UserRound } from 'lucide-react'
 import { usePreview } from './previewSlots'
 import { Modal } from './gates'
@@ -36,7 +37,7 @@ function Avatar({ src, net }: { src?: string | null; net: Net }) {
 const ease = [0.22, 1, 0.36, 1] as const
 
 function CountUp({ to, ms = 1100 }: { to: number; ms?: number }) {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const [v, setV] = useState(still ? to : 0)
   useEffect(() => {
     if (still) { setV(to); return }
@@ -117,7 +118,7 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee, onReady 
   const times = best && mid ? Math.round(best.views / mid) : 0
   const what = (tagline || ins.value?.tagline || ins.value?.niche || comp.niche || '').trim()
   // Un profil déjà en cache se révèle rapidement. Le chargement réel garde la priorité.
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const [tick, setTick] = useState(0)
   useEffect(() => {
     if (!profile) { setTick(0); return }
@@ -214,7 +215,7 @@ function WallRow({ items, reverse, seconds, active }: { items: WallItem[]; rever
  * comme une lecture, et une seule ligne pour dire ce que c'est. Calme : rien ne clignote, rien à lire.
  */
 export function ReelWall() {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const ref = useRef<HTMLDivElement>(null)
   const visible = useInView(ref, { margin: '100px 0px' })
   const base = useWall()
@@ -238,7 +239,7 @@ export function ReelWall() {
 
 /** Pendant la lecture de son compte : ses posts arrivent un par un, un trait les parcourt, leurs vues montent. */
 export function PostScan({ posts }: { posts: { thumb: string; views: number }[] }) {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const list = posts.filter((p) => p.thumb).slice(0, 6)
   if (!list.length) return null
   return (
@@ -749,11 +750,12 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
           <Avatar src={profile.photo} net={profile.net} />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
-            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]">Tiens{profile.firstName ? `, ${profile.firstName}` : ''}. Je t’ai trouvé {cards.length} choses à faire avec ton contenu.</h2>
+            <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]">{preview ? 'Ton plan de publication' : <>Tiens{profile.firstName ? `, ${profile.firstName}` : ''}. Je t’ai trouvé {cards.length} choses à faire avec ton contenu.</>}</h2>
             <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus{a.competitors.length ? ` · ${a.competitors.length} concurrents trouvés` : ''}{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>
 
+        {preview && <preview.Diagnostic onOffer={()=>onOffer('')} />}
         {preview && !open && <preview.FirstIdea />}
         {/* La liste classée : chaque carte montre ce qu'Empire fait de son vrai contenu. Avant l'email, tout est flouté. */}
         {!EMAIL_POPUP && state === 'going' && (

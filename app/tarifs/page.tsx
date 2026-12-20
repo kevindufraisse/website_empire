@@ -1,4 +1,5 @@
 import TarifsClient from './TarifsClient'
+import { PreviewProvider } from '../maquette-v5/firstProject'
 import TarifsOffres from './TarifsOffres'
 
 /**
@@ -16,5 +17,7 @@ export const metadata = {
 }
 
 export default function TarifsPage() {
-  return ANCIENNE_PAGE ? <TarifsClient /> : <TarifsOffres />
+  if (ANCIENNE_PAGE) return <TarifsClient />
+  if (process.env.NODE_ENV === 'development') return <PreviewProvider><TarifsOffres /></PreviewProvider>
+  return <TarifsOffres />
 }

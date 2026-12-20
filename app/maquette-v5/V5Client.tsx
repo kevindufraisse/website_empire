@@ -6,8 +6,9 @@
  * rien d'autre. Trois onglets, un par transformation. Un seul bouton par zone.
  */
 
-import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { AnimatePresence, MotionConfig, motion, useInView, useIsPresent, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { AnimatePresence, MotionConfig, motion, useInView, useIsPresent, useMotionValue, useSpring } from 'framer-motion'
+import { useMotionPreference } from './motionPreference'
 import {
   ArrowDown, ArrowRight, Bot, Camera, Check, ChevronDown, Clapperboard, Film, Hand, LayoutGrid, Link as LinkIcon,
   Mail, MessageSquare, Pencil, Plus, RefreshCw, RotateCw, Search, Share2, ShoppingBag, Sparkles, Users, X,
@@ -48,7 +49,7 @@ const scrollBehavior = (): ScrollBehavior =>
 
 /** Un bloc qui monte doucement en fondu quand il arrive à l'écran. */
 function Rise({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   if (still) return <div className={className}>{children}</div>
   return (
     <motion.div className={className} initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.7, ease }}>
@@ -172,7 +173,7 @@ function StartHint() {
 
 /** Au-dessus du champ du Hero, à la main : « Ajoute ton compte pour voir comment on fait », et une flèche vers le champ. */
 function AddAccountArrow() {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   return (
     <div aria-hidden className="pointer-events-none -mt-2 mb-1 flex items-end justify-center gap-1 text-empire">
       <motion.span initial={still ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease, delay: 1.4 }} className="-rotate-3 whitespace-nowrap text-[1.08rem] leading-none sm:text-[1.85rem]" style={{ fontFamily: 'var(--font-caveat)' }}>Ajoute ton compte pour voir comment on fait</motion.span>
@@ -261,7 +262,7 @@ function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, see
   const [photoBroken, setPhotoBroken] = useState(false)
   const photo = profile?.photo && !photoBroken ? profile.photo : null
   // La première fois que son compte est lu : une petite fête, pour qu'il sache sans hésiter qu'il est connecté.
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const [party, setParty] = useState(false)
   useEffect(() => {
     if (!profile) return
@@ -336,7 +337,7 @@ function CompDot({ photo, handle }: { photo: string | null; handle: string }) {
 
 /** Un nombre qui monte jusqu'à `to` à l'affichage. */
 function CountUp({ to, ms = 1200 }: { to: number; ms?: number }) {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const [v, setV] = useState(still ? to : 0)
   useEffect(() => {
     if (still) { setV(to); return }
@@ -544,7 +545,7 @@ const HERO_CREATORS = [
 ]
 
 function CreatorPill() {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   return (
     <motion.div initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }} className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/[0.11] bg-[#121216] py-1 pr-3.5 pl-1.5">
       <div className="flex shrink-0 -space-x-2">
@@ -559,7 +560,7 @@ function CreatorPill() {
 
 /** Le H1 : la promesse, en deux tons. Les mots arrivent nets après un léger flou. */
 function HeroH1() {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   let n = 0
   const word = (w: string, cls = '') => {
     const i = n++
@@ -582,7 +583,7 @@ function HeroH1() {
 // Kevin, 17 décembre 2026 : « en 15 min par semaine (oui oui c'est possible) ». L'ancienne phrase : « Empire te montre ce qui marche, crée tes contenus, fait grandir ton audience et transforme l’attention en clients. »
 const SUB = 'En 15 minutes par semaine (oui oui, c’est possible).'.split(' ')
 function HeroSub() {
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   return (
     <h2 className={`${display} mt-3 max-w-3xl text-balance text-[1.05rem] leading-snug text-neutral-300 sm:mt-5 sm:text-2xl xl:text-[1.75rem]`}>
       {SUB.map((w, i) => (
@@ -701,7 +702,7 @@ function DesktopStage({ action, jump }: { action: FeatureAction; jump: Jump | nu
   const progress = useMotionValue(0)
   const wheelY = useMotionValue(-ROW * STOPS[0])
   const g = position.index
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   useEffect(() => {
     let raf = 0
     let previous = -1
@@ -919,7 +920,7 @@ function FeaturePhone({ line, scale, active }: { line: Line; scale?: number; bet
   const ref = useRef<HTMLDivElement>(null)
   const seen = useInView(ref, { amount: 0.35 })
   const present = useIsPresent()
-  const still = useReducedMotion()
+  const still = useMotionPreference()
   const play = (active ?? true) && seen && present
   const playRef = useRef(play)
   playRef.current = play
@@ -1262,6 +1263,7 @@ function LeftText({ until, on }: { until: number; on: boolean }) {
 
 function Shell() {
   const preview = usePreview()
+  const Scope = preview?.ProfileScope || Fragment
   const { paid, setHandle } = useEmpire()
   const [account, setAccount] = useState<Account | null>(null)
   // Le profil réel du visiteur : lu sur son compte dès qu'il donne son @, gardé sur l'appareil, et servi aux scènes.
@@ -1466,6 +1468,7 @@ function Shell() {
   return (
     <main className="min-h-screen overflow-x-clip bg-[#090909] text-white selection:bg-empire selection:text-black">
       <ProfileProvider profile={profile}>
+      <Scope>
       <CompetitorsProvider value={compValue}>
       <InsightProvider value={insightValue}>
       <LoadCtx.Provider value={loadValue}>
@@ -1501,6 +1504,7 @@ function Shell() {
 
       <div id="top" />
       <Hero {...acc} />
+      {preview && <div className="px-4"><preview.ExitOpportunity enabled={!!profile && ready && !paid && !month && !unlock && !film && !seasonOpen} action={requestAnalysis} label="Voir mon analyse" /></div>}
       <div className="px-4 pb-12 sm:px-6 md:pb-16"><Rise className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></Rise></div>
       <Scene jump={jump} action={action} />
       {/* Le calendrier du mois tout en bas, en dernière chance avant de donner son compte : en haut, il ralentissait l'arrivée. */}
@@ -1525,6 +1529,7 @@ function Shell() {
       </LoadCtx.Provider>
       </InsightProvider>
       </CompetitorsProvider>
+      </Scope>
       </ProfileProvider>
     </main>
   )

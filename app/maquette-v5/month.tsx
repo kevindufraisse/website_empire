@@ -946,7 +946,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                   <span className="h-2.5 w-2.5 rounded-full bg-white/[0.12]" />
                 </span>
                 <span className="min-w-0 truncate font-mono text-[11px] text-zinc-500">
-                  <span className="hidden sm:inline">{profile?'@'+profile.handle:'empire'} / {fr ? 'calendrier' : 'calendar'} / </span>{fr ? '30 jours' : '30 days'}
+                  <span className="hidden sm:inline">{profile?'@'+profile.handle:'empire'} / {fr ? 'calendrier' : 'calendar'} / </span>{fr ? 'Simulation · 30 jours' : 'Simulation · 30 days'}
                 </span>
                 <span
                   ref={srcRef}

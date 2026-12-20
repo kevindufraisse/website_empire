@@ -11,6 +11,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type ProfileNet = 'instagram' | 'linkedin' | 'tiktok' | 'youtube'
 
 export type ProfilePost = {
+  publishedAt?: number
+  viewsEstimated?: boolean
   id: string
   /** Vignette déjà passée par le proxy d'images. */
   thumb: string
@@ -40,6 +42,7 @@ export type Profile = {
   /** Les derniers posts, les plus vus d'abord. */
   posts: ProfilePost[]
   fetchedAt: number
+  activity?: { times: number[]; sample: number; networks: string[] }
   /** Le compte d'exemple (Kevin), montré quand le visiteur n'a rien donné ou que son compte n'a rien rendu. */
   example?: boolean
 }
@@ -121,10 +124,12 @@ async function readProfile(url: string, signal?: AbortSignal): Promise<Profile |
 const warming = new Map<string, Promise<Profile | null>>()
 const warmKey = (net: ProfileNet, handle: string) => `${net}:${handle.replace(/^@/, '').toLowerCase()}`
 
-/**
- * Lance la lecture du compte pendant que le visiteur tape (ou vient de coller son lien), avant son clic.
- * Le serveur prépare aussi l'analyse et la recherche de concurrents. Rien n'est gardé ni notifié tant qu'il ne valide pas.
- */
+export function checkOtherProfile(net: ProfileNet, handle: string, signal: AbortSignal) {
+  // Lecture seule. Ne remplace pas le compte principal et ne valide pas une nouvelle demande commerciale.
+  return readProfile(profileUrl(net, handle, true), signal)
+}
+
+/** Lecture préparée pendant la saisie, avant la validation du compte principal. */
 export function warmProfile(net: ProfileNet, handle: string) {
   const k = warmKey(net, handle)
   if (warming.has(k)) return
