@@ -1,5 +1,7 @@
 'use client'
 
+import { ownPosts } from './ownPosts'
+
 /**
  * MAQUETTE V5 : l'analyse « waouh » (Loom de Kevin, 16 décembre 2026).
  * Une liste classée : chaque carte = son vrai contenu, ce qu'Empire en fait (montré, pas expliqué),
@@ -791,6 +793,7 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
       copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
       formats: (top && sourceId === top.id ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       lipost: liViral[0] ? { url: liViral[0].url, text: liViral[0].text, likes: liViral[0].likes, comments: liViral[0].comments, author: liViral[0].author, authorPhoto: abs(liViral[0].authorPhoto), authorHeadline: liViral[0].authorHeadline, image: abs(liViral[0].image) } : null,
+      highlights: ownPosts(profile).map(p=>({...p, thumb: abs(p.thumb)})),
       topic: topic ? { idee: topic.idee, mecanisme: topic.mecanisme, sujet: topic.sujet, titre: topic.titre } : null,
       bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
       nichefmt: nicheReel && nicheFmt && nicheReel.views >= 10000 ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,

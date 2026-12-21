@@ -55,14 +55,19 @@ function reach(p: Profile, posts: ProfilePost[]) {
   // Sur LinkedIn les impressions sont estimées, sur Instagram certaines vues le sont aussi.
   const linked = p.net === 'linkedin'
   const score = (x: ProfilePost) => linked ? (x.likes ?? 0) + (x.comments ?? 0) : x.views
-  const measured = posts.filter(x => linked ? x.likes != null || x.comments != null :
+  const measured = posts.filter(x => linked ? x.likes != null && x.comments != null && score(x)>0 :
     x.views > 0 && !x.viewsEstimated && (p.net !== 'instagram' || x.viewsEstimated === false))
     .sort((a,b) => score(b)-score(a))
-  const n = measured.length
-  const median = n < 3 ? null : Math.round((score(measured[Math.floor((n-1)/2)])+score(measured[Math.floor(n/2)]))/2)
-  const top = n ? score(measured[0]) : 0
+  // Comparer avec le relevé entier comme dans l’app. Les vignettes ne sont qu’une sélection.
+  const observed = (p.observations || []).flatMap(x => linked ?
+    (x.likes != null && x.comments != null ? [x.likes + x.comments] : []) :
+    (x.views != null ? [x.views] : [])).sort((a,b)=>b-a)
+  const scores = linked && observed.length && !observed.some(x=>x>0) ? [] : observed.length ? observed : measured.map(score)
+  const n = scores.length
+  const median = n < 5 ? null : (scores[Math.floor((n-1)/2)]+scores[Math.floor(n/2)])/2
+  const top = measured.length ? score(measured[0]) : 0
   return { n, top, best: measured[0], median, unit:linked?'interactions':'vues', linked,
-    breakout: median && top >= median*3 ? Math.round(top/median) : 0 }
+    breakout: median && top >= median*3 ? Math.floor(top/median) : 0 }
 }
 
 export function profilePlan(p: Profile, answers: Answers = {}) {
@@ -98,7 +103,11 @@ export function profilePlan(p: Profile, answers: Answers = {}) {
     else add({key:'interview',chapter:0,offer:'clients',title:'Une interview pour préparer plusieurs semaines de posts',why,
       action:'Réponds aux questions de l’IA en une prise. L’équipe découpe les meilleurs moments. Programme un extrait par semaine et retrouve la communauté au live.',feature:'Interview IA et découpage par l’équipe'})
   }
-  if (!metrics.linked && metrics.median !== null && metrics.median < IDEES_MAX) {
+  if (metrics.breakout && metrics.best) {
+    add({key:'repeat',chapter:0,offer:'idees',title:'Fais de ce post une série.',
+      why:number(metrics.top)+' '+metrics.unit+' sur ce post, soit '+metrics.breakout+' fois ta médiane.',
+      action:'Reprends une question sous ce post et réponds en vidéo.',feature:'Formats de Reels'})
+  } else if (!metrics.linked && metrics.median !== null && metrics.median < IDEES_MAX) {
     add({key:'formats',chapter:0,offer:'idees',title:'Teste trois formats sur le même sujet',
       why:'La moitié des '+metrics.n+' posts mesurés ne dépasse pas '+number(metrics.median)+' vues. Essaie de changer la forme en gardant le fond.',
       action:'Reprends ton sujet le plus vu en FAQ, en classement et en « pour ou contre ». Compare les vues avant de choisir la suite.',feature:'Formats de Reels'})
@@ -113,9 +122,6 @@ export function profilePlan(p: Profile, answers: Answers = {}) {
       why:number(followers)+' abonnés sur '+network+'. '+(large?'Un message d’accueil peut faire remonter les demandes sans les chercher une par une.':'Un premier échange peut t’apprendre pourquoi on te suit.'),
       action:'Demande à chaque nouvel abonné ce qu’il cherche. Retrouve ceux qui répondent dans tes prospects.',feature:'Accueil quotidien des nouveaux abonnés'})
   }
-  if (metrics.breakout && metrics.best && !metrics.linked) add({key:'repeat',chapter:1,offer:'vues',
-    title:'Donne une deuxième vie à ton meilleur sujet', why:number(metrics.top)+' vues sur ton meilleur post, contre '+number(metrics.median!)+' en médiane.',
-    action:'Reprends son accroche dans une nouvelle vidéo et adapte-la aux autres réseaux.',feature:'Contenus en cascade'})
   if (withText>=4 && sales===0 && (metrics.linked || (metrics.median ?? 0)>=1000))
     add({key:'offer',chapter:2,offer:'clients',title:'Invite tes lecteurs à demander un devis',why:'Aucune invitation à réserver ou à te contacter repérée dans les '+withText+' légendes lues.',
       action:'Ajoute une invitation à demander ton offre et suis les clics. Reprogramme les posts qui déclenchent des demandes.',feature:'Posts de vente et liens suivis'})
@@ -141,8 +147,8 @@ export function benefit(focus: Focus) {
     case 'routine': return 'Un rendez-vous chaque semaine pour obtenir un avis et choisir ton prochain sujet.'
     case 'interview': return 'Avec trois extraits et une publication par semaine, ton calendrier est prêt pour trois semaines.'
     case 'formats': return 'À 50 € par montage, faire monter trois versions te coûterait 150 €.'
-    case 'publish':
-    case 'repeat': return 'À 4 minutes par mise en ligne, diffuser sur 7 réseaux représente 28 minutes de travail manuel.'
+    case 'publish': return 'À 4 minutes par mise en ligne, diffuser sur 7 réseaux représente 28 minutes de travail manuel.'
+    case 'repeat': return 'Un sujet qui a déjà attiré ton public te donne le point de départ des deux prochains posts.'
     case 'keyword': return 'À une minute par envoi, 60 réponses manuelles représentent une heure de travail.'
     case 'welcome': return 'À une minute par message, accueillir 100 abonnés à la main prend 1 h 40.'
     case 'offer': return 'Compare les clics et les demandes de rendez-vous pour savoir quelle offre remettre en avant.'

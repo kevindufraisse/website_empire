@@ -17,9 +17,12 @@ function boundedAnalysis(value: unknown) {
   if (raw.length < 80_000) return value
   const compact = JSON.stringify(value, (k, v) => k === 'video' ? undefined : v)
   if (compact.length < 80_000) return JSON.parse(compact)
-  const { net, name, firstName, followers, evidence, topic } = value as Record<string, unknown>
-  const minimal = { net, name, firstName, followers, evidence, topic }
-  return evidence && JSON.stringify(minimal).length < 20_000 ? minimal : null
+  const { net, name, firstName, followers, evidence, topic, highlights } = value as Record<string, unknown>
+  const minimal = { net, name, firstName, followers, evidence, topic, highlights }
+  if (!evidence) return null
+  if (JSON.stringify(minimal).length < 20_000) return minimal
+  const core = { net, name, firstName, followers, evidence, topic }
+  return JSON.stringify(core).length < 20_000 ? core : null
 }
 
 export async function POST(req: NextRequest) {

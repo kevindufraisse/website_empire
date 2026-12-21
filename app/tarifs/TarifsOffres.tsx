@@ -25,6 +25,9 @@ import { ApiScene, CascadeFlowScene, ClippingScene, EndSubscribeScene, LiveScene
 import { Showcase } from '../maquette-v5/showcase'
 import { Distribution } from '../maquette-v5/distribution'
 import { loadProfile, ProfileProvider } from '../maquette-v5/profile'
+import { ProfileOffer } from './ProfileOffer'
+import { ProfileScope, usePlan } from '../maquette-v5/profileAdvice'
+import { ownPosts } from '../maquette-v5/ownPosts'
 import { usePreview } from '../maquette-v5/previewSlots'
 import { trackAmplitude } from '@/lib/amplitude'
 
@@ -164,13 +167,24 @@ function useFeaturePreview() {
 
 export default function TarifsOffres() {
   const [profile, setProfile] = useState<ReturnType<typeof loadProfile>>(null)
-  useEffect(() => setProfile(loadProfile()), [])
+  useEffect(() => {
+    const refresh = () => {
+      const current = loadProfile()
+      setProfile(current && !current.example && ['instagram','tiktok','linkedin','youtube'].includes(current.net) ? current : null)
+    }
+    refresh()
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('storage', refresh)
+    return () => { window.removeEventListener('pageshow', refresh); window.removeEventListener('storage', refresh) }
+  }, [])
   const table = <TarifsTable profile={profile}/>
-  return <ProfileProvider profile={profile}>{table}</ProfileProvider>
+  return <ProfileProvider profile={profile}><ProfileScope>{table}</ProfileScope></ProfileProvider>
 }
 
 function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
   const preview = usePreview()
+  const plan = usePlan()?.plan
+  const personalized = !!plan?.primary && ownPosts(profile).length > 0
   const [tier, setTier] = useState<ClientsTier>(499)
   const [paying, setPaying] = useState<OfferId | 'essai' | null>(null)
   const [err, setErr] = useState<{ id: OfferId | 'essai'; msg: string } | null>(null)
@@ -184,9 +198,12 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
   }
 
   return (
-    <main className="relative bg-black pb-24 pt-24 text-white md:pt-32">
+    <main className={`relative bg-black pb-24 text-white ${personalized ? "pt-10 md:pt-16" : "pt-24 md:pt-32"}`}>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.12),transparent_70%)]" />
       <div className="container relative max-w-6xl">
+        {personalized && profile && plan ? (
+          <ProfileOffer key={profile.net+profile.handle} profile={profile} plan={plan} busy={!!paying} error={err?.id==='essai'?err.msg:undefined} pay={()=>pay('idees','essai')} />
+        ) : <>
         <header className="mx-auto max-w-2xl text-center">
           <p className="mb-4 inline-block rounded-full border border-empire/30 bg-empire/10 px-4 py-1.5 text-sm font-semibold text-empire">Tarifs</p>
           <h1 className={`${display} text-balance text-4xl md:text-6xl`}>Choisis ton offre</h1>
@@ -204,7 +221,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
             <div>
               <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black" suppressHydrationWarning>{seasonOfferName()}</p>
               <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">Tout Empire pendant 7 jours</p>
-              <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><s className="text-lg text-neutral-500">499 €</s></p>
+              <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><span className="text-sm text-neutral-300">/ mois</span></p>
               <p className="mt-2 max-w-md text-[13px] text-neutral-400">Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus.</p>
             </div>
             <div className="sm:w-64">
@@ -217,19 +234,22 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
           </div>
         </div>}
 
+        </>}
+
         <p id="comparatif" className="mt-8 flex scroll-mt-24 items-center justify-center gap-1.5 text-center text-[13px] text-neutral-500">
           <Play className="h-3 w-3" /> <span className="hidden md:inline">Survole une fonctionnalité pour la voir en action.</span><span className="md:hidden">Touche une fonctionnalité pour voir la démo.</span>
         </p>
 
         <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-3">
           {OFFERS.map((o, i) => {
-            const best = o.id === FEATURED
+            const best = o.id === (personalized ? plan?.primary?.offer : FEATURED)
             const prev = i > 0 ? OFFERS[i - 1] : null
             return (
               <div id={'tarif-'+o.id} key={o.id} style={{scrollMarginTop:92}} className={best ? 'offer-glow' : 'rounded-2xl border border-white/10'}>
                 <div className={`flex h-full flex-col p-5 sm:p-6 ${best ? 'bg-[#0d0f12]' : 'rounded-2xl bg-white/[0.02]'}`}>
                   <h2 className="text-lg font-semibold tracking-tight">{o.name}</h2>
-                  <p className="text-[13px] text-white/60">{o.tagline}</p>
+                  {best && personalized && <p className="mt-1 text-sm font-medium text-empire">Pour toi · {plan?.primary?.feature}</p>}
+                  {!(personalized && best) && <p className="text-[13px] text-white/60">{o.tagline}</p>}
                   <div className="mt-3 flex min-h-[64px] items-end justify-between gap-2">
                     <OfferPrice id={o.id} tier={tier} big={false} />
                     {o.tiers && (
@@ -243,7 +263,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
                     {paying === o.id ? <><Loader2 className="h-4 w-4 animate-spin" /> Ouverture du paiement…</> : <>Choisir {o.name} <ArrowRight className="h-4 w-4" /></>}
                   </button>
                   {err?.id === o.id && <p className="mt-2 text-center text-sm text-red-400">{err.msg}</p>}
-                  <Proof k={OFFER_PROOF[o.id]} className="mt-4" />
+                  {!personalized && <Proof k={OFFER_PROOF[o.id]} className="mt-4" />}
 
                   <ul className="mt-4 space-y-0.5 border-t border-white/10 pt-3 text-[13px]">
                     {CHANGES.map((c) => (
@@ -260,7 +280,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-empire" strokeWidth={3} />
                         <span className="min-w-0 flex-1">
                           <span className="text-neutral-100 underline decoration-white/15 decoration-dotted underline-offset-4 group-hover:text-white">{r.label}</span>
-                          <span className="block text-[12px] text-neutral-500">{r.desc}</span>
+                          {!personalized && <span className="block text-[12px] text-neutral-500">{r.desc}</span>}
                         </span>
                         {(studioFor(r.label) || SCENES[r.label]) && <Play className="mt-1 h-3 w-3 shrink-0 text-neutral-600 group-hover:text-empire" />}
                       </li>
