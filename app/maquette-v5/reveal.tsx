@@ -775,7 +775,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
         {!EMAIL_POPUP && !open && state !== 'going' && (
           <form onSubmit={(e) => { e.preventDefault(); get() }} className="sticky top-0 z-20 -mx-1 mt-5 rounded-2xl border border-empire/40 bg-[#141611]/95 p-2 backdrop-blur sm:p-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Entre ton email pour ouvrir ton compte Empire et voir par quoi commencer.</p>
+              <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">{cards.length > 1 ? `${cards.length} actions trouvées pour ton compte. ` : ''}Entre ton email pour les voir et savoir par quoi commencer.</p>
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="ton@email.fr" aria-label="Ton email"
                 className="min-w-0 rounded-xl border border-white/10 bg-black/50 px-3.5 py-3 text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none sm:w-64" />
               <button type="submit" disabled={state === 'busy'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90 disabled:opacity-70">Ouvrir mon analyse <ArrowRight className="h-4 w-4" /></button>

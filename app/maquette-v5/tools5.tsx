@@ -1669,8 +1669,8 @@ function LongPipeline({ video, reels, profile = null }: { video: Reel | null; re
   const nPosts = LONG_DROPS.filter((x) => x.kind === 'post').length
   // Ses vrais posts écrits, s'il en a : ils remplacent les textes d'exemple, dans l'ordre.
   const mine = profile ? captionedPosts(profile.posts).map((p) => shortCaption(p.caption, 70)).filter(Boolean) : []
-  const author = profile ? (profile.name || profile.firstName || profile.handle) : 'Kevin Dufraisse'
-  const authorPhoto = profile?.photo || '/founders/kevin-ig.jpg'
+  const author = profile ? (profile.name || profile.firstName || profile.handle) : 'Marc Dufraisse'
+  const authorPhoto = profile?.photo || '/founders/marc.jpg'
   const textOf = (i: number) => {
     const x = LONG_DROPS[i]
     if (x.kind !== 'post' || !mine.length) return x.text

@@ -490,8 +490,8 @@ export function SalesScene({ play, onDone }: SceneProps) {
     </div>
     <motion.div initial={false} animate={{height:repeat?159:300}} transition={{duration:.48,ease}} className="relative overflow-hidden rounded-2xl bg-white text-black">
       <div className="flex items-center gap-2 px-3 pt-3">
-        <img alt="" src={profile?.photo||ME} className="size-8 rounded-full object-cover"/>
-        <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-[13px] font-bold">{profile?.name||'Kevin Dufraisse'}</p><p className="text-[10px] text-neutral-500">Mardi · 9 h</p></div>
+        <img alt="" src={profile?.photo||'/founders/marc.jpg'} className="size-8 rounded-full object-cover"/>
+        <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-[13px] font-bold">{profile?.name||'Marc Dufraisse'}</p><p className="text-[10px] text-neutral-500">Mardi · 9 h</p></div>
         <NetDot n="linkedin" size={23}/>
       </div>
       <p className="p-3 text-[14px] font-semibold leading-tight">Prépare tes 30 prochains posts en 2 h. Viens à mon atelier.</p>

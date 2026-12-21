@@ -221,7 +221,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
             <div>
               <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black" suppressHydrationWarning>{seasonOfferName()}</p>
               <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">Tout Empire pendant 7 jours</p>
-              <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><span className="text-sm text-neutral-300">/ mois</span></p>
+              <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><span className="text-sm text-neutral-300">aujourd’hui</span></p>
               <p className="mt-2 max-w-md text-[13px] text-neutral-400">Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus.</p>
             </div>
             <div className="sm:w-64">

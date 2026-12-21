@@ -54,9 +54,9 @@ export function Savings({ ids }: { ids: string[] }) {
   return <>
     <button type="button" onClick={()=>dialog.current?.showModal()} aria-label="Voir le détail du cumul mensuel estimé"
       className="mx-auto flex min-h-11 items-center justify-center gap-1.5 text-xs text-neutral-300 hover:text-white md:mx-0 lg:text-sm">
-      <Clock3 size={14}/> Par mois
-      <strong className="tabular-nums text-empire">{duration(minutes)}{euros > 0 && ' ou '+fmt(euros)+' €'}</strong>
-      <Info size={14}/>
+      <Clock3 size={14} className="shrink-0"/>
+      <span>Tu gagnes <strong className="whitespace-nowrap tabular-nums text-empire">{duration(minutes)}</strong> par mois{euros > 0 && <>, soit <strong className="whitespace-nowrap tabular-nums text-empire">{fmt(euros)} €</strong> de prestataire</>}</span>
+      <Info size={14} className="shrink-0"/>
     </button>
     <dialog ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}
       className="m-auto max-h-[86svh] w-[min(94vw,510px)] overflow-auto overscroll-contain rounded-2xl border border-white/15 bg-[#161619] text-left text-white backdrop:bg-black/75" aria-label="Estimation sur 30 jours">
