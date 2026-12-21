@@ -698,8 +698,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
   const [email, setEmail] = useState(() => known || prefillEmail())
   const [adviceConsent, setAdviceConsent] = useState(false)
   const journey = process.env.NEXT_PUBLIC_SITE_JOURNEY === 'on'
-  const [state, setState] = useState<'idle' | 'busy' | 'going' | 'exists' | 'done'>(known && !OPEN_IN_APP ? 'done' : 'idle')
-  const [login, setLogin] = useState('')
+  const [state, setState] = useState<'idle' | 'busy' | 'going' | 'done'>(known && !OPEN_IN_APP ? 'done' : 'idle')
   const [err, setErr] = useState('')
   const memo = analysisState.get(profile.handle)
   const [tab, setTabRaw] = useState<OfferId>(() => memo?.tab || contextOffer(profile).offer)
@@ -732,12 +731,13 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
       .then((r) => r.json())
       .then((j: { url?: string; exists?: boolean; login?: string }) => {
         if (j.url) { window.location.href = j.url; return }
-        if (j.exists && j.login) { setLogin(j.login); setState('exists'); return }
+        // La route protégée réutilise la session active ou demande une vraie connexion.
+        if (j.exists) { window.location.assign('https://app.empire-internet.com/'); return }
         setState('done')
       })
       .catch(() => setState('done'))
   }
-  const open = state === 'done' || state === 'exists'
+  const open = state === 'done'
   useEffect(() => { giftStart(profile.handle) }, [profile.handle])
   const real = blocks.filter((b) => b.options.length)
   const list = blocks.filter((b) => b.offer === tab)
@@ -766,10 +766,10 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
             <p className="text-[14px] font-semibold text-white">Je prépare ton Empire{profile.firstName ? `, ${profile.firstName}` : ''}. <span className="text-neutral-400">Tu arrives dedans avec tout ça.</span></p>
           </div>
         )}
-        {state === 'exists' && (
-          <div className="sticky top-0 z-20 -mx-1 mt-5 flex flex-col gap-2 rounded-2xl border border-empire/40 bg-[#141611]/95 p-3 backdrop-blur sm:flex-row sm:items-center">
-            <p className="px-2 text-[14px] font-semibold text-white sm:flex-1">Tu as déjà un compte Empire avec cet email. <span className="text-neutral-400">Connecte-toi pour retrouver tout ça.</span></p>
-            <a href={login} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-empire px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-empire/90">Me connecter <ArrowRight className="h-4 w-4" /></a>
+        {open && OPEN_IN_APP && (
+          <div className="my-3 rounded-xl bg-white/[.06] p-3 text-sm text-neutral-300" role="status">
+            Ton analyse est disponible ici. La connexion à Empire n’a pas abouti.
+            <a className="flex min-h-11 items-center gap-2 font-semibold text-empire" href="https://app.empire-internet.com/">Ouvrir Empire <ArrowRight size={16}/></a>
           </div>
         )}
         {!EMAIL_POPUP && !open && state !== 'going' && (
@@ -784,6 +784,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
               <input type="checkbox" checked={adviceConsent} onChange={event => setAdviceConsent(event.target.checked)} className="h-5 w-5 shrink-0 accent-[#dafc68]" />
               Je souhaite aussi recevoir les conseils et offres personnalisés d’Empire par email. Facultatif, désinscription à tout moment.
             </label>}
+            {known && <a href="https://app.empire-internet.com/forgot-password" className="flex min-h-11 items-center px-2 text-sm text-neutral-200 underline underline-offset-4">Créer ou réinitialiser mon mot de passe</a>}
             {err && <p className="mt-1.5 px-2 text-[13px] text-red-400">{err}</p>}
           </form>
         )}

@@ -11,7 +11,7 @@ import { AnimatePresence, MotionConfig, motion, useInView, useIsPresent, useMoti
 import { useMotionPreference } from './motionPreference'
 import {
   ArrowDown, ArrowRight, Bot, Camera, Check, ChevronDown, Clapperboard, Film, Hand, LayoutGrid, Link as LinkIcon,
-  Mail, MessageSquare, Pencil, Plus, RefreshCw, RotateCw, Search, Share2, ShoppingBag, Sparkles, Users, X,
+  LogIn, Mail, MessageSquare, Pencil, Plus, RefreshCw, RotateCw, Search, Share2, ShoppingBag, Sparkles, Users, X,
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import FeaturedInSection from '@/components/FeaturedInSection'
@@ -1478,7 +1478,7 @@ function Shell() {
             <a href="#top" className="text-lg font-bold tracking-tight md:text-xl">Empire</a>
             <div className="min-w-0"><FeaturesMenu onPick={(tab, line) => setJump({ tab, line, k: Date.now() })} /></div>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-1 sm:gap-4">
             {account && (
               <button type="button" onClick={requestAnalysis}
                 className={`hidden min-h-11 w-[256px] shrink-0 whitespace-nowrap items-center justify-between gap-2 rounded-xl border pl-2 pr-3 text-sm font-semibold transition-colors lg:flex ${ready ? 'border-empire/40 bg-empire/10 text-empire hover:bg-empire/20' : 'border-white/10 bg-white/5 text-neutral-200 hover:bg-white/10'}`}>
@@ -1490,7 +1490,10 @@ function Shell() {
             {paid
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>
               : <>
-                <a href="https://app.empire-internet.com/login" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white sm:inline">Se connecter</a>
+                <a href="https://app.empire-internet.com/" aria-label="Se connecter" className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-sm font-medium text-neutral-200 hover:text-white">
+                  <LogIn aria-hidden="true" size={20} className="min-[375px]:hidden" />
+                  <span className="hidden min-[375px]:inline">Se connecter</span>
+                </a>
                 <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
                 <button type="button" onClick={takeOffer} suppressHydrationWarning className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-empire px-3 text-sm font-bold text-black transition hover:brightness-110 active:scale-[.98] sm:px-4">
                   {preview ? `Démarrer · ${offerById('idees').price} €/mois` : seasonOfferName()}
