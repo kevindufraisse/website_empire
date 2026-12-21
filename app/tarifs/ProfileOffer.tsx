@@ -1,24 +1,22 @@
 'use client'
 
-import { useState } from 'react'
 import { ArrowRight, Loader2 } from 'lucide-react'
-import { offerById, type OfferId } from '../maquette-v5/offers'
+import { offerById } from '../maquette-v5/offers'
 import type { Focus, Plan } from '../maquette-v5/profilePlan'
-import { ownPosts } from '../maquette-v5/ownPosts'
 import type { Profile } from '../maquette-v5/profile'
-import ProfileStrip, { suggestion } from '../maquette-v5/ProfileStrip'
 
-const actions: Record<Focus, string> = {
-  interview: 'Prépare ta semaine en une interview.',
-  ideas: 'Trouve trois idées à partir de tes posts.',
-  routine: 'Programme un rendez-vous par semaine.',
-  formats: 'Teste deux formats sur le même sujet.',
-  publish: 'Décline ce post sur un autre réseau.',
-  repeat: 'Donne une deuxième vie à ce post.',
-  keyword: 'Envoie ta ressource en privé.',
-  welcome: 'Accueille tes nouveaux abonnés.',
-  offer: 'Ajoute une invitation à te contacter.',
+const benefits: Record<Focus, string> = {
+  interview: 'Réponds aux questions de l’IA en une prise. Notre équipe en tire plusieurs vidéos pour ta semaine.',
+  ideas: 'Retrouve les vidéos les plus vues de ton secteur et garde les sujets qui te parlent.',
+  routine: 'Choisis tes sujets pendant le live hebdomadaire, puis programme tes posts à l’avance.',
+  formats: 'Teste le même sujet en question et en classement pour voir ce que ton public préfère.',
+  publish: 'Transforme une seule vidéo en plusieurs publications, sans réécrire chaque post.',
+  repeat: 'Reprends le même sujet en question ou en classement pour donner envie de voir la suite.',
+  keyword: 'Quand quelqu’un commente le mot choisi, Empire lui envoie ta ressource en privé.',
+  welcome: 'Empire accueille chaque nouvel abonné. Tu peux te concentrer sur ceux qui répondent.',
+  offer: 'Ajoute une invitation à prendre rendez-vous et vois quels posts déclenchent des clics.',
 }
+
 export function ProfileOffer({
   profile,
   plan,
@@ -33,38 +31,30 @@ export function ProfileOffer({
   error?: string
 }) {
   const focus = plan.primary!
-  const [picked, setPicked] = useState(0)
   const base = offerById('idees')
-  const target: OfferId = focus.offer
-  const posts = ownPosts(profile)
-  const heading = focus.key === 'repeat' ? 'Fais de ce post une série.' : actions[focus.key]
-  const reason =
-    focus.key === 'repeat' || focus.key === 'formats'
-      ? suggestion(posts[picked] || posts[0], profile.net, plan.metrics.median)
-      : focus.key === 'publish'
-        ? plan.networkPlan.split('. ')[0] + (plan.networkPlan.includes('. ') ? '.' : '')
-        : focus.why.split('. ')[0].replace(/\.?$/, '.')
+  const target = offerById(focus.offer)
+  const title =
+    focus.key === 'repeat'
+      ? 'Ton meilleur post a reçu ' + plan.metrics.top.toLocaleString('fr-FR') + ' ' + plan.metrics.unit + '.'
+      : focus.title
   return (
-    <section data-profile-offer className="mx-auto grid max-w-5xl items-center gap-5 md:grid-cols-2 md:gap-10">
+    <section
+      data-profile-offer
+      className="mx-auto grid max-w-5xl items-center gap-5 md:grid-cols-[1.25fr_1fr] md:gap-10"
+    >
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-empire">
           @{profile.handle} · {plan.network}
         </p>
-        <h1 className="mt-2 text-balance text-[30px] font-semibold leading-[1.06] tracking-[-.04em] md:text-5xl">
-          {heading}
+        <h1 className="mt-2 text-balance text-[28px] font-semibold leading-[1.08] tracking-[-.035em] md:text-[38px]">
+          {title}
         </h1>
-        <p aria-live="polite" className="mt-3 min-h-11 text-pretty leading-snug text-neutral-300">
-          {reason}
-        </p>
-      </div>
-      <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
-        <ProfileStrip focus={focus.key} posts={posts} net={profile.net} selected={picked} onSelect={setPicked} />
+        <p className="mt-3 max-w-lg text-pretty leading-snug text-neutral-300">{benefits[focus.key]}</p>
       </div>
       <div>
-        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <b className="text-2xl tracking-tight">{base.price} €/mois</b>
-          <span className="text-sm text-neutral-300">Tout Empire les 7 premiers jours</span>
-        </div>
+        <p className="mb-3 text-sm text-neutral-200">
+          Tout Empire pendant 7 jours, puis {base.name} à {base.price} €/mois. Sans engagement.
+        </p>
         <button
           type="button"
           disabled={busy}
@@ -79,16 +69,13 @@ export function ProfileOffer({
             {error}
           </p>
         )}
-        <p className="mt-2 text-[13px] leading-relaxed text-neutral-300">
-          Puis Idées en vues à {base.price} €/mois, sans engagement.
-        </p>
         <a
-          href={'#tarif-' + target}
-          className="inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-empire hover:underline"
+          href={'#tarif-' + target.id}
+          className="mt-1 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-empire hover:underline"
         >
-          {target === 'idees'
-            ? 'Inclus dans Idées en vues'
-            : 'Pour garder cette fonction après 7 jours · ' + offerById(target).name}{' '}
+          {target.id === 'idees'
+            ? 'Voir ce qui est inclus'
+            : 'Pour garder cette fonction après 7 jours · ' + target.name}{' '}
           <ArrowRight size={13} />
         </a>
       </div>

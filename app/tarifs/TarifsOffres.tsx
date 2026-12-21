@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Check, Loader2, Lock, Play, X } from 'lucide-react'
+import { ArrowRight, Loader2, Lock, Play, X } from 'lucide-react'
 import { CHANGES, OFFERS, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
 import { OfferPrice, startOfferCheckout } from '../maquette-v5/gates'
 import { PROOFS } from '../maquette-v5/wow'
@@ -249,7 +249,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
                 <div className={`flex h-full flex-col p-5 sm:p-6 ${best ? 'bg-[#0d0f12]' : 'rounded-2xl bg-white/[0.02]'}`}>
                   <h2 className="text-lg font-semibold tracking-tight">{o.name}</h2>
                   {best && personalized && <p className="mt-1 text-sm font-medium text-empire">Pour toi · {plan?.primary?.feature}</p>}
-                  {!(personalized && best) && <p className="text-[13px] text-white/60">{o.tagline}</p>}
+                  <p className="mt-1 text-[13px] text-neutral-300">{o.tagline}</p>
                   <div className="mt-3 flex min-h-[64px] items-end justify-between gap-2">
                     <OfferPrice id={o.id} tier={tier} big={false} />
                     {o.tiers && (
@@ -268,7 +268,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
                   <ul className="mt-4 space-y-0.5 border-t border-white/10 pt-3 text-[13px]">
                     {CHANGES.map((c) => (
                       <li key={c.label} {...bind(c)} className="group -mx-2 flex cursor-help items-center justify-between gap-2 rounded-md px-2 py-1 transition hover:bg-white/[0.06]">
-                        <span className="text-neutral-300 underline decoration-white/15 decoration-dotted underline-offset-4 group-hover:text-white">{c.label}</span>
+                        <span><span className="font-semibold text-white">{c.label}</span><span className="mt-0.5 block text-xs text-neutral-300">{c.desc}</span></span>
                         <span className={`shrink-0 font-semibold ${c.values[i] === 'Non' ? 'text-neutral-600' : 'text-white'}`}>{c.values[i]}</span>
                       </li>
                     ))}
@@ -276,11 +276,10 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
                   <p className="mt-3 text-[11.5px] font-bold uppercase tracking-[0.1em] text-empire">{prev ? `Tout ${prev.name}, plus` : 'Inclus'}</p>
                   <ul className="mt-1 space-y-0.5 text-[13px]">
                     {o.rows.map((r) => (
-                      <li key={r.label} {...bind(r)} className="group -mx-2 flex cursor-help items-start gap-2 rounded-md px-2 py-1 transition hover:bg-white/[0.06]">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-empire" strokeWidth={3} />
+                      <li key={r.label} {...bind(r)} className="group -mx-2 flex min-h-11 cursor-help items-start gap-2 rounded-md px-2 py-2 transition hover:bg-white/[0.06]">
                         <span className="min-w-0 flex-1">
-                          <span className="text-neutral-100 underline decoration-white/15 decoration-dotted underline-offset-4 group-hover:text-white">{r.label}</span>
-                          {!personalized && <span className="block text-[12px] text-neutral-500">{r.desc}</span>}
+                          <span className="text-sm font-semibold text-white group-hover:text-empire">{r.label}</span>
+                          <span className="mt-1 block text-[13px] leading-snug text-neutral-300">{r.desc}</span>
                         </span>
                         {(studioFor(r.label) || SCENES[r.label]) && <Play className="mt-1 h-3 w-3 shrink-0 text-neutral-600 group-hover:text-empire" />}
                       </li>

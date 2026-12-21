@@ -92,7 +92,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   // Un même jeu de résultats pendant toute la sélection, même si les réseaux répondent en décalé.
   const [snapshot,freeze] = useState<{items:Reel[]; query:string; post:typeof post}|null>(null)
   const still = useMotionPreference()
-  const step = useSteps([640,830,730,520,520,560,1820,1640,1720,1000],play,onDone)
+  const step = useSteps([640,830,730,520,520,620,1650,880,1610,2060,1300],play,onDone)
   const phase = still ? 6 : play ? step : 0
   const pool = distinctCreators([...reels,...tt,...(query==='entrepreneur'?[youtubeExample,...creators]:[])],profile?.handle)
   const candidates = pool.length>=3 ? pool : distinctCreators([...pool,...creators],profile?.handle)
@@ -102,8 +102,8 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
     if(!play || still) { if(snapshot) freeze(null) }
     else if(step===1 && !snapshot) freeze(current)
   },[step,play,still,snapshot,current])
-  const calendar=phase>=7
-  const trio=phase===6
+  const saved=phase>=7
+  const trio=phase>=6
   const handle=profile?.handle
   const [first,second,third,...rest]=choice.items
   const winners=[first,second,third]
@@ -116,34 +116,43 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   const compact=new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1})
   return <div className="ep-search" data-step={phase}>
     <div className="ep-query">
-      {calendar?<Layers3 size={16} className="text-empire"/>:<Search size={16}/>}
-      <span className="flex-1 truncate">{calendar?(handle?'Idées de @'+handle:'Mes idées'):choice.query}</span>
-      {!calendar&&<span className="flex shrink-0 items-center"><NetIcon n="instagram"/><NetIcon n="tiktok"/><NetIcon n="youtube"/><NetIcon n="linkedin"/><RedditIcon/></span>}
+      {saved?<Layers3 size={16} className="text-empire"/>:<Search size={16}/>}
+      <span className="flex-1 truncate">{saved?(handle?'Idées de @'+handle:'Mes idées dans Empire'):choice.query}</span>
+      {!saved&&<span className="flex shrink-0 items-center"><NetIcon n="instagram"/><NetIcon n="tiktok"/><NetIcon n="youtube"/><NetIcon n="linkedin"/><RedditIcon/></span>}
     </div>
     <div className="ep-matrix">
-      {phase>=8 && <motion.div initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={smooth}
-        className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-[#242629] p-3">
-        <div className="flex w-full flex-col items-center gap-1 text-center md:gap-2">
-          <div className="relative">
-            <img className="size-[clamp(46px,10svh,92px)] rounded-full object-cover ring-2 ring-empire ring-offset-2 ring-offset-[#242629]" src={creator.authorPhoto || creator.thumb} alt="" onError={e=>{e.currentTarget.onerror=null;if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
-            <span className="absolute -bottom-1 -right-2 scale-75 rounded-lg bg-black"><NetIcon n={creator.net}/></span>
-          </div>
-          <b className="mt-1 max-w-full truncate text-base md:text-xl">@{creator.author}</b>
-          <p className="max-w-[24ch] text-xs leading-snug text-white/80 md:text-base">{phase===8?'Retrouve ses prochains posts dans tes idées.':'Empire ajoute ses meilleurs posts chaque semaine.'}</p>
-          <div className="mt-2 hidden items-center gap-2 rounded-lg bg-black/25 p-2 text-left [@media(min-height:800px)]:flex">
-            <img alt="" src={creator.thumb} className="h-14 w-10 rounded object-cover"/>
-            <span className="text-xs">Reel enregistré<br/><b className="text-empire">{fmtViews(creator.views)} vues</b></span>
-          </div>
+      {phase>=8 && <div className="ep-library">
+        <div className="ep-saved-note"><Check size={16} strokeWidth={3}/>3 idées ajoutées à Empire</div>
+        <div className="ep-saved-stack">
+          {winners.map(r=><div key={r.url}><Cover reel={r}/></div>)}
+        </div>
+        <div className="ep-creator-row">
+          <img alt="" src={creator.authorPhoto || creator.thumb} onError={e=>{if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
+          <b className="truncate">@{creator.author}</b><span>Voir le profil</span>
+          {phase===8&&play&&<Gesture agent="theo" from={[-114,-75]} x="83%" y="43%" at={1.54} left/>}
+        </div>
+      </div>}
+      {phase>=9 && <motion.div initial={{opacity:0,scaleX:.38,scaleY:.12,y:'31%'}} animate={{opacity:1,scaleX:1,scaleY:1,y:0}} transition={{duration:.44,ease}}
+        className="ep-creator-window">
+        <div className="relative">
+          <img className="size-[clamp(44px,9svh,86px)] rounded-full object-cover ring-2 ring-empire ring-offset-2 ring-offset-[#242629]" src={creator.authorPhoto || creator.thumb} alt="" onError={e=>{if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
+          <span className="absolute -bottom-1 -right-2 scale-75 rounded-lg bg-black"><NetIcon n={creator.net}/></span>
+        </div>
+        <b className="mt-1 max-w-full truncate text-base md:text-xl">@{creator.author}</b>
+        <p>Ses nouveaux posts arrivent directement dans tes idées.</p>
+        <div className="ep-follow">
+          {phase===10?<><Check size={16}/>Suivi activé</>:'Suivre ses posts chaque semaine'}
+          {phase===9&&play&&<Gesture agent="theo" from={[-70,-87]} x="76%" y="51%" at={1.97} left/>}
         </div>
       </motion.div>}
-      {rows.map((reel,i)=>{
+      {phase<8&&rows.map((reel,i)=>{
         const rank=rankOf(reel), retained=rank>=0, picked=retained && phase>=rank+3
         const hero=phase===0&&reel===creator
         const dim=phase>=2&&!retained
         const li=i===3
         const stat=reel ? compact.format(reel.views)+' vues' : li ? compact.format(choice.post.likes)+' réactions':'↑ '+fmtViews(redditExample.score)
         const x=i%cols*100/cols+1, y=Math.floor(i/cols)*100/count+1
-        const position=hero?[30,8,40,84]:calendar&&retained?[1,rank*33.33+1,98,31.33]:trio&&retained?[rank*33.33+1,15,31.33,70]:[x,y,100/cols-2,100/count-2]
+        const position=hero?[30,8,40,84]:trio&&retained?[rank*33.33+1,15,31.33,70]:[x,y,100/cols-2,100/count-2]
         return <motion.div key={reel?.author||i} className="ep-result"
           style={{zIndex:hero?6:retained?3:1}}
           initial={false}
@@ -152,18 +161,16 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
             x:phase===0&&!hero?(i%2?70:-70):0,
             scale:dim?.92:phase===rank+3 && retained && !still?[1,1.08,1]:1}}
           transition={{duration:still?0:.46,ease,delay:!still&&phase===1&&!hero?i*.02:0}}>
-          <div className={'ep-result-card'+(picked?' is-picked':'')+(dim?' is-dim':'')+(calendar?' is-saved':'')}>
+          <div style={phase===7&&retained?{animationDelay:rank*.065+'s', '--dock-x':(1-rank)*106+'%'} as React.CSSProperties:undefined} className={'ep-result-card'+(saved&&picked?' ep-minimize':'')+(picked?' is-picked':'')+(dim?' is-dim':'')}>
             <div className="ep-result-media">
-              {reel ? <LiveCover reel={reel} run={!still&&play&&(trio&&retained&&reel===creator||hero)}/> :
+              {reel ? <LiveCover reel={reel} run={!still&&play&&(phase===6&&retained&&reel===creator||hero)}/> :
                 li?<div className="h-full bg-[#123a62]">
                   <img src={choice.post.image||choice.post.authorPhoto||A+'/shoot-atelier.jpg'} alt="" className="size-full object-cover" onError={e=>{if(!e.currentTarget.src.endsWith('/shoot-atelier.jpg'))e.currentTarget.src=A+'/shoot-atelier.jpg'}}/>
                 </div> : <div className="flex h-full items-center bg-gradient-to-br from-[#932f18] to-[#381817] px-1.5 pt-1 text-[10px] font-bold leading-tight"><span className="line-clamp-2">{redditExample.title}</span></div>}
               <span className="ep-net">{reel?<NetIcon n={reel.net}/>:li?<NetIcon n="linkedin"/>:<RedditIcon/>}</span>
-              {picked&&!calendar&&<motion.span initial={still?false:{scale:0}} animate={{scale:1}} transition={spring} className="ep-tick"><Check size={12} strokeWidth={3}/></motion.span>}
-              {!calendar&&<b className="ep-views">{stat}</b>}
+              {picked&&<motion.span initial={still?false:{scale:0}} animate={{scale:1}} transition={spring} className="ep-tick"><Check size={12} strokeWidth={3}/></motion.span>}
+              <b className="ep-views">{stat}</b>
             </div>
-            {calendar&&reel&&picked&&<div className="min-w-0 self-center px-3 text-xs md:text-sm"><b className="text-empire">{['Lundi','Mercredi','Vendredi'][rank]} · {reel.net==='youtube'?'Shorts':reel.net==='tiktok'?'TikTok':'Reels'}</b>
-              <p className="truncate">@{reel.author}</p><p className="text-white/70">{stat}</p></div>}
           </div>
           {play&&retained&&phase===rank+2&&<Gesture quick x="56%" y="52%" at={phase===2?.69:.48} left={i%cols>=2} agent={rank===1?'ines':'theo'} from={[rank===0?-90:65,rank===1?80:-65]}/>}
         </motion.div>
@@ -171,9 +178,8 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
       {phase===1&&<div className="ep-sweep"/>}
     </div>
     <div className="ep-save">
-      {phase===9?<><Check size={16}/>Suivi hebdomadaire activé</>:phase===8?<><Bookmark size={15}/>Suivre ses posts dans Empire</>:calendar?<><Check size={16}/>3 idées ajoutées</>:phase===6?<><Bookmark size={15}/>Ajouter à mes idées</>:phase>=2?<>{phase===2?'Recherche des meilleures vidéos…':(phase-2)+' sur 3 '+(phase===3?'sélectionnée':'sélectionnées')}</>:<>Tri par nombre de vues</>}
-      {phase===8&&play&&<Gesture agent="theo" from={[-84,-118]} x="76%" y="43%" at={1.65} left/>}
-      {phase===6&&play&&<Gesture x="74%" y="42%" at={1.74} left from={[-118,-88]}/>}
+      {saved?<><span className="ep-dock">E</span><span>Empire</span></>:phase===6?<><Bookmark size={15}/>Ajouter à Empire</>:phase>=2?<>{phase===2?'Tri des vidéos…':(phase-2)+' sur 3 '+(phase===3?'sélectionnée':'sélectionnées')}</>:<>Tri par nombre de vues</>}
+      {phase===6&&play&&<Gesture x="65%" y="44%" at={1.56} left from={[-118,-88]}/>}
     </div>
   </div>
 }
