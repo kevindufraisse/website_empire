@@ -6,7 +6,7 @@ import { useMotionPreference } from './motionPreference'
 import './searchWall.css'
 import { creators } from './creators'
 import { Gesture } from './gesture'
-import { Bookmark, Check, Clapperboard, Heart, Layers3, MessageCircle, Search, Send } from 'lucide-react'
+import { Bookmark, Link2, Mic, Scan, Check, Clapperboard, Heart, Layers3, MessageCircle, Search, Send } from 'lucide-react'
 import { NetIcon } from '../maquette-v2/ui'
 import { ease, useSteps } from './phone'
 import { useProfile, useLinkedInViral, fmtViews, shortCaption, type Reel } from './profile'
@@ -92,7 +92,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   // Un même jeu de résultats pendant toute la sélection, même si les réseaux répondent en décalé.
   const [snapshot,freeze] = useState<{items:Reel[]; query:string; post:typeof post}|null>(null)
   const still = useMotionPreference()
-  const step = useSteps([640,830,730,520,520,620,1650,880,1610,2060,1300],play,onDone)
+  const step = useSteps([640,830,730,520,520,620,1650,880,1610,2060,1180,2100,1700],play,onDone)
   const phase = still ? 6 : play ? step : 0
   const pool = distinctCreators([...reels,...tt,...(query==='entrepreneur'?[youtubeExample,...creators]:[])],profile?.handle)
   const candidates = pool.length>=3 ? pool : distinctCreators([...pool,...creators],profile?.handle)
@@ -102,13 +102,14 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
     if(!play || still) { if(snapshot) freeze(null) }
     else if(step===1 && !snapshot) freeze(current)
   },[step,play,still,snapshot,current])
+  const sharing = phase>=11
   const saved=phase>=7
   const trio=phase>=6
   const handle=profile?.handle
   const [first,second,third,...rest]=choice.items
   const winners=[first,second,third]
   const order=[rest[2],second,rest[0],null,rest[3],rest[5],first,rest[4],null,third,rest[1],rest[6]]
-  const rows=choice.items.length>=10 ? order : choice.items.slice(0,9)
+  const rows=choice.items.length>=10 ? order : [...choice.items.slice(0,3), null, ...choice.items.slice(3,7), null]
   const creator=winners.find(r=>r.video)||first
   const rankOf=(reel:Reel|null)=>reel?winners.indexOf(reel):-1
   const cols=rows.length===12?4:3
@@ -116,12 +117,27 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   const compact=new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1})
   return <div className="ep-search" data-step={phase}>
     <div className="ep-query">
-      {saved?<Layers3 size={16} className="text-empire"/>:<Search size={16}/>}
-      <span className="flex-1 truncate">{saved?(handle?'Idées de @'+handle:'Mes idées dans Empire'):choice.query}</span>
+      {phase===11?<Send size={16}/>:saved?<Layers3 size={16} className="text-empire"/>:<Search size={16}/>}
+      <span className="flex-1 truncate">{phase===11?'Partage ton idée avec Empire':saved?(handle?'Idées de @'+handle:'Mes idées dans Empire'):choice.query}</span>
       {!saved&&<span className="flex shrink-0 items-center"><NetIcon n="instagram"/><NetIcon n="tiktok"/><NetIcon n="youtube"/><NetIcon n="linkedin"/><RedditIcon/></span>}
     </div>
     <div className="ep-matrix">
-      {phase>=8 && <div className="ep-library">
+      {sharing && <div className="ep-inbox">
+        {[
+          {icon: Mic, type: 'Vocal', content: <span className="ep-wave">{[5,12,8,18,14,7,10,19,12,6,9,16,5,11,7,13,9,4].map((h,i)=><i key={i} style={{height:h}}/>)} 0:12</span>},
+          {icon: Link2, type: 'Lien', content: <span>instagram.com/reel/…</span>, image:creator.thumb},
+          {icon: Scan, type: 'Capture d’écran', content: <span>Pourquoi LEGO a failli couler</span>, image:A+'/t-lego.jpg'},
+        ].map(({icon: Icon,type,content,image},i)=>
+          <motion.div key={type} className="ep-incoming"
+            initial={{opacity:0,x:48,y:14,scale:.92}}
+            animate={{opacity:1,x:phase===11?'4%':0,y:0,scale:1}}
+            transition={{duration:.38,delay:phase===11?i*.42:i*.08,ease}}>
+            <div className="ep-source">{image?<img alt="" src={image}/>:<Icon size={20}/>}</div>
+            <div className="min-w-0"><strong>{type}</strong>{content}</div>
+            {phase===11?<Icon size={16}/>:<motion.div initial={{scale:0}} animate={{scale:1}} transition={{...spring,delay:i*.08+.18}}><Check size={18}/></motion.div>}
+          </motion.div>)}
+      </div>}
+      {phase>=8 && !sharing && <div className="ep-library">
         <div className="ep-saved-note"><Check size={16} strokeWidth={3}/>3 idées ajoutées à Empire</div>
         <div className="ep-saved-stack">
           {winners.map(r=><div key={r.url}><Cover reel={r}/></div>)}
@@ -132,7 +148,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
           {phase===8&&play&&<Gesture agent="theo" from={[-114,-75]} x="83%" y="43%" at={1.54} left/>}
         </div>
       </div>}
-      {phase>=9 && <motion.div initial={{opacity:0,scaleX:.38,scaleY:.12,y:'31%'}} animate={{opacity:1,scaleX:1,scaleY:1,y:0}} transition={{duration:.44,ease}}
+      {phase>=9 && !sharing && <motion.div initial={{opacity:0,scaleX:.38,scaleY:.12,y:'31%'}} animate={{opacity:1,scaleX:1,scaleY:1,y:0}} transition={{duration:.44,ease}}
         className="ep-creator-window">
         <div className="relative">
           <img className="size-[clamp(44px,9svh,86px)] rounded-full object-cover ring-2 ring-empire ring-offset-2 ring-offset-[#242629]" src={creator.authorPhoto || creator.thumb} alt="" onError={e=>{if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
@@ -178,7 +194,8 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
       {phase===1&&<div className="ep-sweep"/>}
     </div>
     <div className="ep-save">
-      {saved?<><span className="ep-dock">E</span><span>Empire</span></>:phase===6?<><Bookmark size={15}/>Ajouter à Empire</>:phase>=2?<>{phase===2?'Tri des vidéos…':(phase-2)+' sur 3 '+(phase===3?'sélectionnée':'sélectionnées')}</>:<>Tri par nombre de vues</>}
+      {phase===12?<><Check size={16}/>3 idées reçues dans Empire</>:phase===11?<><Send size={15}/>Envoyer à Empire</>:saved?<><span className="ep-dock">E</span><span>Empire</span></>:phase===6?<><Bookmark size={15}/>Ajouter à Empire</>:phase>=2?<>{phase===2?'Tri des vidéos…':(phase-2)+' sur 3 '+(phase===3?'sélectionnée':'sélectionnées')}</>:<>Tri par nombre de vues</>}
+      {phase===11&&play&&<Gesture x="67%" y="46%" at={2} left from={[-90,-70]}/>}
       {phase===6&&play&&<Gesture x="65%" y="44%" at={1.56} left from={[-118,-88]}/>}
     </div>
   </div>

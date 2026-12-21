@@ -25,7 +25,7 @@ export const OFFERS: readonly Offer[] = [
     id: 'idees', name: 'Idées en vues', tagline: 'Pour faire tes premières vues', price: 49, heading: 'Inclus',
     rows: [
       { label: 'Ce qui marche dans ta niche', desc: 'Repère les sujets qui attirent déjà des vues et garde les meilleurs pour tes prochains Reels.' },
-      { label: 'Envoie tes idées à Empire', desc: 'Enregistre un vocal, une note ou un Reel pour retrouver tes idées au moment de filmer.' },
+      { label: 'Envoie tes idées à Empire', desc: 'Envoie un vocal, un lien ou une capture d’écran. Retrouve tout dans « Mes idées » au moment de filmer.' },
       { label: 'Copier un reel viral', desc: 'Reprends le script et les coupes d’un Reel qui a marché pour gagner du temps au montage.' },
       { label: 'Tes idées en formats viraux', desc: 'Teste une question, un classement ou un débat sans chercher un nouveau sujet.' },
       { label: 'Clone IA', desc: 'Apparais dans une vidéo sans avoir à refaire une prise.' },

@@ -10,7 +10,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarCheck, Check, Film, Mic, Radio, RotateCw, Send, StickyNote, UserPlus } from 'lucide-react'
+import { CalendarCheck, Check, Link2, Mic, Radio, RotateCw, Send, Scan, UserPlus } from 'lucide-react'
 import { Avatar, Clip, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
 import { NetDot } from './scenes2'
 
@@ -49,9 +49,9 @@ function Badge({ children, className = '' }: { children: ReactNode; className?: 
 /* ------------------------------------------------------------------ */
 
 const SENT = [
-  { icon: Film, kind: 'Un reel', title: 'Squeezie a mis 700 000 € dans une vidéo', img: `${A}/squeezie-reel.jpg` },
+  { icon: Link2, kind: 'Lien vers un Reel', title: 'Squeezie a mis 700 000 € dans une vidéo', img: `${A}/squeezie-reel.jpg` },
   { icon: Mic, kind: 'Un vocal', title: 'Ce que mes clients me demandent le plus', img: null },
-  { icon: StickyNote, kind: 'Une note', title: 'Pourquoi LEGO a failli couler', img: null },
+  { icon: Scan, kind: 'Capture d’écran', title: 'Pourquoi LEGO a failli couler', img: A + '/t-lego.jpg' },
 ]
 
 function Wave() {
@@ -74,7 +74,7 @@ export function SendIdeasScene({ play, onDone }: SceneProps) {
     <div className="absolute inset-0 overflow-hidden" style={{ background: CREAM }}>
       <div className="absolute inset-x-0 top-0 flex h-[74px] items-end gap-2 bg-white px-4 pb-2.5 shadow-[0_1px_0_rgba(0,0,0,0.06)]">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111] text-[13px] font-extrabold text-empire">E</span>
-        <div><p className="text-[13px] font-semibold leading-tight">Empire</p><p className="text-[10.5px] text-neutral-500">bot · tes idées</p></div>
+        <div><p className="text-[13px] font-semibold leading-tight">Empire</p><p className="text-[10.5px] text-neutral-500">Mes idées</p></div>
       </div>
       <motion.div initial={false} animate={{ opacity: board ? 0 : 1, y: board ? -30 : 0 }} transition={{ duration: 0.45, ease }} className="absolute inset-x-3 top-[90px] flex flex-col items-end gap-2">
         <Show on={n >= 1 || s > 1} className="w-[190px] overflow-hidden rounded-2xl rounded-br-md bg-[#2aabee] p-1.5 text-white">
@@ -85,7 +85,8 @@ export function SendIdeasScene({ play, onDone }: SceneProps) {
           <Mic size={14} /><Wave /><span className="text-[10.5px] tabular-nums opacity-90">0:12</span>
         </Show>
         <Show on={n >= 3 || s > 1} className="max-w-[210px] rounded-2xl rounded-br-md bg-[#2aabee] px-3 py-2 text-[12px] leading-snug text-white">
-          Idée : pourquoi LEGO a failli couler
+          <img alt="" src={SENT[2].img!} className="mb-1 h-12 w-full rounded-md object-cover" />
+          Capture d’écran · LEGO
         </Show>
         <Show on={n >= 3 || s > 1} delay={0.5} className="self-start rounded-2xl rounded-bl-md bg-white px-3 py-2 text-[11.5px] text-neutral-800 shadow-sm">
           C’est dans tes idées ✓
