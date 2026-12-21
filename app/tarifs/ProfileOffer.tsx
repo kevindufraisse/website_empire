@@ -58,7 +58,7 @@ export function ProfileOffer({
         </p>
       </div>
       <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
-        <ProfileStrip posts={posts} net={profile.net} selected={picked} onSelect={setPicked} />
+        <ProfileStrip focus={focus.key} posts={posts} net={profile.net} selected={picked} onSelect={setPicked} />
       </div>
       <div>
         <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">

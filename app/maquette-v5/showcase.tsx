@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, useInView, useIsPresent } from 'framer-motion'
 import { useMotionPreference } from './motionPreference'
+import './searchWall.css'
 import { creators } from './creators'
 import { Gesture } from './gesture'
 import { Bookmark, Check, Clapperboard, Heart, Layers3, MessageCircle, Search, Send } from 'lucide-react'
@@ -88,22 +89,39 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   const tt=useTikTok(query,play)
   const posts=useLinkedInViral([query==='entrepreneur'?'entrepreneuriat':query],play)
   const post=posts.find(p=>p.image)||posts.find(p=>p.text.includes('«'))||posts[0]||samples[0]
-  const excerpt=post.text.replace(/^\s*\[#.*?\]\s*/, '').replace(/\s+/g,' ').trim()
-  const phase=useSteps([1650,1120,1100,1460,900,1900,2100,2300],play,onDone)
-  const calendar=phase>=5
-  const selected=[0,4,2]
-  const wall = [...reels,...creators.filter(c=>!reels.some(r=>r.author===c.author))]
-  const rows=[wall[0],youtubeExample,tt[0]||wall[1],tt[2]||wall[4],null,wall[2],null,tt[1]||wall[5],wall[6]]
+  // Un même jeu de résultats pendant toute la sélection, même si les réseaux répondent en décalé.
+  const [snapshot,freeze] = useState<{items:Reel[]; query:string; post:typeof post}|null>(null)
+  const still = useMotionPreference()
+  const step = useSteps([640,830,730,520,520,560,1820,1640,1720,1000],play,onDone)
+  const phase = still ? 6 : play ? step : 0
+  const pool = distinctCreators([...reels,...tt,...(query==='entrepreneur'?[youtubeExample,...creators]:[])],profile?.handle)
+  const candidates = pool.length>=3 ? pool : distinctCreators([...pool,...creators],profile?.handle)
+  const current = {items:candidates.slice(0,10),query,post}
+  const choice = snapshot || current
+  useEffect(()=>{
+    if(!play || still) { if(snapshot) freeze(null) }
+    else if(step===1 && !snapshot) freeze(current)
+  },[step,play,still,snapshot,current])
+  const calendar=phase>=7
+  const trio=phase===6
   const handle=profile?.handle
-  const creator=reels[0]
-  return <div className="overflow-hidden rounded-xl border border-white/15 bg-[#1a1b1e] p-2 text-white shadow-xl md:p-3">
-    <div className="mb-1 flex h-9 items-center gap-1.5 rounded-lg bg-black/50 pl-2.5 pr-1 text-[13px] font-semibold">
+  const [first,second,third,...rest]=choice.items
+  const winners=[first,second,third]
+  const order=[rest[2],second,rest[0],null,rest[3],rest[5],first,rest[4],null,third,rest[1],rest[6]]
+  const rows=choice.items.length>=10 ? order : choice.items.slice(0,9)
+  const creator=winners.find(r=>r.video)||first
+  const rankOf=(reel:Reel|null)=>reel?winners.indexOf(reel):-1
+  const cols=rows.length===12?4:3
+  const count=Math.ceil(rows.length/cols)
+  const compact=new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1})
+  return <div className="ep-search" data-step={phase}>
+    <div className="ep-query">
       {calendar?<Layers3 size={16} className="text-empire"/>:<Search size={16}/>}
-      <span className="flex-1 truncate">{calendar?(handle?'Idées de @'+handle:'Mes idées'):query}</span>
-      <span className={calendar?"hidden":"flex shrink-0 items-center"}><NetIcon n="instagram"/><NetIcon n="linkedin"/><NetIcon n="tiktok"/><NetIcon n="youtube"/><RedditIcon/></span>
+      <span className="flex-1 truncate">{calendar?(handle?'Idées de @'+handle:'Mes idées'):choice.query}</span>
+      {!calendar&&<span className="flex shrink-0 items-center"><NetIcon n="instagram"/><NetIcon n="tiktok"/><NetIcon n="youtube"/><NetIcon n="linkedin"/><RedditIcon/></span>}
     </div>
-    <div className="relative h-[clamp(171px,calc(100svh-490px),402px)] md:h-[min(48svh,435px)]">
-      {phase>=6 && <motion.div initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={smooth}
+    <div className="ep-matrix">
+      {phase>=8 && <motion.div initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={smooth}
         className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-[#242629] p-3">
         <div className="flex w-full flex-col items-center gap-1 text-center md:gap-2">
           <div className="relative">
@@ -111,7 +129,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
             <span className="absolute -bottom-1 -right-2 scale-75 rounded-lg bg-black"><NetIcon n={creator.net}/></span>
           </div>
           <b className="mt-1 max-w-full truncate text-base md:text-xl">@{creator.author}</b>
-          <p className="max-w-[24ch] text-xs leading-snug text-white/80 md:text-base">{phase===6?'Retrouve ses prochains posts dans tes idées.':'Empire ajoute ses meilleurs posts chaque semaine.'}</p>
+          <p className="max-w-[24ch] text-xs leading-snug text-white/80 md:text-base">{phase===8?'Retrouve ses prochains posts dans tes idées.':'Empire ajoute ses meilleurs posts chaque semaine.'}</p>
           <div className="mt-2 hidden items-center gap-2 rounded-lg bg-black/25 p-2 text-left [@media(min-height:800px)]:flex">
             <img alt="" src={creator.thumb} className="h-14 w-10 rounded object-cover"/>
             <span className="text-xs">Reel enregistré<br/><b className="text-empire">{fmtViews(creator.views)} vues</b></span>
@@ -119,44 +137,46 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
         </div>
       </motion.div>}
       {rows.map((reel,i)=>{
-        const rank=selected.indexOf(i),picked=rank>=0&&phase>rank
-        const li=i===4,reddit=i===6
-        const dim=phase>0&&rank<0
-        const x=i%3*33.33+1,y=Math.floor(i/3)*33.33+1
-        const stat=li?post.likes+' réactions':reddit?'↑ '+fmtViews(redditExample.score):reel?fmtViews(reel.views)+' vues':''
-        const compact = reel ? Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1}).format(reel.views)+' vues' : stat
-        return <motion.div key={i} className="absolute h-[31%]" style={{zIndex:phase===rank?5:picked?2:0}}
-          initial={{opacity:0,y:18}} animate={{opacity:calendar&&!picked?0:dim ? .32 : 1,y:0,scale:picked&&!calendar&&phase===rank+1?[1,1.08,1]:1,
-            left:(calendar&&picked?0:x)+'%',top:(calendar&&picked?rank*33.33+1:y)+'%',width:calendar&&picked?'100%':'31.3%'}}
-          transition={{duration:.44,ease,delay:phase?0:i*.055}}>
-          <div className={'flex h-full overflow-hidden rounded-lg bg-[#303236] '+(picked&&(!calendar||phase===5&&rank===0)?'ring-2 ring-empire ':'')+(dim?'grayscale':'')}>
-            <div className={'relative shrink-0 overflow-hidden '+(calendar?'w-[29%]':'w-full')}>
-              {li?<div className="h-full bg-[#123a62]">
-                <img src={post.image||post.authorPhoto||A+'/shoot-atelier.jpg'} alt="" className="size-full object-cover" onError={e=>{if(!e.currentTarget.src.endsWith('/shoot-atelier.jpg'))e.currentTarget.src=A+'/shoot-atelier.jpg'}}/>
-                {!calendar&&<p className="absolute inset-x-0 bottom-5 bg-gradient-to-t from-black/90 to-transparent px-1.5 pt-4 text-[11px] font-bold leading-tight md:text-sm"><span className="line-clamp-2 [@media(max-height:710px)]:hidden">{excerpt}</span></p>}
-              </div>:reddit?<div className="flex h-full items-center bg-gradient-to-br from-[#932f18] to-[#381817] px-2 pt-1 text-xs font-bold leading-tight md:text-base">
-                <span className="line-clamp-3 [@media(max-height:710px)]:hidden">{redditExample.title}</span></div>:
-               reel&&<LiveCover reel={reel} run={play&&!calendar&&picked&&rank===0}/>}
-              <span className="absolute left-1 top-1 origin-top-left scale-[.82] rounded-md bg-black/80">{reddit?<RedditIcon/>:<NetIcon n={li?'linkedin':reel?.net||'instagram'}/>}</span>
-              {picked&&<motion.span initial={{scale:0}} animate={{scale:1}} transition={spring} className="absolute right-1 top-1 rounded-full bg-empire p-1 text-black"><Check size={13}/></motion.span>}
-              {!calendar&&stat&&<p className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black via-black/80 to-transparent px-1 pb-1 pt-2 text-center text-[10px] font-bold text-white md:text-xs"><span className="md:hidden">{compact}</span><span className="hidden md:inline">{stat}</span></p>}
+        const rank=rankOf(reel), retained=rank>=0, picked=retained && phase>=rank+3
+        const hero=phase===0&&reel===creator
+        const dim=phase>=2&&!retained
+        const li=i===3
+        const stat=reel ? compact.format(reel.views)+' vues' : li ? compact.format(choice.post.likes)+' réactions':'↑ '+fmtViews(redditExample.score)
+        const x=i%cols*100/cols+1, y=Math.floor(i/cols)*100/count+1
+        const position=hero?[30,8,40,84]:calendar&&retained?[1,rank*33.33+1,98,31.33]:trio&&retained?[rank*33.33+1,15,31.33,70]:[x,y,100/cols-2,100/count-2]
+        return <motion.div key={reel?.author||i} className="ep-result"
+          style={{zIndex:hero?6:retained?3:1}}
+          initial={false}
+          animate={{left:position[0]+'%',top:position[1]+'%',width:position[2]+'%',height:position[3]+'%',
+            opacity:phase===0&&!hero||phase>=6&&!retained?0:dim?.42:1,
+            x:phase===0&&!hero?(i%2?70:-70):0,
+            scale:dim?.92:phase===rank+3 && retained && !still?[1,1.08,1]:1}}
+          transition={{duration:still?0:.46,ease,delay:!still&&phase===1&&!hero?i*.02:0}}>
+          <div className={'ep-result-card'+(picked?' is-picked':'')+(dim?' is-dim':'')+(calendar?' is-saved':'')}>
+            <div className="ep-result-media">
+              {reel ? <LiveCover reel={reel} run={!still&&play&&(trio&&retained&&reel===creator||hero)}/> :
+                li?<div className="h-full bg-[#123a62]">
+                  <img src={choice.post.image||choice.post.authorPhoto||A+'/shoot-atelier.jpg'} alt="" className="size-full object-cover" onError={e=>{if(!e.currentTarget.src.endsWith('/shoot-atelier.jpg'))e.currentTarget.src=A+'/shoot-atelier.jpg'}}/>
+                </div> : <div className="flex h-full items-center bg-gradient-to-br from-[#932f18] to-[#381817] px-1.5 pt-1 text-[10px] font-bold leading-tight"><span className="line-clamp-2">{redditExample.title}</span></div>}
+              <span className="ep-net">{reel?<NetIcon n={reel.net}/>:li?<NetIcon n="linkedin"/>:<RedditIcon/>}</span>
+              {picked&&!calendar&&<motion.span initial={still?false:{scale:0}} animate={{scale:1}} transition={spring} className="ep-tick"><Check size={12} strokeWidth={3}/></motion.span>}
+              {!calendar&&<b className="ep-views">{stat}</b>}
             </div>
-            {calendar&&picked&&<div className="min-w-0 self-center px-3 text-xs md:text-sm"><b className="text-empire">{['Lundi','Mercredi','Vendredi'][rank]} · {li?'LinkedIn':reel?.net==='tiktok'?'TikTok':'Instagram'}</b>
-              <p className="line-clamp-2 [@media(max-height:710px)]:line-clamp-1">{li?excerpt:'@'+reel?.author}</p><p className="text-white/70">{stat}</p></div>}
+            {calendar&&reel&&picked&&<div className="min-w-0 self-center px-3 text-xs md:text-sm"><b className="text-empire">{['Lundi','Mercredi','Vendredi'][rank]} · {reel.net==='youtube'?'Shorts':reel.net==='tiktok'?'TikTok':'Reels'}</b>
+              <p className="truncate">@{reel.author}</p><p className="text-white/70">{stat}</p></div>}
           </div>
-          {play&&phase===5&&rank===0&&<Gesture agent="theo" x="48%" y="50%" at={1.8} from={[88,95]}/>}
-          {play&&phase===rank&&<Gesture x="54%" y="45%" at={phase ? 1.02 : 1.56} left={i===2||i===4} agent={i===4?'ines':'theo'}/>}
+          {play&&retained&&phase===rank+2&&<Gesture quick x="56%" y="52%" at={phase===2?.69:.48} left={i%cols>=2} agent={rank===1?'ines':'theo'} from={[rank===0?-90:65,rank===1?80:-65]}/>}
         </motion.div>
       })}
+      {phase===1&&<div className="ep-sweep"/>}
     </div>
-    <div className="relative mt-1 flex h-9 items-center justify-center gap-2 rounded-lg bg-white/10 text-xs font-bold text-empire md:text-sm">
-      {phase===7?<><Check size={16}/><span className="truncate">Suivi hebdomadaire activé</span></>:phase===6?<><Bookmark size={15}/>Suivre ses posts dans Empire</>:phase>=4?<><Check size={16}/>3 idées ajoutées</>:<><Bookmark size={15}/>Ajouter à mes idées {phase>0&&'('+phase+')'}</>}
-      {phase===6&&play&&<Gesture agent="theo" from={[-84,-118]} x="76%" y="43%" at={2} left/>}
-      {phase===3&&play&&<Gesture x="74%" y="42%" at={1.4} left from={[-118,-88]}/>}
+    <div className="ep-save">
+      {phase===9?<><Check size={16}/>Suivi hebdomadaire activé</>:phase===8?<><Bookmark size={15}/>Suivre ses posts dans Empire</>:calendar?<><Check size={16}/>3 idées ajoutées</>:phase===6?<><Bookmark size={15}/>Ajouter à mes idées</>:phase>=2?<>{phase===2?'Recherche des meilleures vidéos…':(phase-2)+' sur 3 '+(phase===3?'sélectionnée':'sélectionnées')}</>:<>Tri par nombre de vues</>}
+      {phase===8&&play&&<Gesture agent="theo" from={[-84,-118]} x="76%" y="43%" at={1.65} left/>}
+      {phase===6&&play&&<Gesture x="74%" y="42%" at={1.74} left from={[-118,-88]}/>}
     </div>
   </div>
 }
-
 
 export function ReactionShowcase({ play, onDone }: { play: boolean; onDone: () => void }) {
   const phase = useSteps([1200,1150,3550,3200],play,onDone)
@@ -300,7 +320,7 @@ export function Showcase({ kind, active }: { kind: 'search' | 'autoreact' | 'for
   }, [play])
   const done = () => {
     if (!live.current || still) return
-    timer.current = setTimeout(() => { if (live.current) setRun(n => n + 1) }, 3000)
+    timer.current = setTimeout(() => { if (live.current) setRun(n => n + 1) }, kind==='search'?800:3000)
   }
   const Scene = kind === 'search' ? SearchShowcase : kind === 'autoreact' ? ReactionShowcase : FormatsShowcase
   return <div ref={ref} data-showcase={kind} className="pointer-events-none mx-auto w-full max-w-[440px] select-none"><Scene key={run} play={play} onDone={done} /></div>

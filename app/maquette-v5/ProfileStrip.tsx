@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Play, MessageCircle } from 'lucide-react';
+import { Play, MessageCircle, ArrowRight, Send, Instagram, Check } from 'lucide-react';
 import './profileStrip.css';
 
 export type ProfileTile = {
@@ -54,7 +54,7 @@ function Tile({
       {!text ? (
         <img src={post.thumb!} alt="" draggable={false} onError={() => setFailed(true)} />
       ) : (
-        <span className="ep-caption">{post.caption || 'Post ' + (index + 1)}</span>
+        <span className="ep-caption">{'Post ' + (index + 1)}</span>
       )}
       {count != null && (
         <span className="ep-total">
@@ -70,61 +70,223 @@ export function suggestion(post: ProfileTile | undefined, net: string, base?: nu
   if (!post) return 'Reprends une question de client et réponds en vidéo.';
   const score = metric(post, net);
   const ratio = score && base && base > 0 ? Math.floor(score / base) : 0;
-  const intro = ratio >= 2 ? ratio.toLocaleString('fr-FR') + ' fois ta médiane. ' : '';
-  const text = (post.caption || '').replace(/https?:\/\/\S+/g, '');
-  const temp = text.match(
-    /il (?:fait|faisait) (-?\d+(?:[.,]\d+)?)\s*(?:degr[ée]s?|°C?)\s+[aà] ([A-ZÀ-Ü][\p{L}-]{1,24})\b/iu,
+  if (ratio >= 2)
+    return (
+      ratio.toLocaleString('fr-FR') +
+      (net === 'linkedin' ? ' fois plus d’interactions que d’habitude.' : ' fois plus de vues que d’habitude.')
+    );
+  if (post.caption?.includes('?')) return 'Réponds à cette question en vidéo.';
+  return 'Garde le sujet et change la première phrase.';
+}
+
+function PostFace({ post }: { post: ProfileTile }) {
+  const [failed, setFailed] = useState(false);
+  return post.thumb && !failed && !post.textOnly ? (
+    <img alt="" src={post.thumb} onError={() => setFailed(true)} />
+  ) : null;
+}
+
+function Result({ post, net, focus, hook }: { post: ProfileTile; net: string; focus: string; hook?: string }) {
+  const title =
+    post.caption
+      ?.replace(/https?:\/\/\S+/g, '')
+      .trim()
+      .split('\n')[0] || 'Ton prochain post';
+  const temp = title.match(
+    /il (?:fait|faisait) (-?\d+(?:[.,]\d+)?)\s*(?:degr[ée]s?|°C?)\s+[aà] ([A-ZÀ-Ü][\p{L}-]{1,24})/iu,
   );
-  if (temp) return intro + '« À ton avis, il faisait combien à ' + temp[2] + ' ce jour-là ? »';
-  if (/\?/.test(text)) return intro + 'Donne deux réponses et laisse ton public choisir.';
-  if (/\b(?:guide|checklist|modèle|ebook)\b/i.test(text))
-    return intro + 'Montre un extrait de ta ressource dans le prochain post.';
-  const amount = text.match(
+  const amount = title.match(
     /\b\d+(?:[.,]\d+)?\s*(?:%|€|euros?\b|jours?\b|heures?\b|ans?\b|mois\b|abonnés?\b|vues?\b)/i,
   );
-  if (amount) return intro + 'Fais deviner « ' + amount[0] + ' » avant de donner la réponse.';
-  if (/\b(?:arnaque|erreurs?|pièges?|mythes?)\b/i.test(text))
-    return intro + 'Fais voter ton public. « Vrai ou faux ? » Puis montre la preuve.';
-  return intro + 'Reprends le sujet en FAQ, puis en classement.';
+  const answer = temp ? temp[1] + ' °C' : amount?.[0];
+  const keyword = title.match(/\bcommente[rz]?\s+[«“"]?([A-ZÀ-Ü0-9]{2,14})\b/i)?.[1]?.toUpperCase();
+  const invite = focus === 'welcome' || focus === 'keyword' || focus === 'offer';
+  if (invite)
+    return (
+      <div className="ep-story-chat">
+        <strong>
+          {focus === 'welcome'
+            ? 'Nouvel abonné'
+            : focus === 'keyword'
+              ? 'Commentaire · ' + (keyword || 'GUIDE')
+              : 'Invitation'}
+        </strong>
+        <p>
+          {focus === 'welcome'
+            ? 'Merci de me suivre ! Quel sujet t’intéresse ?'
+            : focus === 'keyword'
+              ? 'Voici la ressource que tu as demandée.'
+              : 'Tu veux en parler en privé ?'}
+        </p>
+        <span>
+          <Send size={12} /> {focus === 'offer' ? 'Fin de ton post' : 'Message automatique'}
+        </span>
+      </div>
+    );
+  if (focus === 'interview' || focus === 'routine' || focus === 'repost')
+    return (
+      <div className="ep-story-week">
+        <strong>{focus === 'interview' ? 'Interview IA' : 'Calendrier'}</strong>
+        {['Lun', 'Mer', 'Ven'].map((day, i) => (
+          <div key={day}>
+            <b>{day}</b>
+            <span>
+              <Play size={11} fill="currentColor" />
+              {focus === 'repost' ? 'Relance' : 'Extrait'} {i + 1}
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  if (focus === 'cascade' || focus === 'nets' || focus === 'publish')
+    return (
+      <div className="ep-story-share">
+        <strong>Un même sujet</strong>
+        {(net === 'linkedin'
+          ? ['Instagram', 'YouTube', 'Threads']
+          : net === 'youtube'
+            ? ['Instagram', 'LinkedIn', 'Threads']
+            : net === 'instagram'
+              ? ['LinkedIn', 'YouTube', 'Threads']
+              : ['LinkedIn', 'YouTube', 'Instagram']
+        )
+          .filter((x) => x.toLowerCase() !== net)
+          .map((name) => (
+            <div key={name}>
+              <b data-name={name}>
+                {name === 'LinkedIn' ? (
+                  'in'
+                ) : name === 'Instagram' ? (
+                  <Instagram size={14} />
+                ) : name === 'YouTube' ? (
+                  <Play size={12} fill="white" />
+                ) : (
+                  '@'
+                )}
+              </b>
+              {name}
+              <Check size={14} />
+            </div>
+          ))}
+      </div>
+    );
+  const ranked = title.match(
+    /^(?:les )?(\d+) (erreurs?|astuces?|conseils?|outils?|raisons?|idées?|étapes?|secrets?)/i,
+  );
+  if (focus === 'ideas' || (ranked && !answer && !hook))
+    return (
+      <div className="ep-story-week">
+        <strong>{focus === 'ideas' ? '3 angles à tester' : 'Ton classement'}</strong>
+        {(focus === 'ideas'
+          ? ['Un conseil', 'Une réaction', 'Une question']
+          : ['À éviter', 'À corriger', 'En priorité']
+        ).map((item, i) => (
+          <div key={item}>
+            <b>#{3 - i}</b>
+            <span>{item}</span>
+          </div>
+        ))}
+      </div>
+    );
+  if (!answer && !hook && !title.includes('?'))
+    return (
+      <div className="ep-story-reel ep-vote">
+        <PostFace post={post} />
+        <strong>Fais voter ton public</strong>
+        <p>Et toi, tu en penses quoi ?</p>
+        <b>
+          <span>Pour</span>
+          <span>Contre</span>
+        </b>
+      </div>
+    );
+  const question = temp
+    ? 'Il faisait combien à ' + temp[2] + ' ce jour-là ?'
+    : amount
+      ? title.replace(amount[0], '___')
+      : hook || title;
+  return (
+    <div className="ep-story-reel">
+      <PostFace post={post} />
+      <strong>
+        {answer
+          ? 'Devine'
+          : hook
+            ? 'Nouvelle accroche'
+            : title.includes('?')
+              ? 'Question du jour'
+              : 'Ton prochain Reel'}
+      </strong>
+      <p>{question}</p>
+      <b>{answer || (hook ? 'À toi de deviner' : title.includes('?') ? 'Ton avis ?' : 'Pour ou contre ?')}</b>
+    </div>
+  );
+}
+
+function PostStory({ post, net, focus, hook }: { post: ProfileTile; net: string; focus: string; hook?: string }) {
+  const count = metric(post, net);
+  return (
+    <div className="ep-story" aria-label="Exemple de transformation">
+      <div className="ep-source">
+        <p>{post.caption || 'Ton post'}</p>
+        <PostFace post={post} />
+        <span>
+          {count ? count.toLocaleString('fr-FR') + (net === 'linkedin' ? ' interactions' : ' vues') : focus==='ideas'?'Inspiration':'Ton post'}
+        </span>
+      </div>
+      <div className="ep-transfer">
+        <ArrowRight strokeWidth={2.6} />
+      </div>
+      <div className="ep-result-preview">
+        <Result post={post} net={net} focus={focus} hook={hook} />
+      </div>
+    </div>
+  );
 }
 
 export default function ProfileStrip({
   posts,
   net,
   selected,
+  focus = 'formats',
+  hook,
   onSelect,
 }: {
   posts: ProfileTile[];
   net: string;
   selected: number;
+  focus?: string;
+  hook?: string;
   onSelect: (index: number) => void;
 }) {
   const items = posts.filter((p) => p && (p.thumb || p.caption)).slice(0, 3);
   const active = items[selected] ? selected : 0;
   if (!items.length) return null;
-  const caption = items[active].caption?.replace(/https?:\/\/\S+/g, '').trim();
+
   return (
     <figure className="ep-strip">
-      <div role="group" aria-label="Tes publications">
-        {items.map((post, i) => (
-          <Tile
-            key={(post.thumb || post.caption || '') + i}
-            post={post}
-            net={net}
-            active={i === active}
-            select={() => onSelect(i)}
-            index={i}
-            only={items.length === 1}
-          />
-        ))}
-      </div>
-      <figcaption aria-live="polite">
-        <b>
-          {metric(items[active], net) != null ? (net === 'linkedin' ? 'Interactions' : 'Vues') : 'Publication'} ·{' '}
-          {active + 1}/{items.length}
-        </b>
-        {caption && <span key={active}>{caption}</span>}
-      </figcaption>
+      <PostStory
+        key={active + focus}
+        post={items[active]}
+        net={net}
+        focus={focus}
+        hook={active === 0 ? hook : undefined}
+      />
+      {items.length > 1 && (
+        <div role="group" aria-label={focus==="ideas"?"Idées de ta niche":"Tes publications"}>
+          {items.map((post, i) => (
+            <Tile
+              key={(post.thumb || post.caption || '') + i}
+              post={post}
+              net={net}
+              active={i === active}
+              select={() => onSelect(i)}
+              index={i}
+              only={items.length === 1}
+            />
+          ))}
+        </div>
+      )}
     </figure>
   );
 }
