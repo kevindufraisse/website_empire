@@ -10,11 +10,11 @@ import { NetDot } from './scenes2'
 
 const networks: Net[] = ['instagram','facebook','tiktok','youtube','linkedin','threads','twitter']
 const counts = [48100,15020,70800,28901,7210,3206,1890]
-const attempts = [8310,12500,6150,24300,18800,43000,11200,26800,13400,52000]
+const attempts = [84000,126000,61000,243000,188000,430000,112000,268000,134000,1250000]
 const trialDays = [1,2,4,5,7,8,10,11,13,14]
 const days = [2,10,19,27]
 /** Kevin, 22 décembre 2026 : un reel d'essai, c'est le même reel republié tant qu'il dépasse 1 000 vues, seul le hook change. */
-const trialHooks = ['Arrête de poster sans ça','Pourquoi tes vidéos plafonnent','L’erreur qui tue tes vues','Personne ne te dit ça','Ce que l’algo veut vraiment','Tes 3 premières secondes','Ce que j’aurais aimé savoir','Le secret des comptes qui percent','Refais ça demain matin','Pourquoi ça marche chez eux']
+const trialHooks = ['J’ai fait 1 M de vues sans monter','Arrête de poster comme ça','L’erreur qui tue 90 % de tes vues','Personne ne te dit ça sur Insta','Ce que l’algo ne te dira jamais','Tes 3 premières secondes sont nulles','Pourquoi tu plafonnes à 500 vues','Le secret des comptes à 1 M','Refais ça demain matin','De 0 à 100 000 abonnés']
 const trialVid = '/maquette-v5/tier-face'
 const reel = '/maquette-v5/clone-api.jpg'
 const number = (value: number) => value.toLocaleString('fr-FR')
