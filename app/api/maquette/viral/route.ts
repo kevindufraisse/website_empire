@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { visitorHeaders } from '@/lib/site-api'
 
 /**
  * Les reels qui percent sur un sujet, pour les outils de la maquette. Instagram d'abord ; TikTok seulement si Instagram
@@ -38,7 +39,7 @@ async function oneNet(q: string, net: string | null, ip: string): Promise<One> {
   if (hit && Date.now() - hit.at < 12 * 3600 * 1000) return { reels: hit.value, cached: true }
   if (tooMany(ip)) return { reels: [], reason: 'rate_limited', status: 429 }
   try {
-    const r = await fetch(`${EMPIRE_API}/api/public/viral-search?q=${enc(q)}${netQ}`, { headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(25_000), cache: 'no-store' })
+    const r = await fetch(`${EMPIRE_API}/api/public/viral-search?q=${enc(q)}${netQ}`, { headers: visitorHeaders(ip), signal: AbortSignal.timeout(25_000), cache: 'no-store' })
     if (r.status === 429) return { reels: [], reason: 'rate_limited', status: 429 }
     const j = (await r.json().catch(() => ({}))) as { reels?: Record<string, unknown>[]; reason?: string }
     const reels = (j.reels || [])

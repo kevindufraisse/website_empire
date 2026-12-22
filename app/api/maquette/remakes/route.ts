@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { visitorHeaders } from '@/lib/site-api'
 
 /**
  * Le reel d'un concurrent refait dans les 4 formats d'Empire (classement, devine, pour ou contre, questions),
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
   const ip = ipOf(req)
   if (tooMany(ip)) return NextResponse.json({ remakes: [], reason: 'rate_limited' }, { status: 429 })
   try {
-    const r = await fetch(`${EMPIRE_API}/api/public/reel-remakes?url=${enc(url.href)}${niche ? `&niche=${enc(niche)}` : ''}`, { headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(55_000), cache: 'no-store' })
+    const r = await fetch(`${EMPIRE_API}/api/public/reel-remakes?url=${enc(url.href)}${niche ? `&niche=${enc(niche)}` : ''}`, { headers: visitorHeaders(ip), signal: AbortSignal.timeout(55_000), cache: 'no-store' })
     if (r.status === 429) return NextResponse.json({ remakes: [], reason: 'rate_limited' }, { status: 429 })
     const j = (await r.json().catch(() => ({}))) as { remakes?: unknown; reason?: string }
     const remakes: Remake[] = Array.isArray(j.remakes)

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { visitorHeaders } from '@/lib/site-api'
 
 /**
  * Le transcript d'un reel (Instagram, TikTok, YouTube) : ce que dit le reel d'un concurrent que le visiteur
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < hit.ttl) return NextResponse.json({ lines: hit.value, cached: true })
   try {
-    const r = await fetch(`${EMPIRE_API}/api/public/reel-transcript?url=${enc(url.href)}`, { headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(32_000), cache: 'no-store' })
+    const r = await fetch(`${EMPIRE_API}/api/public/reel-transcript?url=${enc(url.href)}`, { headers: visitorHeaders(ip), signal: AbortSignal.timeout(32_000), cache: 'no-store' })
     if (r.status === 429) return NextResponse.json({ lines: [], reason: 'rate_limited' }, { status: 429 })
     const j = (await r.json().catch(() => ({}))) as { lines?: unknown; reason?: string }
     const lines: Line[] = Array.isArray(j.lines)
