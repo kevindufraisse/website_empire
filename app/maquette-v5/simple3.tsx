@@ -495,7 +495,7 @@ function SalesThumb({ kind, photo }: { kind: string; photo: string }) {
 }
 /** L'aperçu du format en cours, en grand, avant que le curseur le pose dans le calendrier. */
 function SalesPreview({ kind, photo, avatar, name }: { kind: string; photo: string; avatar: string; name: string }) {
-  const offer = 'Mon accompagnement · 150 €'
+  const offer = 'Mon accompagnement · 1 500 €'
   if (kind === 'story') return <div className="h-full w-[112px] rounded-[14px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] p-[3px]">
     <div className="relative h-full w-full overflow-hidden rounded-[11px]"><img src={photo} alt="" className="h-full w-full object-cover object-[50%_30%]"/>
       <span className="absolute inset-x-2 top-2 h-[2px] rounded bg-white/70"/>
@@ -538,12 +538,13 @@ export function SalesScene({ play, onDone }: SceneProps) {
   const weekly = still || step >= 4
   const current = SALES_FORMATS[Math.min(3, step)]
   const gone = landedStep === step && !weekly
-  const SALES_AT = [4, 6, 9, 11, 14]
+  const SALES_AT = [4, 11, 19, 28, 37]
+  const PRICE = 1500
   const sales = SALES_AT[placed]
   return <div className="absolute inset-0 overflow-hidden bg-[#101114] px-3 pt-11 text-white">
     <div className="flex items-center gap-2">
       <img alt="" src={photo} className="h-9 w-7 rounded-md object-cover object-[50%_30%]"/>
-      <div className="min-w-0 flex-1 leading-tight"><b className="block text-[14px] tracking-tight">Ton post qui a vendu</b><span className="text-[11px] text-[#7ee08a]">4 ventes · 600 €</span></div>
+      <div className="min-w-0 flex-1 leading-tight"><b className="block text-[14px] tracking-tight">Ton post qui a vendu</b><span className="text-[11px] text-[#7ee08a]">4 ventes · 6 000 €</span></div>
     </div>
     <p className="mt-3 text-[11px] font-semibold text-neutral-400">{weekly?'Tous les formats sont programmés':'Empire le décline en '+({story:'story',reel:'reel',carrousel:'carrousel',linkedin:'post LinkedIn'} as Record<string,string>)[current.key]}</p>
     <div className="relative mt-1.5 flex h-[196px] items-center justify-center overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_40%,rgba(218,252,104,0.10),rgba(255,255,255,0.03)_70%)] ring-1 ring-white/10">
@@ -574,7 +575,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2">
       <div className="rounded-xl bg-white/[0.06] px-3 py-2"><p className="text-[10px] text-neutral-400">Ventes ce mois</p><p className="text-[20px] font-extrabold tabular-nums"><Num key={'v'+placed} to={sales} from={SALES_AT[Math.max(0,placed-1)]} run={!still&&placed>0} ms={600}/></p></div>
-      <div className="rounded-xl bg-empire/15 px-3 py-2 ring-1 ring-empire/30"><p className="text-[10px] text-neutral-300">Chiffre d’affaires</p><p className="text-[20px] font-extrabold tabular-nums text-empire"><Num key={'c'+placed} to={sales*150} from={SALES_AT[Math.max(0,placed-1)]*150} run={!still&&placed>0} ms={700}/> €</p></div>
+      <div className="rounded-xl bg-empire/15 px-3 py-2 ring-1 ring-empire/30"><p className="text-[10px] text-neutral-300">Chiffre d’affaires</p><p className="text-[20px] font-extrabold tabular-nums text-empire"><Num key={'c'+placed} to={sales*PRICE} from={SALES_AT[Math.max(0,placed-1)]*PRICE} run={!still&&placed>0} ms={700}/> €</p></div>
     </div>
   </div>
 }
