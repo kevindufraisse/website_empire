@@ -49,7 +49,7 @@ export async function startSiteCheckout(plan: string): Promise<string | null> {
   }
 }
 export type Plan5Id = typeof PLANS5[number]['id']
-export const euro = (n: number) => `${n.toLocaleString('fr-FR').replace(/ /g, ' ')} €`
+export const euro = (n: number) => `${n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')}\u00a0€`
 
 /**
  * `steady` : le fond apparaît d'un coup. Pour les fenêtres qui s'enchaînent (analyse, offres, QR code) :
@@ -249,6 +249,7 @@ export function TrialGate({ ask, action, handle, email, take, onClose }: { ask: 
   const [err, setErr] = useState('')
   const trial = useTrialState()
   const gone = trial !== 'ouverte'
+  const season = useSeasonName()
   const base = offerById('idees')
   const need = action ? offerById(ACTION_FEATURE[action].offer) : base
   const pay = async () => {
@@ -265,21 +266,21 @@ export function TrialGate({ ask, action, handle, email, take, onClose }: { ask: 
     <Modal onClose={onClose} steady>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.14),transparent_70%)]" />
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }} className="relative">
-        <Eyebrow>{ask ? <>Pour {ask.label}</> : 'Ton Empire est prêt'}</Eyebrow>
+        <Eyebrow>{ask ? <>Pour {ask.label}</> : gone ? 'Ton abonnement' : 'Commence avec Empire'}</Eyebrow>
         <div className="offer-glow mt-4">
           <div className="bg-[#0f1114] p-5 sm:p-6">
-            {!gone && <p className="mb-2 inline-flex rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black">{seasonOfferName()}</p>}
+            {!gone && <p className="mb-2 inline-flex rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black">{season}</p>}
             <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">{gone ? base.name : 'Tout Empire pendant 7 jours'}</p>
-            <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.6rem] font-extrabold leading-none tracking-[-0.04em] text-white">49 €</span>{gone ? <span className="text-lg text-neutral-400">/mois</span> : <s className="text-lg text-neutral-500">499 €</s>}</p>
+            <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.6rem] font-extrabold leading-none tracking-[-0.04em] text-white">49 €</span>{gone ? <span className="text-lg text-neutral-400">/mois</span> : <s className="text-lg text-neutral-500">499&nbsp;€</s>}</p>
             {trial === 'finie' && <p className="mt-2 text-[13px] text-neutral-400">{TRIAL_OVER}</p>}
             {gone && need.id !== 'idees' && <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-[13px] leading-snug text-neutral-200">Cette fonction est incluse dans {need.name}. <a href={`/tarifs#tarif-${need.id}`} className="font-semibold text-empire underline underline-offset-4">Voir l’offre {need.name}</a></p>}
             <ul className="mt-4 grid gap-2 text-[14px] text-neutral-200">
-              {(gone ? TRIAL_OVER_POINTS : ['Tout ce que tu as vu dans ton analyse, débloqué tout de suite', 'Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus', 'Sans engagement, résiliable quand tu veux']).map((x) => (
+              {(gone ? TRIAL_OVER_POINTS : [email ? 'Tout ce que tu as vu dans ton analyse, débloqué tout de suite' : 'Toutes les fonctions d’Empire, débloquées tout de suite', 'Ensuite tu restes sur Idées en vues à 49\u00a0€/mois, ou tu passes au-dessus', 'Sans engagement, résiliable quand tu veux']).map((x) => (
                 <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-empire" />{x}</li>
               ))}
             </ul>
             <button type="button" onClick={pay} disabled={paying} className="offer-shine offer-pulse mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3.5 text-[15px] font-extrabold text-black transition hover:brightness-110 disabled:opacity-70">
-              {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Débloquer pour 49 € <ArrowRight className="h-4 w-4" />
+              {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Débloquer pour 49&nbsp;€ <ArrowRight className="h-4 w-4" />
             </button>
             {err && <p className="mt-2 text-[13px] text-red-400">{err}</p>}
           </div>
@@ -348,6 +349,19 @@ export function useTrialState(): TrialState {
     return () => { clearInterval(t); window.removeEventListener('storage', read); window.removeEventListener('pageshow', read); window.removeEventListener('focus', read) }
   }, [])
   return state
+}
+/**
+ * Le nom de l'offre du moment. La page est fabriquée à la compilation : le premier rendu prend le mois de la compilation
+ * (le même au serveur et au navigateur), puis le navigateur met le mois du jour.
+ */
+export function useSeasonName(): string {
+  const [name, setName] = useState(() => {
+    const built = new Date(Number(process.env.NEXT_PUBLIC_BUILD_TIME) || Date.now())
+    // Le mois en temps universel : le fuseau du serveur et celui du visiteur ne donnent pas toujours le même.
+    return seasonOfferName(new Date(built.getUTCFullYear(), built.getUTCMonth(), 15))
+  })
+  useEffect(() => { setName(seasonOfferName()) }, [])
+  return name
 }
 function useNow() {
   const [now, setNow] = useState(() => Date.now())

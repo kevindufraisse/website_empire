@@ -17,7 +17,7 @@ import { NetDot } from './scenes2'
 const A = '/maquette-v5'
 const CREAM = '#f4f4f0'
 const POP = { type: 'spring', stiffness: 320, damping: 20 } as const
-const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')
+const fr = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
 
 function Head({ children, sub }: { children: ReactNode; sub?: string }) {
   return (

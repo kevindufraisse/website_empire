@@ -11,6 +11,9 @@ import { openCookiePreferences } from '@/lib/marketingConsent'
 import { trackAmplitude } from '@/lib/amplitude'
 import { CTA_PRIMARY, CTA_SECONDARY, TrialReassurance } from '@/components/ui/cta'
 
+/** L'année de la compilation : la même au serveur et au navigateur, sinon React redessine toute la page. */
+const YEAR = new Date(Number(process.env.NEXT_PUBLIC_BUILD_TIME) || Date.now()).getUTCFullYear()
+
 export default function Footer() {
   const { t, lang } = useLanguage()
   const { autopilot } = useAutopilot()
@@ -55,7 +58,7 @@ export default function Footer() {
             </button>
           )}
         </nav>
-        <p className="mt-2 text-xs text-neutral-400">© {new Date().getFullYear()} Empire Internet. {lang === 'fr' ? 'Tous droits réservés.' : 'All rights reserved.'}</p>
+        <p className="mt-2 text-xs text-neutral-400">© {YEAR} Empire Internet. {lang === 'fr' ? 'Tous droits réservés.' : 'All rights reserved.'}</p>
       </footer>
     )
   }
@@ -132,7 +135,7 @@ export default function Footer() {
         {/* Bottom */}
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-3 sm:gap-4 text-sm text-neutral-400">
-            <p>© {new Date().getFullYear()} Empire Internet. {lang === 'fr' ? 'Tous droits réservés.' : 'All rights reserved.'}</p>
+            <p>© {YEAR} Empire Internet. {lang === 'fr' ? 'Tous droits réservés.' : 'All rights reserved.'}</p>
             <span className="hidden sm:inline text-neutral-400" aria-hidden>
               ·
             </span>

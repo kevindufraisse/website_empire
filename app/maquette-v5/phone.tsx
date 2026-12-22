@@ -255,7 +255,7 @@ export function Count({ to, ms = 1100, delay = 0 }: { to: number; ms?: number; d
   const from = Math.round(to * 0.6)
   const ref = useRef<HTMLSpanElement>(null)
   const still = useMotionPreference()
-  const format = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, ' ')
+  const format = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -314,7 +314,7 @@ export function MediaLoading() {
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-hidden bg-gradient-to-b from-[#1a1a1d] to-[#0e0e10]">
       <motion.span className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" animate={{ x: ['-100%', '250%'] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }} />
       <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#dafc68] border-t-transparent" />
-      <span className="text-[10px] font-semibold text-white/60">Chargement de l’exemple · {Math.max(1, 3 - s)} s</span>
+      <span className="text-[10px] font-semibold text-white/60">Chargement de l’exemple · {Math.max(1, 3 - s)} seconde{3 - s > 1 ? 's' : ''}</span>
     </div>
   )
 }
@@ -389,7 +389,7 @@ export function DmHeader({ name }: { name: string }) {
 }
 
 function DmInput() {
-  return <div className="mx-3 mb-3 flex items-center rounded-full border border-neutral-300 px-4 py-2.5 text-[11.5px] text-neutral-400">Votre message…</div>
+  return <div className="mx-3 mb-3 flex items-center rounded-full border border-neutral-300 px-4 py-2.5 text-[11.5px] text-neutral-400">Ton message…</div>
 }
 
 export function Bubble({ me = false, children, delay = 0 }: { me?: boolean; children: ReactNode; delay?: number }) {
@@ -481,7 +481,7 @@ export function WelcomeScene({ play, onDone }: SceneProps) {
             </div>
             {typing && <Rise className="mx-4 mb-1.5 text-[10px] font-semibold text-neutral-500">Empire écrit ton message d’accueil…</Rise>}
             <div data-cur="hello-input" className={`mx-3 mb-3 flex items-end gap-2 rounded-[22px] border px-3.5 py-2 text-[12px] leading-snug transition-colors ${typing ? 'border-[#3797f0]' : 'border-neutral-300'}`}>
-              <p className="min-h-[20px] flex-1 py-0.5">{typing ? <Typed text={HELLO} speed={18} delay={1150} /> : <span className="text-neutral-400">Votre message…</span>}</p>
+              <p className="min-h-[20px] flex-1 py-0.5">{typing ? <Typed text={HELLO} speed={18} delay={1150} /> : <span className="text-neutral-400">Ton message…</span>}</p>
               <span data-cur="hello-send" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${typing ? 'bg-[#3797f0] text-white' : 'bg-neutral-100 text-neutral-300'}`}><ArrowUp size={15} /></span>
             </div>
             {s === 1 && !typed1 && <Aim to="hello-input" from={[150, 330]} delay={0.2} duration={0.8} dx={70} />}

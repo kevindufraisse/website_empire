@@ -19,7 +19,9 @@ const ease = [0.22, 1, 0.36, 1] as const
 const INK = '#17191c'
 const W = 300
 const H = 620
-const fr = (n: number) => Math.round(n).toLocaleString('fr-FR').replace(/\u202f/g, ' ')
+const fr = (n: number) => Math.round(n).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
+/** « 1 vue », « 2 vues » : un nombre et son mot, accordés. */
+const nb = (n: number, word: string) => `${fr(n)} ${word}${n > 1 ? 's' : ''}`
 
 export type ScenePost = { thumb?: string | null; video?: string | null; views?: number | null; caption?: string; likes?: number | null; comments?: number | null; textOnly?: boolean }
 export type SceneProfile = { photo?: string | null; name?: string; handle: string }
@@ -190,8 +192,8 @@ export function RepostScene({ post, profile, net, on }: { post: ScenePost; profi
             <div className="flex h-[42px] items-center gap-2 border-t border-black/[0.05] px-3">
               <Dot n={n} />
               {li
-                ? <span className="ml-auto flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold tabular-nums"><ThumbsUp size={13} className="text-[#0a66c2]" />{fr(post.likes || 0)} réactions</span>
-                : <span className="ml-auto whitespace-nowrap text-[13px] font-semibold tabular-nums">{fr(post.views || 0)} vues</span>}
+                ? <span className="ml-auto flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold tabular-nums"><ThumbsUp size={13} className="text-[#0a66c2]" />{nb(post.likes || 0, 'réaction')}</span>
+                : <span className="ml-auto whitespace-nowrap text-[13px] font-semibold tabular-nums">{nb(post.views || 0, 'vue')}</span>}
             </div>
           </motion.div>
         </Boom>
@@ -230,7 +232,7 @@ function ReelTile({ post, className = '', label }: { post: ScenePost; className?
     <div className={`relative overflow-hidden rounded-2xl bg-[#111] shadow-[0_18px_40px_rgba(0,0,0,0.25)] ${className}`}>
       <Media post={post} />
       {label}
-      {post.views ? <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-bold text-white">{fr(post.views)} vues</span> : null}
+      {post.views ? <span className="absolute bottom-2 left-1.5 whitespace-nowrap rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white">{nb(post.views, 'vue')}</span> : null}
     </div>
   )
 }
@@ -374,7 +376,7 @@ export function WatchScene({ items, on }: { items: SceneRival[]; on: boolean }) 
             <div className="min-w-0 py-0.5">
               <p className="flex items-center gap-1.5 text-[12.5px] font-semibold"><Face src={c.photo} size={16} /><span className="truncate">@{c.handle}</span></p>
               {c.caption ? <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-neutral-600">{c.caption}</p> : null}
-              {c.views ? <span className="mt-1.5 inline-block rounded-full bg-[#111] px-2 py-0.5 text-[11px] font-bold text-white">{fr(c.views)} vues</span> : null}
+              {c.views ? <span className="mt-1.5 inline-block rounded-full bg-[#111] px-2 py-0.5 text-[11px] font-bold text-white">{nb(c.views, 'vue')}</span> : null}
             </div>
           </motion.div>
         ))}
@@ -402,7 +404,7 @@ function WatchGrid({ items, on }: { items: SceneRival[]; on: boolean }) {
               <div className="relative h-[150px] overflow-hidden rounded-xl bg-[#111]">
                 <Media post={{ thumb: c.thumb, video: c.video }} />
                 <span className="absolute left-1.5 top-1.5 flex max-w-[calc(100%-12px)] items-center gap-1 rounded-full bg-black/60 py-0.5 pl-0.5 pr-1.5 text-[9px] font-semibold text-white backdrop-blur"><Face src={c.photo} size={13} /><span className="truncate">@{c.handle}</span></span>
-                {c.views ? <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white">{fr(c.views)} vues</span> : null}
+                {c.views ? <span className="absolute bottom-1.5 left-1 whitespace-nowrap rounded-full bg-black/75 px-1 py-0.5 text-[9px] font-bold text-white">{nb(c.views, 'vue')}</span> : null}
                 {c.url ? <span className="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm"><Play size={13} fill="currentColor" className="ml-0.5" /></span> : null}
               </div>
               {say ? <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-neutral-700">{say}</p> : null}
@@ -438,7 +440,7 @@ export function IdeasScene({ items, on }: { items: SceneIdea[]; on: boolean }) {
           <motion.div key={`${it.reel.url || i}`} initial={false} animate={{ opacity: s > i ? 1 : 0, y: s > i ? 0 : 14 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }} className={`${card} flex gap-2.5 p-2`}>
             <div className="relative h-[82px] w-[56px] shrink-0 overflow-hidden rounded-lg bg-[#111]">
               <Media post={{ thumb: it.reel.thumb, video: it.reel.video }} />
-              {it.reel.views ? <span className="absolute bottom-1 left-1 rounded-full bg-black/75 px-1 py-px text-[8.5px] font-bold text-white">{fr(it.reel.views)} vues</span> : null}
+              {it.reel.views ? <span className="absolute bottom-1 left-1 whitespace-nowrap rounded-full bg-black/75 px-1 py-px text-[8.5px] font-bold text-white">{nb(it.reel.views, 'vue')}</span> : null}
             </div>
             <div className="min-w-0 py-0.5">
               <span className="inline-block rounded-full bg-[#111] px-2 py-0.5 text-[9.5px] font-bold text-white">{FORME_LABEL[it.forme]}</span>
@@ -575,7 +577,7 @@ export function WelcomeScene({ profile, net, on }: { profile: SceneProfile; net?
         <Dot n="linkedin" size={18} />
       </div>
       <motion.p initial={false} animate={{ opacity: s >= 1 ? 1 : 0 }} className="absolute inset-x-4 bottom-[220px] text-center text-[10.5px] text-neutral-500">
-        <b className="font-semibold text-neutral-700">Nouvel abonné</b> vient de s’abonner à vous · Aujourd’hui
+        <b className="font-semibold text-neutral-700">Nouvel abonné</b> vient de s’abonner à toi · Aujourd’hui
       </motion.p>
       <motion.div initial={false} animate={{ opacity: s >= 2 ? 1 : 0, y: s >= 2 ? 0 : 8 }} transition={{ duration: 0.3 }} className="absolute inset-x-4 bottom-[92px] flex gap-2.5">
         <Face src={profile.photo} size={34} />
@@ -658,7 +660,7 @@ export function LinkedInPostScene({ post, profile, on }: { post: SceneLinkedInPo
             {post.image ? <img src={post.image} alt="" className="mt-2 h-[96px] w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : null}
             <div className="mt-1.5 flex items-center justify-between border-t border-black/[0.06] px-2.5 py-1.5 text-[11px] text-neutral-600">
               <span className="flex items-center gap-1"><ThumbsUp size={12} className="text-[#0a66c2]" /><b className="text-black">{fr(post.likes)}</b></span>
-              {post.comments ? <span>{fr(post.comments)} commentaires</span> : null}
+              {post.comments ? <span>{nb(post.comments, 'commentaire')}</span> : null}
             </div>
           </div>
         </Boom>
@@ -714,7 +716,7 @@ export function BridgeScene({ bridge, on }: { bridge: SceneBridge; on: boolean }
               <div className="absolute inset-x-[5%] top-[15.625%]">
                 <p className="break-words bg-black px-2 py-1.5 text-center text-[11px] font-black leading-tight text-white">{b.titre}</p>
               </div>
-              {b.reel.views ? <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2 py-0.5 text-[10.5px] font-bold text-white">{fr(b.reel.views)} vues</span> : null}
+              {b.reel.views ? <span className="absolute bottom-2 left-2 whitespace-nowrap rounded-full bg-black/75 px-2 py-0.5 text-[10.5px] font-bold text-white">{nb(b.reel.views, 'vue')}</span> : null}
             </div>
           </Boom>
         </motion.div>

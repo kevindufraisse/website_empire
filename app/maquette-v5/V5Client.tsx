@@ -19,12 +19,12 @@ import { usePreview } from './previewSlots'
 import { MonthlyEstimate, Savings } from './savings'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { OfferGate, TrialGate, useTrialState, PLANS5, type Plan5Id, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+import { OfferGate, TrialGate, useSeasonName, useTrialState, PLANS5, type Plan5Id, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
 
 /** Un seul prix sur le site : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € » (Kevin, 16 décembre 2026). Passé 48 heures, 49 € ouvre Idées en vues seule (useTrialState). false remet la grille des 3 offres. */
 const SINGLE_PRICE = true
 import { FilmSheet, type FilmAsk } from './film'
-import { ACTION_FEATURE, contextOffer, maxOffer, offerById, savedEmail, seasonOfferName, type ActionKey, type OfferId } from './offers'
+import { ACTION_FEATURE, contextOffer, maxOffer, offerById, savedEmail, type ActionKey, type OfferId } from './offers'
 import { median } from './insight'
 import { AnalysisSheet, LiveReveal, ReelWall } from './reveal'
 import { MonthBeforeAfter } from './month'
@@ -101,7 +101,7 @@ const TABS: Tab[] = [
       { id: 'autoreact', gain: 'Filme-toi une fois, sois sur toutes les vidéos virales d’Internet', cta: 'Automatiser mes réactions', label: 'Réaction automatique', icon: RotateCw, a: 'Empire réutilise ta prise au-dessus de chaque reel.', b: 'Empire pose cette prise enregistrée sur chaque vidéo virale que tu choisis, sans refilmer.', usage: 'Tu filmes une seule prise de 2 minutes en regardant ton téléphone. Ensuite, chaque vidéo virale que tu envoies à Empire devient une réaction : ta tête en haut, la vidéo en bas, montée toute seule et rangée dans ton calendrier. Inclus dans Vues en abonnés.', result: 'Une prise, toutes les vidéos', durations: D_AUTOREAC_HOME, Scene: AutoReactHomeScene },
       { id: 'formats', gain: 'Une idée, quatre Reels', cta: 'Décliner mon idée', label: 'Formats qui percent', icon: LayoutGrid, a: 'Empire reprend le sujet d’un Reel viral et le décline en FAQ, tier list, « pour ou contre » et post illustré.', b: 'Tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton idée, ou ton post qui a le plus marché, et la met dans les formats qui font le plus de vues sur Internet. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats viraux, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
       { id: 'long', gain: 'Fais-toi interviewer par l’IA', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu préfères un autre format long ? Notre équipe s’occupe du montage et découpe les meilleurs moments.', b: 'Montage et découpage inclus : une vingtaine de contenus, prêts dans ton calendrier.', usage: 'L’IA te pose les questions. Tu peux aussi envoyer une vidéo déjà tournée, une tier list, une réaction ou un cours. Ta monteuse découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
-      { id: 'mcp', gain: 'Pilote Empire en une phrase, depuis Claude', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain 8 h », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
+      { id: 'mcp', gain: 'Pilote Empire en une phrase, depuis Claude', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain à 8 heures », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
     ],
   },
   {
@@ -119,7 +119,7 @@ const TABS: Tab[] = [
       { id: 'welcome', gain: 'Un message automatique à chaque nouvel abonné', cta: 'Accueillir mes nouveaux abonnés', label: 'Bienvenue aux abonnés', icon: Hand, a: 'Empire envoie ton message et classe les réponses dans tes prospects.', b: 'Sa réponse arrive rangée dans tes leads.', usage: 'Tu écris ton message une fois. Empire l’envoie à chaque nouvel abonné, et sa réponse crée un lead rangé pour toi.', result: '263 abonnés accueillis ce mois', tool: 'welcome', durations: D_WELCOME, Scene: WelcomeScene },
       { id: 'sales', gain: 'Automatise tes posts de vente', cta: 'Lancer mes posts de vente', label: 'Posts de vente automatiques', icon: ShoppingBag, a: 'Un post a généré des ventes ? Programme-le chaque semaine, en story, en carrousel ou sur LinkedIn.', b: 'Sans que tu les reprogrammes.', usage: 'Tu choisis ce qu’Empire publie pour vendre : carrousel, reel, post ou story de vente, avec ton mot à commenter. Empire les range dans ton calendrier et les republie chaque semaine, sur tous tes réseaux.', result: '3 republications programmées', tool: 'salesrepost', durations: D_SALES, Scene: SalesScene },
       { id: 'keyword', gain: 'Un commentaire, un message privé', cta: 'Choisir mon mot-clé', label: 'Commentaire vers DM', icon: MessageSquare, a: 'Un mot-clé en commentaire déclenche un DM. Empire envoie ta ressource et ajoute le contact à tes prospects.', b: 'Empire lui envoie ta ressource en privé et récupère son email.', usage: 'Tu choisis un mot-clé. Dès que quelqu’un le commente, Empire répond sous le commentaire, vérifie l’abonnement, demande l’email et envoie ta ressource en privé.', result: '214 messages envoyés, 0 à la main', tool: 'magnet', payload: { keyword: 'PROMPT' }, durations: D_KEYWORD, Scene: KeywordScene },
-      { id: 'mail', gain: 'Transforme ton meilleur reel en newsletter', cta: 'Écrire ma newsletter', label: 'Newsletter de vente', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, gratuit, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
+      { id: 'mail', gain: 'Transforme ton meilleur reel en newsletter', cta: 'Écrire ma newsletter', label: 'Newsletter de vente', icon: Mail, a: 'Ton meilleur reel devient une newsletter.', b: 'Publiée sur Substack en un clic, avec ton lien suivi.', usage: 'Empire écrit ta newsletter à partir de ton reel. Tu la sélectionnes dans ton calendrier, tu cliques Publier : elle part sur Substack, avec ton lien suivi jusqu’au rendez-vous.', result: '64 clics, 4 rendez-vous', durations: D_MAIL, Scene: MailScene },
       { id: 'link', gain: 'Chaque lien suivi, tes posts les plus rentables republiés', cta: 'Activer la promotion automatique', label: 'Liens suivis', icon: LinkIcon, a: 'Ton lien finit chaque post, chaque clic est compté.', b: 'Empire republie les posts qui ont le plus cliqué et le plus vendu.', usage: 'Tu actives la promotion automatique une fois. Empire ajoute ton lien à la fin de chaque post, et chaque clic est compté, jusqu’au rendez-vous et à la vente que ça te rapporte.', result: '37 clics, 3 rendez-vous, 1 vente', tool: 'link', durations: D_LINK, Scene: LinkScene },
     ],
   },
@@ -206,7 +206,7 @@ function AccountField({ onGo, cta = 'Analyser mon compte', hint = false, stacked
       {hint && <StartHint />}
       <form onSubmit={(e) => { e.preventDefault(); submit() }} className={`flex w-full flex-col gap-2 rounded-2xl border border-empire/50 bg-[#101012] p-2 text-left shadow-[0_0_0_5px_rgba(218,252,104,0.07),0_24px_60px_rgba(0,0,0,0.55)] focus-within:border-empire ${stacked ? '' : 'sm:flex-row sm:items-center'}`}>
         <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
-          <input value={h} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" onPaste={() => { pasted.current = true }} onChange={(e) => { setH(e.target.value); if (netOf(e.target.value)) setPicked(null) }} placeholder="@toncompte ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url" enterKeyHint="go" className="min-w-0 flex-1 bg-transparent py-3 text-base text-white placeholder:text-neutral-500 focus:outline-none sm:text-lg" />
+          <input value={h} aria-label="Ton compte Instagram, TikTok, LinkedIn ou YouTube" onPaste={() => { pasted.current = true }} onChange={(e) => { setH(e.target.value); if (netOf(e.target.value)) setPicked(null) }} placeholder="@toncompte ou ton lien" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url" enterKeyHint="go" className="min-w-0 flex-1 bg-transparent py-3 text-base text-white placeholder:text-neutral-500 max-[389px]:placeholder:text-[13px] max-[359px]:placeholder:text-[11px] focus:outline-none sm:text-lg" />
           <span role="radiogroup" aria-label="Réseau" className="flex shrink-0 items-center gap-0.5 [&_svg]:h-5 [&_svg]:w-5">
             {ACC_NETS.map(({ n }) => (
               <button key={n} type="button" role="radio" aria-checked={typed && n === net} aria-label={n} onClick={() => setPicked(n)} className={`rounded-md p-0.5 transition ${typed && n === net ? 'opacity-100 ring-2 ring-empire' : typed ? 'opacity-25 hover:opacity-70' : 'opacity-60'}`}><NetIcon n={n as Net} /></button>
@@ -553,7 +553,7 @@ function CreatorPill() {
           <img key={c.name} src={c.img} alt={c.name} title={c.name} className={`h-6 w-6 rounded-full border-2 border-[#121216] bg-neutral-800 object-cover sm:h-7 sm:w-7 ${i >= 4 ? 'hidden sm:block' : i >= 2 ? 'max-[359px]:hidden' : ''}`} loading="eager" width={28} height={28} />
         ))}
       </div>
-      <span className="whitespace-nowrap text-left text-[11px] leading-snug max-[359px]:text-[10px] text-neutral-300 sm:text-[13px]">Le système des plus gros créateurs du monde</span>
+      <span className="whitespace-nowrap text-left text-[11px] leading-snug max-[389px]:text-[10px] text-neutral-300 sm:text-[13px]">Le système des plus gros créateurs du monde</span>
     </motion.div>
   )
 }
@@ -601,6 +601,7 @@ type AccountApi = {
 }
 
 function Hero({ trialGone, account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onReady, tagline, onMonth }: AccountApi) {
+  const season = useSeasonName()
   return (
     <section className="px-4 pb-14 pt-6 text-center sm:px-6 sm:pt-12 md:pb-20 md:pt-20">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
@@ -609,9 +610,9 @@ function Hero({ trialGone, account, profile, profileLoading, offer, onTakeOffer,
         <HeroSub />
         <div id="scan-anchor" className="mt-6 flex w-full scroll-mt-24 flex-col items-center sm:mt-9">
           {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AddAccountArrow /><AccountField onGo={onGo} /><ReelWall /></>}
-          {onTakeOffer && <button type="button" onClick={onTakeOffer} suppressHydrationWarning
+          {onTakeOffer && <button type="button" onClick={onTakeOffer}
             className="mt-4 inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl border border-empire/35 bg-empire/[.08] px-4 text-sm font-semibold text-empire transition hover:bg-empire/15 active:scale-[.98]">
-            <span>{trialGone ? offerById('idees').name : seasonOfferName()} · Découvrir</span><ArrowRight size={16} />
+            <span>{trialGone ? offerById('idees').name : season} · Découvrir</span><ArrowRight size={16} />
           </button>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
           {account && (profile || profileLoading) && <LiveReveal key={account.net + account.handle} onReady={onReady} profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
@@ -1202,7 +1203,7 @@ function FeaturesMenu({ onPick }: { onPick: (tab: TabId, line: string) => void }
   return (
     <div ref={ref}>
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-neutral-300 hover:text-white md:px-3">
-        <span className="max-[400px]:sr-only">Fonctionnalités</span><LayoutGrid className="h-5 w-5 min-[401px]:hidden" /> <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
+        <span className="max-[479px]:sr-only">Fonctionnalités</span><LayoutGrid className="h-5 w-5 min-[480px]:hidden" /> <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
       </button>
       <AnimatePresence>
         {open && (
@@ -1255,14 +1256,15 @@ function useSecondsLeft(until: number, on: boolean) {
   return Math.ceil((until - now) / 1000)
 }
 
-/** « encore 12 s », puis « presque fini » si l'estimation est dépassée. */
+/** « encore 12 secondes », puis « presque fini » si l'estimation est dépassée. */
 function LeftText({ until, on }: { until: number; on: boolean }) {
   const left = useSecondsLeft(until, on)
-  return <span className="tabular-nums">{left > 0 ? `encore ${left} s` : 'presque fini'}</span>
+  return <span className="tabular-nums">{left > 0 ? `encore ${left} seconde${left > 1 ? 's' : ''}` : 'presque fini'}</span>
 }
 
 function Shell() {
   const preview = usePreview()
+  const season = useSeasonName()
   const { paid, setHandle } = useEmpire()
   const [account, setAccount] = useState<Account | null>(null)
   // Le profil réel du visiteur : lu sur son compte dès qu'il donne son @, gardé sur l'appareil, et servi aux scènes.
@@ -1485,17 +1487,17 @@ function Shell() {
       <style dangerouslySetInnerHTML={{ __html: '[data-chrome="header"],[data-chrome="header"] *,[data-chrome="footer"],[data-chrome="footer"] *{display:none!important}' }} />
 
       <header className="sticky top-0 z-50 h-16 border-b border-white/[0.07] bg-[#090909]">
-        <nav className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1 px-3 sm:px-6">
+        <nav className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1 px-1.5 min-[360px]:px-3 sm:px-6">
           <div className="flex items-center gap-1 md:gap-6">
             <a href="#top" className="text-lg font-bold tracking-tight md:text-xl">Empire</a>
             <div className="min-w-0"><FeaturesMenu onPick={(tab, line) => setJump({ tab, line, k: Date.now() })} /></div>
           </div>
-          <div className="flex items-center gap-1 sm:gap-4">
+          <div className="flex items-center gap-1 min-[390px]:gap-3 sm:gap-4">
             {account && (
               <button type="button" onClick={requestAnalysis}
                 className={`hidden min-h-11 w-[256px] shrink-0 whitespace-nowrap items-center justify-between gap-2 rounded-xl border pl-2 pr-3 text-sm font-semibold transition-colors lg:flex ${ready ? 'border-empire/40 bg-empire/10 text-empire hover:bg-empire/20' : 'border-white/10 bg-white/5 text-neutral-200 hover:bg-white/10'}`}>
                 {profile?.photo ? <img src={profile.photo} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-full bg-empire font-bold uppercase text-black">{account.handle[0]}</span>}
-                <span role="status">{ready ? 'Votre analyse est prête' : failed ? 'Changer de compte' : 'Analyse en cours…'}</span>
+                <span role="status">{ready ? 'Ton analyse est prête' : failed ? 'Changer de compte' : 'Analyse en cours…'}</span>
                 {ready || failed ? <ArrowRight size={17} /> : <span className="h-2 w-2 rounded-full bg-empire motion-safe:animate-pulse" />}
               </button>
             )}
@@ -1503,13 +1505,13 @@ function Shell() {
               ? <a href="https://app.empire-internet.com/" className="rounded-xl bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">Ouvrir mon Empire</a>
               : <>
                 <a href="https://app.empire-internet.com/" aria-label="Se connecter" className="inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-sm font-medium text-neutral-200 hover:text-white">
-                  <LogIn aria-hidden="true" size={20} className="min-[375px]:hidden" />
-                  <span className="hidden min-[375px]:inline">Se connecter</span>
+                  <LogIn aria-hidden="true" size={20} className="min-[390px]:hidden" />
+                  <span className="hidden min-[390px]:inline">Se connecter</span>
                 </a>
                 <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
-                <button type="button" onClick={takeOffer} suppressHydrationWarning className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-empire px-3 text-sm font-bold text-black transition hover:brightness-110 active:scale-[.98] sm:px-4">
+                <button type="button" onClick={takeOffer} className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-empire px-2 text-sm font-bold text-black transition hover:brightness-110 active:scale-[.98] min-[360px]:px-3 sm:px-4">
                   {/* Sur téléphone, le prix ferait sortir le bouton de l'écran : il est dans la fenêtre. */}
-                  {preview || trialGone ? <>Démarrer <span className="hidden sm:inline">· {offerById('idees').price} €/mois</span></> : seasonOfferName()}
+                  {preview || trialGone ? <>Démarrer <span className="hidden sm:inline">· {offerById('idees').price}&nbsp;€/mois</span></> : season}
                 </button>
               </>}
           </div>

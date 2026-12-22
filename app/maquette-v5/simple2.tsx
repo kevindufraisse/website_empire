@@ -18,7 +18,7 @@ import { BURST5, BURST_ORIGIN, BURST_W, Boom, Flash, SHOTS3, ShotsFrame, useClip
 import { MeMedia, useMine } from './mine'
 
 const A = '/maquette-v5'
-const fr = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, ' ')
+const fr = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
 const spring = { type: 'spring', stiffness: 260, damping: 22 } as const
 
 /* ------------------------------------------------------------------ */
@@ -100,7 +100,7 @@ function Foot({ lit, plan, views }: { lit: number; plan: boolean; views: number 
       </motion.span>
       <motion.div initial={false} animate={{ opacity: plan ? 1 : 0 }} transition={{ duration: 0.3 }} className="pointer-events-none absolute inset-y-0 left-3 right-3 flex items-center gap-2 bg-white">
         <NetDot n="linkedin" size={18} />
-        <span className="text-[11.5px] font-medium text-neutral-500">Programmé demain · 8 h</span>
+        <span className="text-[11.5px] font-medium text-neutral-500">Programmé demain à 8 heures</span>
       </motion.div>
     </div>
   )
@@ -207,12 +207,12 @@ function Clip({ b, i, small, hot = false }: { b: (typeof BURST5)[number]; i: num
 export function McpScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_MCP, play, onDone, true)
   const boom = useAfter(s === 3, 450)
-  const ask = 'Écris un post LinkedIn avec ces 5 clips et programme-le demain 8 h.'
+  const ask = 'Écris un post LinkedIn avec ces 5 clips et programme-le demain à 8\u00a0heures.'
   const { real, shots } = useMine()
   const tools: { t: string; d: string; img?: string }[] = [
     real ? { t: 'empire_find_image', d: 'Image du post · tirée de ta vidéo', img: shots[0]?.thumb ?? real.photo ?? POST_IMG } : { t: 'empire_find_image', d: 'Tu cites Steve Jobs · photo trouvée', img: POST_IMG },
     { t: 'empire_write_post', d: 'Post LinkedIn écrit dans ta voix' },
-    { t: 'empire_schedule', d: 'Programmé demain · 08:00' },
+    { t: 'empire_schedule', d: 'Programmé demain à 8 heures' },
   ]
   const chat = s === 1 || s === 2
   const rowH = (THUMB.w * 16) / 9

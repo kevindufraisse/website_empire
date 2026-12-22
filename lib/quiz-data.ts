@@ -139,7 +139,7 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeProfile> = {
       fear: 'Tu dilues ton message pour ne froisser personne. Résultat : tu ne touches personne non plus. Ton archétype Storyteller a besoin de vulnérabilité pour fonctionner - c\'est ta force, pas ta faiblesse.',
       no_traction: 'Tu as la matière mais pas le format. Un Storyteller qui poste des listes de tips perd sa force. Tes posts doivent commencer par un moment vécu, pas par un chiffre.',
       no_idea: 'Tu penses qu\'il faut être expert pour publier. Faux. Un Storyteller n\'enseigne pas - il raconte. Tu as déjà la matière : tes échecs, tes décisions, tes doutes. 1 post = 1 moment vécu + 1 leçon.',
-      no_time: 'Tu crois que raconter prend plus de temps qu\'enseigner. C\'est l\'inverse. Une histoire vécue s\'écrit en 15 min parce que tu la connais déjà. Le problème c\'est pas le temps, c\'est que tu cherches la perfection.',
+      no_time: 'Tu crois que raconter prend plus de temps qu\'enseigner. C\'est l\'inverse. Une histoire vécue s\'écrit en 15 minutes parce que tu la connais déjà. Le problème c\'est pas le temps, c\'est que tu cherches la perfection.',
       no_money: 'Tu touches les gens mais tu ne leur proposes rien. Ton audience est émotionnellement investie - c\'est de l\'or. Il te manque un CTA et un tunnel derrière chaque post.',
     },
     plan30: [
@@ -204,11 +204,11 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeProfile> = {
       'L\'erreur à 10k€ que j\'ai faite et comment l\'éviter.',
       'Semaine 12 : ce qui marche, ce qui marche pas, ce que je change.',
       'Comment je suis passé de 0 à [chiffre] sans pub (process exact).',
-      'Les 3 outils qui me font gagner 10h/semaine.',
-      'Mon process pour transformer 1 idée en 7 contenus en 45 min.',
+      'Les 3 outils qui me font gagner 10 heures par semaine.',
+      'Mon process pour transformer 1 idée en 7 contenus en 45 minutes.',
     ],
     diagnostics: {
-      no_time: 'Tu documentes tout dans ta tête mais tu ne publies rien. Un Builder qui ne publie pas est invisible. La solution : 15 min le lundi pour écrire tes 3 chiffres de la semaine. C\'est tout.',
+      no_time: 'Tu documentes tout dans ta tête mais tu ne publies rien. Un Builder qui ne publie pas est invisible. La solution : 15 minutes le lundi pour écrire tes 3 chiffres de la semaine. C\'est tout.',
       no_traction: 'Tu publies des updates mais personne ne s\'accroche. Pourquoi ? Parce que tu documentes sans structure. Pas de hook, pas de leçon, pas de CTA. Ajoute "Ce que j\'ai appris" à chaque post et ça change tout.',
       no_idea: 'Tu penses que documenter c\'est ennuyeux. Faux. Les gens adorent les coulisses - surtout les vrais chiffres. Chaque décision business est un post. Chaque milestone est un thread.',
       fear: 'Tu as peur de montrer tes chiffres. Normal. Mais les Builders qui partagent leurs vrais chiffres (même modestes) gagnent plus de confiance que ceux qui se cachent derrière du contenu générique.',
@@ -283,7 +283,7 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeProfile> = {
       no_idea: 'Tu sais beaucoup de choses mais tu ne sais pas par où commencer. Normal. Un Éducateur doit identifier ses 7 piliers d\'abord - après, chaque pilier te donne 10+ sujets. Le problème c\'est pas le manque d\'idées, c\'est le manque de structure.',
       no_traction: 'Tu publies du contenu éducatif mais c\'est trop générique. "5 tips pour..." c\'est du bruit. Ce qui marche : UN framework propriétaire, bien nommé, que les gens associent à toi.',
       no_money: 'Tu donnes trop de valeur gratuite sans jamais vendre. Ton audience pense que tout est gratos. La règle : 80% éducation, 20% pitch. Et chaque post éducatif doit pointer vers ta newsletter ou ton offre.',
-      no_time: 'Tu passes 3h sur un carrousel pour 47 likes. Le problème c\'est pas le temps, c\'est l\'absence de système. 1 vidéo de 30 min = 7 carrousels + 14 posts + 3 shorts. Automatise la déclinaison.',
+      no_time: 'Tu passes 3 heures sur un carrousel pour 47 likes. Le problème c\'est pas le temps, c\'est l\'absence de système. 1 vidéo de 30 minutes = 7 carrousels + 14 posts + 3 shorts. Automatise la déclinaison.',
       fear: 'Tu as peur qu\'on te dise "tu n\'es pas légitime". Personne ne l\'est à 100%. Mais tu en sais plus que 95% de ton audience - et c\'est suffisant. Publie ce que tu sais, pas ce que tu ne sais pas.',
     },
     plan30: [
@@ -303,7 +303,7 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeProfile> = {
         'Publier 1 post "offre" clair (ce que tu proposes, pour qui, à quel prix)',
       ]},
       { week: 4, title: 'Système', tasks: [
-        'Enregistrer 1 vidéo de 30 min et la décliner en 7+ contenus',
+        'Enregistrer 1 vidéo de 30 minutes et la décliner en 7+ contenus',
         'Automatiser la publication multi-canal',
         'Booker 3 appels avec les leads qui ont téléchargé ton lead magnet',
       ]},
@@ -353,10 +353,10 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeProfile> = {
     ],
     diagnostics: {
       no_traction: 'Tu provoques mais personne ne réagit. Pourquoi ? Parce que tu donnes une opinion sans preuve. Un Provocateur sans data c\'est un troll. Ajoute des chiffres, un exemple vécu, un screenshot - et ta provoc devient une thèse.',
-      no_time: 'Tu penses qu\'il faut 1h pour écrire un hot take. Non. 3 phrases + 1 opinion forte = 5 min. Le problème c\'est que tu veux que ce soit parfait. Les meilleurs provocs sont bruts, pas polis.',
+      no_time: 'Tu penses qu\'il faut 1 heure pour écrire un hot take. Non. 3 phrases + 1 opinion forte = 5 minutes. Le problème c\'est que tu veux que ce soit parfait. Les meilleurs provocs sont bruts, pas polis.',
       fear: 'Tu as peur du backlash. Bonne nouvelle : le backlash C\'EST le reach. L\'algo récompense le débat. Tant que ton opinion est argumentée (pas gratuite), le "hate" te rend visible.',
       no_idea: 'Tu ne sais pas sur quoi prendre position. Commence par lister 5 trucs qui t\'énervent dans ton secteur. 5 croyances que tu trouves fausses. 5 pratiques que tu trouves absurdes. Chacune = 1 post.',
-      no_money: 'Tu fais du bruit mais tes DMs sont vides. Parce que tu ne proposes rien après le buzz. Chaque post viral doit avoir un CTA (newsletter, DM, appel). Sinon ta portée s\'évapore en 24h.',
+      no_money: 'Tu fais du bruit mais tes DMs sont vides. Parce que tu ne proposes rien après le buzz. Chaque post viral doit avoir un CTA (newsletter, DM, appel). Sinon ta portée s\'évapore en 24 heures.',
     },
     plan30: [
       { week: 1, title: 'Fondations', tasks: [

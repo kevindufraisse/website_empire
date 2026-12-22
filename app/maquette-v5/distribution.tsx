@@ -14,7 +14,7 @@ const attempts = [84000,126000,61000,243000,188000,430000,112000,268000,134000,1
 const trialDays = [1,2,4,5,7,8,10,11,13,14]
 const days = [2,10,19,27]
 /** Kevin, 22 décembre 2026 : un reel d'essai, c'est le même reel republié tant qu'il dépasse 1 000 vues, seul le hook change. */
-const trialHooks = ['J’ai fait 1 M de vues sans monter','Arrête de poster comme ça','L’erreur qui tue 90 % de tes vues','Personne ne te dit ça sur Insta','Ce que l’algo ne te dira jamais','Tes 3 premières secondes sont nulles','Pourquoi tu plafonnes à 500 vues','Le secret des comptes à 1 M','Refais ça demain matin','De 0 à 100 000 abonnés']
+const trialHooks = ['J’ai fait 1 million de vues sans monter','Arrête de poster comme ça','L’erreur qui tue 90\u00a0% de tes vues','Personne ne te dit ça sur Instagram','Ce que l’algorithme ne te dira jamais','Tes 3 premières secondes sont nulles','Pourquoi tu plafonnes à 500 vues','Le secret des comptes à 1 million','Refais ça demain matin','De 0 à 100 000 abonnés']
 const trialVid = '/maquette-v5/tier-face'
 const reel = '/maquette-v5/clone-api.jpg'
 const number = (value: number) => value.toLocaleString('fr-FR')
@@ -41,7 +41,7 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
   const views = (multi ? counts : attempts).slice(0,n).reduce((a,b)=>a+b,0)
   return <div className="absolute inset-0 overflow-hidden bg-[#f4f4f0] px-3 pt-[48px] text-[#191a17]">
     <p className="text-center text-[18px] font-bold tracking-tight">{multi?'Une vidéo, sept réseaux':trial?'10 Reels d’essai':'Republication automatique'}</p>
-    <p className="mb-3 text-center text-xs text-neutral-500">{multi?'7 publications par jour':trial?'Même reel, un nouveau hook à chaque essai':'Règle · plus de 10 000 vues'}</p>
+    <p className="mb-3 text-center text-xs text-neutral-500">{multi?'7 publications par jour':trial?'Même reel, un nouveau hook à chaque essai':'Règle · plus de 10\u00a0000 vues'}</p>
     {multi ? <div>
       <div className="mb-3 flex justify-between px-1">
         {networks.map((net,i)=><span key={net} className={'relative rounded-full p-0.5 '+(i===n?'ring-2 ring-black':i>n?'opacity-35':'')}><NetDot n={net} size={24}/>{i<n&&<Check size={12} className="absolute -bottom-1 -right-1 rounded-full bg-empire text-black"/>}</span>)}
@@ -113,8 +113,8 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
       </div>
     </>}
     <div className="absolute inset-x-3 bottom-5 rounded-2xl bg-[#141611] p-3 text-center text-white">
-      <p className="text-[17px] font-bold text-empire">{kind==='repost'?n+' republications':number(views)+' vues'}</p>
-      <p className="text-[12px]">{multi?n+' réseaux sur 7':trial?'+'+number(Math.floor(views/116))+' abonnés':n===4?'Sous le seuil · relance en pause':'Seuil atteint · relance prévue'}</p>
+      <p className="text-[17px] font-bold text-empire">{kind==='repost'?n+' republication'+(n>1?'s':''):number(views)+' vues'}</p>
+      <p className="text-[12px]">{multi?n+' réseau'+(n>1?'x':'')+' sur 7':trial?'+'+number(Math.floor(views/116))+' abonnés':n===4?'Sous le seuil · relance en pause':'Seuil atteint · relance prévue'}</p>
     </div>
   </div>
 }

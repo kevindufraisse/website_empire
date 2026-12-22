@@ -325,7 +325,7 @@ export default function YtLeadForm({ eventName = 'ads_conversion_book_appointmen
         {autopilot ? (
           <p className="mt-3 text-xs text-neutral-400 text-center">
             {lang === 'fr'
-              ? '10 places disponibles · On revient vers toi sous 24h'
+              ? '10 places disponibles · On revient vers toi en moins de 24 heures'
               : '10 spots available · We get back to you within 24h'}
           </p>
         ) : (

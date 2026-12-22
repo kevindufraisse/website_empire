@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { motion, useInView, useIsPresent } from 'framer-motion'
+import { motion, PresenceContext, useInView, useIsPresent } from 'framer-motion'
 import { useMotionPreference } from './motionPreference'
 import './searchWall.css'
 import { creators } from './creators'
@@ -400,5 +400,9 @@ export function Showcase({ kind, active }: { kind: 'search' | 'autoreact' | 'for
     timer.current = setTimeout(() => { if (live.current) setRun(n => n + 1) }, kind==='search'?800:3000)
   }
   const Scene = kind === 'search' ? SearchShowcase : kind === 'autoreact' ? ReactionShowcase : FormatsShowcase
-  return <div ref={ref} data-showcase={kind} className="pointer-events-none mx-auto w-full max-w-[440px] select-none"><Scene key={run} play={play} onDone={done} /></div>
+  // Les éléments `layout` de la scène se rattachent à l'AnimatePresence de la fenêtre qui la contient, et la
+  // fenêtre fermée les attend sans fin : elle reste posée, invisible, sur la page. On isole donc la scène.
+  return <div ref={ref} data-showcase={kind} className="pointer-events-none mx-auto w-full max-w-[440px] select-none">
+    <PresenceContext.Provider value={null}><Scene key={run} play={play} onDone={done} /></PresenceContext.Provider>
+  </div>
 }

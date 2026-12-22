@@ -58,8 +58,8 @@ export function ProfileOffer({
       <div>
         <p className="mb-3 text-sm text-neutral-200">
           {gone
-            ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}${base.name} : ${base.price} €/mois. Sans engagement.`
-            : `Tout Empire pendant 7 jours, puis ${base.name} à ${base.price} €/mois. Sans engagement.`}
+            ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}${base.name} : ${base.price}\u00a0€/mois. Sans engagement.${target.id !== 'idees' ? ` Cette fonction est incluse dans ${target.name}.` : ''}`
+            : `Tout Empire pendant 7 jours, puis ${base.name} à ${base.price}\u00a0€/mois. Sans engagement.`}
         </p>
         <button
           type="button"
@@ -67,7 +67,7 @@ export function ProfileOffer({
           onClick={pay}
           className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 text-base font-bold text-black hover:brightness-110 disabled:opacity-70"
         >
-          Débloquer pour {base.price} €{' '}
+          {gone ? 'Choisir ' + base.name + ' à ' + base.price + '\u00a0€' : 'Débloquer pour ' + base.price + '\u00a0€'}{' '}
           {busy ? <Loader2 size={17} className="animate-spin" /> : <ArrowRight size={17} />}
         </button>
         {error && (
@@ -82,7 +82,7 @@ export function ProfileOffer({
           {target.id === 'idees'
             ? 'Voir ce qui est inclus'
             : gone
-              ? 'Cette fonction est incluse dans ' + target.name
+              ? 'Voir l’offre ' + target.name
               : 'Pour garder cette fonction après 7 jours · ' + target.name}{' '}
           <ArrowRight size={13} />
         </a>

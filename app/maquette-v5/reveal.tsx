@@ -19,7 +19,7 @@ import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { type FilmAsk } from './film'
 import { median } from './insight'
 import { useDiscovery } from './discovery'
-import { fmtViews, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
+import { fmtViews, nb, shortCaption, useCompetitors, useInsight, type AutoCompetitor, type Profile, type Reel, type Remake } from './profile'
 
 /** Sa photo, et l'icône de son réseau. Si la photo ne charge pas : une icône, jamais un rond vide. */
 function Avatar({ src, net }: { src?: string | null; net: Net }) {
@@ -96,7 +96,7 @@ function CompetitorFaces({ list }: { list: AutoCompetitor[] }) {
         ))}
       </div>
       <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 + top.length * 0.22 }} className="truncate">
-        <b className="font-semibold">{list.length} comptes</b>{best ? <span className="text-neutral-400"> · jusqu’à <span className="text-empire"><CountUp to={best} ms={1400} /></span> vues</span> : null}
+        <b className="font-semibold">{nb(list.length, 'compte')}</b>{best ? <span className="text-neutral-400"> · jusqu’à <span className="text-empire"><CountUp to={best} ms={1400} /></span> vues</span> : null}
       </motion.span>
     </div>
   )
@@ -287,11 +287,11 @@ function useAnalysis(profile: Profile, tagline?: string): Analysis {
     const remakes = ins.value?.remakes ?? []
     const formats = remakes.slice(0, 3).map((r) => ({ label: FORMAT_NAMES[r.format] || 'Reel', title: r.title }))
     const bestTxt = top ? shortCaption(top.caption, 50) : ''
-    if (!formats.length && bestTxt) formats.push({ label: 'Classement', title: `${bestTxt} : du pire au meilleur` }, { label: 'Questions', title: `Les questions qu’on te pose sur « ${bestTxt} »` })
+    if (!formats.length && bestTxt) formats.push({ label: 'Classement', title: `${bestTxt} : du pire au meilleur` }, { label: 'Questions', title: `Les questions qu’on te pose sur «\u00a0${bestTxt}\u00a0»` })
     const topComp = competitors[0]
     const actions = [
-      top ? `Refais ton post le plus vu (« ${bestTxt || 'ton meilleur post'} ») dans un autre format cette semaine.` : 'Publie un reel par jour pendant 2 semaines pour trouver ce qui prend.',
-      topComp ? `Copie la structure du reel de @${topComp.handle} (${fmtViews(topComp.views)} vues) avec tes mots.` : 'Choisis 3 comptes de ta niche et regarde leurs reels les plus vus du mois.',
+      top ? `Refais ton post le plus vu («\u00a0${bestTxt || 'ton meilleur post'}\u00a0») dans un autre format cette semaine.` : 'Publie un reel par jour pendant 2 semaines pour trouver ce qui prend.',
+      topComp ? `Copie la structure du reel de @${topComp.handle} (${nb(topComp.views, 'vue')}) avec tes mots.` : 'Choisis 3 comptes de ta niche et regarde leurs reels les plus vus du mois.',
       'Termine chaque post par ton lien, pour savoir quel contenu amène des clients.',
     ]
     return {
@@ -337,7 +337,7 @@ function PostsChart({ views, mid }: { views: number[]; mid: number }) {
       </div>
       <p className="mt-3 text-[13px] text-neutral-300">
         {up
-          ? <>Si tes {vals.length} prochains posts faisaient comme ton meilleur : <b className="text-empire">{fmtViews(ifBest)} vues</b> au lieu de {fmtViews(sum)}.</>
+          ? <>Si tes {vals.length} prochains posts faisaient comme ton meilleur : <b className="text-empire">{nb(ifBest, 'vue')}</b> au lieu de {fmtViews(sum)}.</>
           : <>Tes {vals.length} derniers posts, du plus vu au moins vu. <span className="text-neutral-500">Survole pour voir avec ton meilleur post partout.</span></>}
       </p>
     </div>
@@ -348,8 +348,8 @@ function PostsChart({ views, mid }: { views: number[]; mid: number }) {
 const FORMAT_HOW: Record<string, string> = {
   classement: 'Une tier list de S à D : tu classes, face caméra.',
   devine: 'Tu montres 4 photos floues, tu fais deviner, puis chacune devient nette avec son nom.',
-  pourcontre: 'Chaque élément va dans « pour » ou « contre ».',
-  questions: 'Une fausse FAQ, comme le sticker « Pose-moi une question » d’Instagram.',
+  pourcontre: 'Chaque élément va dans «\u00a0pour\u00a0» ou «\u00a0contre\u00a0».',
+  questions: 'Une fausse FAQ, comme le sticker «\u00a0Pose-moi une question\u00a0» d’Instagram.',
 }
 const NET_NAME: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn' }
 
@@ -378,7 +378,7 @@ type Block = {
 
 const firstFollowers = new Map<string, { n: number; at: number } | null>()
 const followersKey = (h: string) => `empire_followers_${h.toLowerCase()}`
-const quote = (s?: string, n = 60) => `« ${shortCaption(s, n) || 'ton post'} »`
+const quote = (s?: string, n = 60) => `«\u00a0${shortCaption(s, n) || 'ton post'}\u00a0»`
 /** Un reel qui demande de commenter un mot : un post « lead magnet ». */
 const ASKS_COMMENT = /\bcommente|comment\s+["“«]?[A-Z]{3,}|écris\s+["“«]?[A-Z]{3,}/i
 
@@ -454,7 +454,7 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
     if (r0) {
       out.push({ key: 'remake', offer: 'idees', prio: 100, line: 'copy', short: `Refaire le reel de ${who(r0)}`, ideas,
         title: 'Ce reel perce dans ta niche. Refais-le à ta façon.',
-        seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)} · ${fmtViews(r0.views)} vues`, text: about.get(r0.url) ? `${about.get(r0.url)}.` : `${quote(r0.caption, 70)} a fait ${fmtViews(r0.views)} vues.` },
+        seen: { thumb: r0.thumb, views: r0.views, tag: `Chez ${who(r0)} · ${nb(r0.views, 'vue')}`, text: about.get(r0.url) ? `${about.get(r0.url)}.` : `${quote(r0.caption, 70)} a fait ${nb(r0.views, 'vue')}.` },
         visual: { kind: 'remake', reel: r0, about: about.get(r0.url) },
         options: [
           { label: 'Le refaire avec ta tête', desc: 'Tu te filmes en disant son texte avec tes mots. Empire monte ta vidéo comme la sienne.', action: 'copy', mode: 'copy' },
@@ -469,7 +469,7 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
     if (top && remakes.length) {
       out.push({ key: 'formats', offer: 'idees', prio: 90, line: 'formats', short: 'Ton meilleur post en tier list et 3 autres formats',
         title: 'Ton meilleur post, refait dans les formats qui percent.',
-        seen: { thumb: top.thumb, views: top.views, tag: `Ton post le plus vu · ${fmtViews(top.views)} vues`, text: `${quote(top.caption, 70)}${subject ? `. Le sujet : ${subject}` : ''}.` },
+        seen: { thumb: top.thumb, views: top.views, tag: `Ton post le plus vu · ${nb(top.views, 'vue')}`, text: `${quote(top.caption, 70)}${subject ? `. Le sujet : ${subject}` : ''}.` },
         formats: remakes, visual: { kind: 'formats', remakes, post: top },
         options: [{ label: 'Refaire mon post dans ces formats', desc: 'Empire écrit chaque format pour toi. Tu parles 20 secondes, Empire monte.', action: 'format' }] })
     }
@@ -487,7 +487,7 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
       const toLinkedin = profile.net !== 'linkedin'
       out.push({ key: 'cascade', offer: 'vues', prio: followers >= 10_000 ? 100 : 80, line: 'nets', short: toLinkedin ? 'Ta meilleure vidéo devient un post LinkedIn' : 'Ton meilleur post devient une vidéo',
         title: toLinkedin ? 'Ta vidéo qui a marché devient un post LinkedIn.' : 'Ton post qui a marché devient une vidéo.',
-        seen: { thumb: top.thumb, views: top.views, tag: `Ton post le plus vu · ${fmtViews(top.views)} vues`, text: `${quote(top.caption, 70)} n’existe que sur ${net}.` },
+        seen: { thumb: top.thumb, views: top.views, tag: `Ton post le plus vu · ${nb(top.views, 'vue')}`, text: `${quote(top.caption, 70)} n’existe que sur ${net}.` },
         visual: { kind: 'cascade', post: top, toLinkedin },
         options: [{ label: toLinkedin ? 'En faire un post LinkedIn' : 'En faire une vidéo', desc: toLinkedin ? 'Empire écrit le post à partir de ta vidéo, avec tes mots, et le publie.' : 'Ton post devient une vidéo, publiée sur tes autres réseaux.', action: 'cascade' }] })
       out.push({ key: 'nets', offer: 'vues', prio: 85, line: 'nets', short: `Publier ailleurs que sur ${net}`,
@@ -499,16 +499,16 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
       const rp = big[0] || top
       out.push({ key: 'repost', offer: 'vues', prio: big.length ? 95 : 60, line: 'repost', short: big.length > 1 ? `Republier tes ${big.length} posts à +10 000 vues` : 'Republier ton post qui a marché',
         title: big.length > 1 ? `Tes ${big.length} posts à plus de 10 000 vues peuvent repartir.` : big.length ? 'Ton post à plus de 10 000 vues peut repartir.' : 'Ton post qui a le mieux marché peut repartir.',
-        seen: { thumb: rp.thumb, views: rp.views, tag: 'Republication automatique', text: big.length ? `${big.length} de tes ${posts.length} derniers posts ont dépassé 10 000 vues.` : `${quote(rp.caption, 60)} a fait ${fmtViews(rp.views)} vues.` },
+        seen: { thumb: rp.thumb, views: rp.views, tag: 'Republication automatique', text: big.length > 1 ? `${big.length} de tes ${posts.length} derniers posts ont dépassé 10\u00a0000 vues.` : big.length ? 'Un de tes derniers posts a dépassé 10\u00a0000 vues.' : `${quote(rp.caption, 60)} a fait ${nb(rp.views, 'vue')}.` },
         visual: { kind: 'repost', post: rp, count: big.length },
         options: [{ label: 'Activer la republication', desc: 'Tu fixes la règle une fois. Empire republie tout seul les posts qui ont marché.', action: 'repost' }] })
       // Instagram n'ouvre les reels d'essai qu'à partir de 1 000 abonnés : en dessous, on ne le propose pas.
       if (profile.net === 'instagram' && followers >= 1000) {
         out.push({ key: 'trial', offer: 'vues', prio: followers < 10_000 ? 90 : 65, line: 'trial', short: 'Montrer tes reels aux non-abonnés',
           title: 'Montre tes reels à des gens qui ne te suivent pas encore.',
-          seen: { thumb: top.thumb, views: top.views, tag: 'Tes reels', text: `Aujourd’hui, ils partent d’abord chez tes ${fmtViews(followers)} abonnés.` },
+          seen: { thumb: top.thumb, views: top.views, tag: 'Tes reels', text: `Aujourd’hui, ils partent d’abord chez tes ${nb(followers, 'abonné')}.` },
           visual: { kind: 'trial', post: top },
-          options: [{ label: 'Montrer mes reels à des inconnus', desc: 'Empire publie tes reels en mode « essai » d’Instagram : montrés uniquement à des gens qui ne te suivent pas.', action: 'trial' }] })
+          options: [{ label: 'Montrer mes reels à des inconnus', desc: 'Empire publie tes reels en mode «\u00a0essai\u00a0» d’Instagram : montrés uniquement à des gens qui ne te suivent pas.', action: 'trial' }] })
       }
     }
     out.push({ key: 'shoot', offer: 'vues', prio: 50, line: 'shoot', short: 'Des images pro de toi sur chaque post',
@@ -521,7 +521,7 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
     if (top) {
       out.push({ key: 'link', offer: 'vues', prio: hasLink ? 55 : 75, line: 'link', short: 'Savoir quel post t’amène des clients',
         title: 'Sache quel post t’amène des clients.',
-        seen: { thumb: top.thumb, views: top.views, tag: hasLink ? 'Tes liens' : 'Ce qui manque', text: hasLink ? 'Tu mets des liens, mais tu ne sais pas lequel rapporte.' : `Aucun de tes ${posts.length} derniers posts ne renvoie vers ce que tu vends.` },
+        seen: { thumb: top.thumb, views: top.views, tag: hasLink ? 'Tes liens' : 'Ce qui manque', text: hasLink ? 'Tu mets des liens, mais tu ne sais pas lequel rapporte.' : posts.length > 1 ? `Aucun de tes ${posts.length} derniers posts ne renvoie vers ce que tu vends.` : 'Ton dernier post ne renvoie pas vers ce que tu vends.' },
         visual: { kind: 'link', post: top },
         options: [{ label: 'Créer mon lien suivi', desc: 'Ton lien suivi sous chaque post (sur LinkedIn, en premier commentaire, pour ne pas couper la portée). Chaque clic est compté, jusqu’à la vente.', action: 'link' }] })
     }
@@ -529,10 +529,10 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
     // Abonnés en clients
     if (profile.followers != null) {
       const gained = prev && profile.followers > prev.n ? profile.followers - prev.n : 0
-      out.push({ key: 'welcome', offer: 'clients', prio: gained ? 110 : followers >= 1000 ? 100 : 70, line: 'welcome', short: gained ? `Accueillir tes ${fmtViews(gained)} nouveaux abonnés` : 'Dire bonjour à chaque nouvel abonné',
+      out.push({ key: 'welcome', offer: 'clients', prio: gained ? 110 : followers >= 1000 ? 100 : 70, line: 'welcome', short: gained ? gained > 1 ? `Accueillir tes ${fmtViews(gained)} nouveaux abonnés` : 'Accueillir ton nouvel abonné' : 'Dire bonjour à chaque nouvel abonné',
         title: 'Dis bonjour à chaque nouvel abonné. Sa réponse devient un lead.',
-        seen: { thumb: profile.photo, tag: `${fmtViews(profile.followers)} abonnés`, text: gained
-          ? `${fmtViews(gained)} nouveaux abonnés depuis ta dernière visite, le ${new Date(prev!.at).toLocaleDateString('fr-FR')}.`
+        seen: { thumb: profile.photo, tag: `${nb(profile.followers, 'abonné')}`, text: gained
+          ? `${fmtViews(gained)} ${gained > 1 ? 'nouveaux abonnés' : 'nouvel abonné'} depuis ta dernière visite, le ${new Date(prev!.at).toLocaleDateString('fr-FR')}.`
           : 'Chaque nouvel abonné arrive sans un mot de toi.' },
         visual: { kind: 'welcome', followers: profile.followers, gained },
         options: [{ label: 'Accueillir mes abonnés', desc: 'Empire envoie un message à chaque nouvel abonné. Sa réponse devient un lead.', action: 'welcome' }] })
@@ -543,14 +543,14 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
       const c = talk.comments || 0
       out.push({ key: 'keyword', offer: 'clients', prio: c >= 10 ? 95 : 60, line: 'keyword', short: 'Envoyer ta ressource à ceux qui commentent',
         title: 'Ceux qui commentent reçoivent ta ressource en DM.',
-        seen: { thumb: talk.thumb, views: talk.views, tag: c ? `Ton post le plus commenté · ${fmtViews(c)} commentaires` : 'Tes commentaires', text: magnet ? `Ton concurrent ${who(magnet)} le fait déjà : il demande de commenter un mot pour recevoir sa ressource.` : `${quote(talk.caption, 60)} : un mot à commenter, et chacun reçoit ta ressource.` },
+        seen: { thumb: talk.thumb, views: talk.views, tag: c ? `Ton post le plus commenté · ${nb(c, 'commentaire')}` : 'Tes commentaires', text: magnet ? `Ton concurrent ${who(magnet)} le fait déjà : il demande de commenter un mot pour recevoir sa ressource.` : `${quote(talk.caption, 60)} : un mot à commenter, et chacun reçoit ta ressource.` },
         visual: { kind: 'keyword', post: talk, comments: c },
         options: [{ label: 'Choisir mon mot-clé', desc: 'Un mot à commenter : chaque personne qui le commente reçoit ta ressource en DM.', action: 'keyword' }] })
     }
     if (posts.length) {
       out.push({ key: 'sales', offer: 'clients', prio: sells === 0 ? 85 : 65, line: 'sales', short: 'Un post de vente chaque semaine',
         title: sells === 0 ? 'Ton offre n’apparaît dans aucun de tes posts. Publie-la chaque semaine.' : 'Tes posts de vente, republiés chaque semaine.',
-        seen: { tag: 'Tes derniers posts', text: sells === 0 ? `Aucun de tes ${posts.length} derniers posts ne parle de ce que tu vends.` : `${sells} de tes ${posts.length} derniers posts vendent. Ils disparaissent du fil en quelques jours.` },
+        seen: { tag: 'Tes derniers posts', text: sells === 0 ? (posts.length > 1 ? `Aucun de tes ${posts.length} derniers posts ne parle de ce que tu vends.` : 'Ton dernier post ne parle pas de ce que tu vends.') : sells === 1 ? 'Un de tes derniers posts vend. Il disparaît du fil en quelques jours.' : `${sells} de tes ${posts.length} derniers posts vendent. Ils disparaissent du fil en quelques jours.` },
         visual: { kind: 'sales', posts: byViews },
         options: [{ label: 'Lancer mes posts de vente', desc: 'Ton offre déclinée en post, story, reel, post LinkedIn et post texte. Empire les republie chaque semaine, sur tous tes réseaux.', action: 'sales' }] })
     }
@@ -559,13 +559,13 @@ function useBlocks(profile: Profile, tagline?: string): Block[] {
       out.push({ key: 'mail', offer: 'clients', prio: 75, line: 'mail', short: 'Ton meilleur post en newsletter',
         title: 'Ton meilleur post devient une newsletter.',
         seen: { thumb: top?.thumb, views: top?.views, tag: 'Ton post le plus vu', text: `${quote(top?.caption, 60)}, réécrit pour ta liste.` },
-        detail: [{ label: 'Objet', value: `« ${nl.subject} »` }],
+        detail: [{ label: 'Objet', value: `«\u00a0${nl.subject}\u00a0»` }],
         visual: { kind: 'mail', subject: nl.subject, body: nl.body, post: top },
         options: [{ label: 'Envoyer cette newsletter', desc: 'Empire l’écrit avec tes mots, avec ton lien suivi.', action: 'mail' }] })
     }
     out.push({ key: 'long', offer: 'clients', prio: profile.net === 'youtube' ? 90 : 40, line: 'long', short: 'Ta vidéo longue montée et découpée',
       title: 'Ta vidéo longue, montée et découpée en reels.',
-      seen: profile.net === 'youtube' && top ? { thumb: top.thumb, views: top.views, tag: `Ta vidéo · ${fmtViews(top.views)} vues`, text: `${quote(top.caption, 60)} peut devenir des reels.` } : { tag: 'Podcast, live, interview', text: 'Tu filmes 20 à 40 minutes, notre équipe fait le reste.' },
+      seen: profile.net === 'youtube' && top ? { thumb: top.thumb, views: top.views, tag: `Ta vidéo · ${nb(top.views, 'vue')}`, text: `${quote(top.caption, 60)} peut devenir des reels.` } : { tag: 'Podcast, live, interview', text: 'Tu filmes 20 à 40 minutes, notre équipe fait le reste.' },
       visual: { kind: 'long' },
       options: [{ label: 'Envoyer ma vidéo', desc: 'Notre équipe la monte et la découpe dans les formats qui marchent.', action: 'long' }] })
     return out.sort((x, y) => y.prio - x.prio)
@@ -577,7 +577,7 @@ const TABS3: { id: OfferId; goal: string }[] = [
   { id: 'vues', goal: 'Avoir des abonnés' },
   { id: 'clients', goal: 'Avoir des ventes' },
 ]
-const priceOf = (id: OfferId) => { const o = offerById(id); return o.firstMonth ? `${o.firstMonth} € le 1er mois` : `${o.price} €/mois` }
+const priceOf = (id: OfferId) => { const o = offerById(id); return o.firstMonth ? `${o.firstMonth}\u00a0€ le premier mois` : `${o.price}\u00a0€/mois` }
 
 /** Ce que la page d'accueil dit d'une fonctionnalité : son texte « comment ça marche ». */
 export type FeatureView = (line: string) => { usage: string; phone: ReactNode } | null
@@ -629,7 +629,7 @@ function BlockDetail({ b, profile, feature, onGo, onFilm }: { b: Block; profile:
             {b.formats.map((r) => (
               <div key={r.format} className="rounded-xl border border-white/10 bg-black/30 p-2.5">
                 <p className="text-[11.5px] font-bold text-empire">{FORMAT_NAMES[r.format]} <span className="font-normal text-neutral-500">· {FORMAT_HOW[r.format]}</span></p>
-                <p className="mt-1 text-[13px] font-semibold leading-snug text-white">« {r.title} »</p>
+                <p className="mt-1 text-[13px] font-semibold leading-snug text-white">«&nbsp;{r.title}&nbsp;»</p>
               </div>
             ))}
           </div>
@@ -757,7 +757,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-empire">Analyse de @{a.handle}</p>
             <h2 className="mt-0.5 text-balance text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]">Ton analyse est prête{profile.firstName ? ', '+profile.firstName : ''}.</h2>
-            <p className="mt-1 text-[13px] text-neutral-400">{a.postsRead} posts lus{a.competitors.length ? ` · ${a.competitors.length} concurrents trouvés` : ''}{a.what ? ` · ${a.what}` : ''}</p>
+            <p className="mt-1 text-[13px] text-neutral-400">{nb(a.postsRead, 'post')} lu{a.postsRead > 1 ? 's' : ''}{a.competitors.length ? ` · ${nb(a.competitors.length, 'concurrent')} trouvé${a.competitors.length > 1 ? 's' : ''}` : ''}{a.what ? ` · ${a.what}` : ''}</p>
           </div>
         </div>
 
@@ -805,9 +805,9 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
                   <h3 className="relative mt-4 text-balance text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.03em] text-white sm:text-[2rem]">Voilà comment tu vas <span className="text-empire">partir viral</span>{profile.firstName ? `, ${profile.firstName}` : ''}.</h3>
                   <p className="relative mx-auto mt-3 max-w-xs text-balance text-[15px] leading-relaxed text-neutral-300">Tes idées en vues, tes vues en abonnés, tes abonnés en clients.</p>
                   <div className="relative mt-5 flex flex-wrap justify-center gap-1.5 text-[12.5px] font-semibold">
-                    <span className="rounded-full bg-white/[0.07] px-3 py-1 text-neutral-200">{a.postsRead} posts lus</span>
-                    {a.competitors.length > 0 && <span className="rounded-full bg-white/[0.07] px-3 py-1 text-neutral-200">{a.competitors.length} concurrents trouvés</span>}
-                    <span className="rounded-full bg-empire/15 px-3 py-1 text-empire">{cards.length} choses à faire</span>
+                    <span className="rounded-full bg-white/[0.07] px-3 py-1 text-neutral-200">{nb(a.postsRead, 'post')} lu{a.postsRead > 1 ? 's' : ''}</span>
+                    {a.competitors.length > 0 && <span className="rounded-full bg-white/[0.07] px-3 py-1 text-neutral-200">{nb(a.competitors.length, 'concurrent')} trouvé{a.competitors.length > 1 ? 's' : ''}</span>}
+                    <span className="rounded-full bg-empire/15 px-3 py-1 text-empire">{nb(cards.length, 'chose')} à faire</span>
                   </div>
                   {state === 'going' ? (
                     <div className="relative mt-6 flex items-center justify-center gap-3 rounded-2xl border border-empire/30 bg-black/40 px-4 py-3.5">
@@ -820,7 +820,7 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
                         className="w-full rounded-xl border border-white/15 bg-black/50 px-4 py-3.5 text-center text-base text-white placeholder:text-neutral-500 focus:border-empire/60 focus:outline-none" />
                       <button type="submit" disabled={state === 'busy'} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3.5 text-[15px] font-bold text-black shadow-[0_0_40px_rgba(218,252,104,0.25)] transition hover:brightness-110 disabled:opacity-70">Voir mon analyse <ArrowRight className="h-4 w-4" /></button>
                       {err && <p className="text-[13px] text-red-400">{err}</p>}
-                      <p className="mt-1 text-[12.5px] text-neutral-500">Gratuit.</p>
+                      <p className="mt-1 text-[12.5px] text-neutral-500">Tu ne paies rien pour voir ton analyse.</p>
                     </div>
                   )}
                 </motion.form>

@@ -163,7 +163,7 @@ export default function FilmClient({ id }: { id: string }) {
             </div>
           )}
           <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 pb-10">
-            <span className="rounded-full bg-black/60 px-3 py-1 text-[14px] font-semibold tabular-nums">{recording ? `● ${secs} s / ${MAX_SECONDS} s` : 'Prêt'}</span>
+            <span className="rounded-full bg-black/60 px-3 py-1 text-[14px] font-semibold tabular-nums">{recording ? `● ${secs} sur ${MAX_SECONDS} secondes` : 'Prêt'}</span>
             {recording
               ? <button type="button" aria-label="Arrêter" onClick={stop} className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-red-500"><Square className="h-7 w-7 fill-white text-white" /></button>
               : <button type="button" aria-label="Filmer" onClick={start} className="h-20 w-20 rounded-full border-4 border-white bg-red-500" />}

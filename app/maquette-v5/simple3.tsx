@@ -38,7 +38,7 @@ function useMe() {
 
 const SPRING = { type: 'spring', stiffness: 170, damping: 22 } as const
 const POP = { type: 'spring', stiffness: 320, damping: 18 } as const
-const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')
+const fr = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
 
 type Off = { x?: number; y?: number; scale?: number; rotate?: number }
 /** Un élément toujours monté : visible ou caché selon l'étape. Jamais d'animation au montage (image de passage). */
@@ -202,7 +202,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         <p className="absolute inset-x-3 top-[236px] line-clamp-3 text-[13px] leading-snug">{postText}</p>
         <p className="absolute inset-x-3 top-[300px] flex h-[22px] items-center gap-2 text-[14px] font-semibold text-[#0a66c2]">
           {/* Sur LinkedIn, le lien va en premier commentaire : dans le post, il coupe la portée. */}
-          <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-neutral-500">1er commentaire</span>
+          <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-neutral-500">Commentaire</span>
           <span className="truncate"><TypeOn text={link} mode={typ(13)} speed={35} delay={600} /></span>
           <motion.span {...vis(p >= 13, 1.5, { scale: 0.4 })} className="rounded-full bg-[#dafc68] px-1.5 py-0.5 text-[9.5px] font-bold text-black">suivi</motion.span>
         </p>
@@ -368,7 +368,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
         <Check size={16} className="ml-auto" />
       </motion.div>
       <motion.p {...vis(p >= 10 && p <= 12, 0.4)} className="absolute left-4 top-[248px] h-[80px] w-[254px] line-clamp-3 font-serif text-[22px] font-bold leading-[1.1] tracking-tight"><TypeOn text={title} mode={typ(10)} speed={28} delay={600} /></motion.p>
-      <motion.div {...vis(p >= 10 && p <= 12, 0.9)} className="absolute inset-x-4 top-[334px] flex items-center gap-2"><Avatar name="toi" src={me.photo} fallback={ME} size={24} /><p className="truncate text-[11.5px] font-semibold">{me.name} <span className="font-normal text-neutral-500">· 3 min de lecture</span></p></motion.div>
+      <motion.div {...vis(p >= 10 && p <= 12, 0.9)} className="absolute inset-x-4 top-[334px] flex items-center gap-2"><Avatar name="toi" src={me.photo} fallback={ME} size={24} /><p className="truncate text-[11.5px] font-semibold">{me.name} <span className="font-normal text-neutral-500">· 3 minutes de lecture</span></p></motion.div>
       {/* Kevin, 22 décembre 2026 : des barres grises ne montrent pas qu'Empire écrit. Le texte de la newsletter s'écrit pour de vrai. */}
       <motion.p {...vis(p >= 11 && p <= 12, 0.05)} className="absolute left-4 top-[366px] h-[76px] w-[254px] font-serif text-[11.5px] leading-[1.45] text-neutral-700">
         <TypeOn text="Mon reel a fait 128 400 vues. En 30 secondes, je n’ai pas pu tout dire : voici la suite, et ce que tu peux en faire dès cette semaine." mode={typ(11)} speed={14} delay={150} />
@@ -414,7 +414,7 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
               </g>
             </svg>
             <div className="mt-3 grid grid-cols-4 gap-1 border-t border-white/10 pt-2.5 text-center">
-              {([['Envoyés', 3200, ''], ['Ouverts', 62, ' %'], ['Clics', 101, ''], ['RDV', 9, '']] as const).map(([k, v, u], i) => (
+              {([['Envoyés', 3200, ''], ['Ouverts', 62, ' %'], ['Clics', 101, ''], ['Appels', 9, '']] as const).map(([k, v, u], i) => (
                 <p key={k}><b className="block text-[14px] tabular-nums"><Num to={p >= 14 ? v : 0} run={p === 14 && live(14)} ms={1300} delay={500 + i * 120} />{u}</b><span className="text-[9.5px] text-white/50">{k}</span></p>
               ))}
             </div>
@@ -501,7 +501,7 @@ function SalesPreview({ kind, photo, avatar, name }: { kind: string; photo: stri
       <span className="absolute inset-x-2 top-2 h-[2px] rounded bg-white/70"/>
       <span className="absolute inset-x-2 bottom-3 rounded-lg bg-white px-1.5 py-1 text-center text-[9px] font-bold leading-tight text-black">Plus que 2 places<br/><span className="text-[#ee2a7b]">Réserver ↗</span></span></div></div>
   if (kind === 'reel') return <div className="relative h-full w-[112px] overflow-hidden rounded-[12px]"><img src={photo} alt="" className="h-full w-full object-cover object-[50%_30%]"/>
-    <span className="absolute inset-x-1.5 top-[30%] rounded bg-white px-1 py-0.5 text-center text-[9.5px] font-black leading-tight text-black">30 posts prêts en 1 h</span>
+    <span className="absolute inset-x-1.5 top-[30%] rounded bg-white px-1 py-0.5 text-center text-[9.5px] font-black leading-tight text-black">30 posts prêts en 1 heure</span>
     <span className="absolute bottom-2 left-2 flex items-center gap-1 text-[9px] font-semibold text-white"><Film size={10}/> Reel</span></div>
   if (kind === 'carrousel') return <div className="flex h-full items-center gap-1.5">
     {['Deux places ce mois-ci.','On prépare tes 30 prochains posts.','Réserve ton appel.'].map((t,i)=><div key={i} className={'relative h-[112px] w-[78px] shrink-0 overflow-hidden rounded-[9px] bg-[#141414] p-2 '+(i?'opacity-60':'')}>
@@ -511,7 +511,7 @@ function SalesPreview({ kind, photo, avatar, name }: { kind: string; photo: stri
   </div>
   return <div className="h-full w-[200px] overflow-hidden rounded-[12px] bg-white p-2 text-black">
     <div className="flex items-center gap-1.5"><img src={avatar} alt="" className="h-5 w-5 rounded-full object-cover"/><b className="text-[10px]">{name}</b><span className="ml-auto"><NetDot n="linkedin" size={14}/></span></div>
-    <p className="mt-1.5 text-[10px] leading-snug">J’ouvre 2 places ce mois-ci : en 1 h, on prépare tes 30 prochains posts.</p>
+    <p className="mt-1.5 text-[10px] leading-snug">J’ouvre 2 places ce mois-ci : en 1 heure, on prépare tes 30 prochains posts.</p>
     <img src={photo} alt="" className="mt-1.5 h-[84px] w-full rounded-md object-cover object-[50%_30%]"/>
     <p className="mt-1 truncate text-[9px] font-semibold text-[#0a66c2]">{offer}</p>
   </div>

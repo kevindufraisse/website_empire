@@ -119,7 +119,7 @@ export function profilePlan(p: Profile, answers: Answers = {}) {
     const large = followers >= CLIENTS_MIN_FOLLOWERS
     add({key:'welcome',chapter:2,offer:'clients',
       title:large?'Repère les futurs clients parmi tes nouveaux abonnés':'Ouvre une conversation dès le premier abonnement',
-      why:number(followers)+' abonnés sur '+network+'. '+(large?'Un message d’accueil peut faire remonter les demandes sans les chercher une par une.':'Un premier échange peut t’apprendre pourquoi on te suit.'),
+      why:number(followers)+' abonné'+(followers===1?'':'s')+' sur '+network+'. '+(large?'Un message d’accueil peut faire remonter les demandes sans les chercher une par une.':'Un premier échange peut t’apprendre pourquoi on te suit.'),
       action:'Demande à chaque nouvel abonné ce qu’il cherche. Retrouve ceux qui répondent dans tes prospects.',feature:'Accueil quotidien des nouveaux abonnés'})
   }
   if (withText>=4 && sales===0 && (metrics.linked || (metrics.median ?? 0)>=1000))
@@ -146,11 +146,11 @@ export function benefit(focus: Focus) {
     case 'ideas': return 'Si tu passes de 30 à 10 minutes de veille par jour, tu récupères 10 heures sur 30 jours.'
     case 'routine': return 'Un rendez-vous chaque semaine pour obtenir un avis et choisir ton prochain sujet.'
     case 'interview': return 'Avec trois extraits et une publication par semaine, ton calendrier est prêt pour trois semaines.'
-    case 'formats': return 'À 50 € par montage, faire monter trois versions te coûterait 150 €.'
+    case 'formats': return 'À 50\u00a0€ par montage, faire monter trois versions te coûterait 150\u00a0€.'
     case 'publish': return 'À 4 minutes par mise en ligne, diffuser sur 7 réseaux représente 28 minutes de travail manuel.'
     case 'repeat': return 'Un sujet qui a déjà attiré ton public te donne le point de départ des deux prochains posts.'
     case 'keyword': return 'À une minute par envoi, 60 réponses manuelles représentent une heure de travail.'
-    case 'welcome': return 'À une minute par message, accueillir 100 abonnés à la main prend 1 h 40.'
+    case 'welcome': return 'À une minute par message, accueillir 100 abonnés à la main prend 1 heure 40.'
     case 'offer': return 'Compare les clics et les demandes de rendez-vous pour savoir quelle offre remettre en avant.'
   }
 }

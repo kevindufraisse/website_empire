@@ -113,19 +113,19 @@ export default function DemoPopup() {
           <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
             {mode === 'exit'
               ? fr
-                ? 'Préférez-vous qu’on configure Empire avec vous ?'
+                ? 'Tu préfères qu’on configure Empire avec toi ?'
                 : 'Prefer we set up Empire together?'
               : fr
-                ? 'Réserve ton appel gratuit'
+                ? 'Réserve ton appel'
                 : 'Book your free call'}
           </h2>
           <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-neutral-400">
             {mode === 'exit'
               ? fr
-                ? '30 minutes offertes en visio : on branche vos réseaux, votre lien traqué et votre 1er post ensemble.'
+                ? 'L’appel dure 30 minutes en visio. On branche tes réseaux et ton lien suivi, puis on fait ton premier post.'
                 : 'Free 30-min video call: we connect your networks, tracked link, and first post together.'
               : fr
-                ? '30 secondes - choisis ensuite ton créneau.'
+                ? 'Remplis le formulaire en 30 secondes. Tu choisis ensuite ton créneau.'
                 : '30 seconds - then pick your slot.'}
           </p>
         </div>
@@ -147,7 +147,7 @@ export default function DemoPopup() {
               }}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-400 transition-colors hover:text-empire"
             >
-              <span>{fr ? 'Ou configurer mon espace en autonomie (2 min)' : 'Or set up my workspace myself (2 min)'}</span>
+              <span>{fr ? 'Ou voir l’analyse de mon compte' : 'Or see my account analysis'}</span>
               <ArrowRight size={13} />
             </a>
           </div>

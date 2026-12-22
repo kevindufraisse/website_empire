@@ -14,8 +14,8 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Loader2, Lock, Play, X } from 'lucide-react'
-import { CHANGES, OFFERS, savedEmail, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
-import { OfferPrice, TRIAL_OVER, startOfferCheckout, useTrialState } from '../maquette-v5/gates'
+import { CHANGES, OFFERS, savedEmail, type ClientsTier, type OfferId } from '../maquette-v5/offers'
+import { OfferPrice, TRIAL_OVER, startOfferCheckout, useSeasonName, useTrialState } from '../maquette-v5/gates'
 import { PROOFS } from '../maquette-v5/wow'
 import { Phone, type SceneProps } from '../maquette-v5/phone'
 import { CloneScene, CopyScene, LongScene } from '../maquette-v5/simple1'
@@ -79,7 +79,7 @@ function Proof({ k, className = '' }: { k: string; className?: string }) {
     <figure className={`flex items-start gap-2.5 ${className}`}>
       {bad ? <span className="h-8 w-8 shrink-0 rounded-full bg-white/10" /> : <img src={p.photo} alt="" loading="lazy" onError={() => setBad(true)} className="h-8 w-8 shrink-0 rounded-full object-cover" />}
       <span className="min-w-0 text-[13px] leading-snug">
-        <blockquote className="text-neutral-300">{p.story ? p.text : <>« {p.text} »</>}</blockquote>
+        <blockquote className="text-neutral-300">{p.story ? p.text : <>«&nbsp;{p.text}&nbsp;»</>}</blockquote>
         <figcaption className="mt-1 text-[12px] text-neutral-500">{p.name}{p.role ? `, ${p.role}` : ''}</figcaption>
       </span>
     </figure>
@@ -194,6 +194,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
   // Passé 48 heures après son email, 49 € ouvre Idées en vues seule : le bloc ne promet plus les 7 jours.
   const trial = useTrialState()
   const gone = trial !== 'ouverte'
+  const season = useSeasonName()
 
   const pay = async (id: OfferId, from: OfferId | 'essai') => {
     setPaying(from); setErr(null)
@@ -225,15 +226,15 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
         ) : <div className="offer-glow mx-auto mt-10 max-w-3xl">
           <div className="flex flex-col gap-4 bg-[#0f1114] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-              {!gone && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black" suppressHydrationWarning>{seasonOfferName()}</p>}
+              {!gone && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black">{season}</p>}
               <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">{gone ? 'Idées en vues' : 'Tout Empire pendant 7 jours'}</p>
               <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><span className="text-sm text-neutral-300">{gone ? '/mois' : 'aujourd’hui'}</span></p>
-              <p className="mt-2 max-w-md text-[13px] text-neutral-400">{gone ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}Tu changes d’offre quand tu veux.` : 'Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus.'}</p>
+              <p className="mt-2 max-w-md text-[13px] text-neutral-400">{gone ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}Tu changes d’offre quand tu veux.` : 'Ensuite tu restes sur Idées en vues à 49\u00a0€/mois, ou tu passes au-dessus.'}</p>
             </div>
             <div className="sm:w-64">
               <button type="button" onClick={() => pay('idees', 'essai')} disabled={!!paying}
                 className="offer-shine offer-pulse inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3.5 text-[15px] font-extrabold text-black transition hover:brightness-110 disabled:opacity-70">
-                {paying === 'essai' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Débloquer pour 49 € <ArrowRight className="h-4 w-4" />
+                {paying === 'essai' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Débloquer pour 49&nbsp;€ <ArrowRight className="h-4 w-4" />
               </button>
               {err?.id === 'essai' && <p className="mt-2 text-center text-[13px] text-red-400">{err.msg}</p>}
             </div>
@@ -243,7 +244,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
         </>}
 
         <p id="comparatif" className="mt-8 flex scroll-mt-24 items-center justify-center gap-1.5 text-center text-[13px] text-neutral-500">
-          <Play className="h-3 w-3" /> <span className="hidden md:inline">Survole une fonctionnalité pour la voir en action.</span><span className="md:hidden">Touche une fonctionnalité pour voir la démo.</span>
+          <Play className="h-3 w-3 shrink-0" /> <span>Clique sur «&nbsp;Voir&nbsp;» pour regarder l’animation.</span>
         </p>
 
         <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-3">

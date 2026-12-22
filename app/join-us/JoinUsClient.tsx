@@ -150,10 +150,10 @@ export default function JoinUsClient() {
               >
                 {fr ? 'Réserver →' : 'Book →'}
               </a>
-              {/* Sous 380 px, le texte serait coupé (« Appel gratuit dispon… ») : le lien Réserver suffit. */}
+              {/* Sous 380 px, le texte serait coupé (« Appel dispon… ») : le lien Réserver suffit. */}
               <div className="hidden min-[380px]:flex items-center gap-1.5 text-[11px] sm:text-xs text-neutral-400 min-w-0">
                 <span className={`w-1.5 h-1.5 rounded-full ${accent.bg} animate-pulse shrink-0`} />
-                <span className="truncate">{fr ? 'Appel gratuit disponible' : 'Free call available'}</span>
+                <span className="truncate">{fr ? 'Appel disponible' : 'Call available'}</span>
               </div>
             </div>
           </div>

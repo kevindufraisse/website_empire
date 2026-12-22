@@ -420,7 +420,7 @@ export function WatchScene({ play, onDone }: SceneProps) {
       <Fade on={!go} className={`${STRIP} justify-center text-center text-[11.5px] text-white/65`}>{CLONE_END_TEXT}</Fade>
 
       <Fade on={go && s < 2} className="absolute inset-x-0 top-[50px] flex justify-center">
-        <span className="rounded-full bg-neutral-900 px-3 py-1.5 text-[11px] font-semibold text-white">Veille hebdo · exemple</span>
+        <span className="rounded-full bg-neutral-900 px-3 py-1.5 text-[11px] font-semibold text-white">Veille de la semaine · exemple</span>
       </Fade>
 
       {rows.map((r, i) => (

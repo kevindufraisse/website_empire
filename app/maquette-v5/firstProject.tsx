@@ -6,8 +6,8 @@ import { examples, PricingExamples } from './pricingExamples'
 import { Diagnostic, ExitOpportunity, ProfileScope, usePlan } from './profileAdvice'
 import { useInsight } from './profile'
 import { PROOFS } from './wow'
-import { offerById, seasonOfferName } from './offers'
-import { TRIAL_OVER, useTrialState } from './gates'
+import { offerById } from './offers'
+import { TRIAL_OVER, useSeasonName, useTrialState } from './gates'
 import { ConversionPreview, type PreviewOfferProps } from './previewSlots'
 
 function Testimonial({ chapter }: { chapter: number }) {
@@ -62,6 +62,7 @@ export function FirstMonth({ pay, paying, error, handle, ask, inline, demo }: Pr
   // Le même texte que TrialGate une fois les 48 heures passées. Les profils fictifs (demo) gardent l'offre ouverte.
   const trial = useTrialState()
   const gone = !demo && trial !== 'ouverte'
+  const season = useSeasonName()
   return (
     <div data-offer-preview className="grid gap-2 max-[380px]:-mx-2 max-[380px]:-mt-1 sm:gap-4 md:grid-cols-[1.14fr_1fr] md:gap-7">
       <div className="min-w-0">
@@ -72,7 +73,7 @@ export function FirstMonth({ pay, paying, error, handle, ask, inline, demo }: Pr
       </div>
       <div className="min-w-0 border-t border-white/10 pt-3 md:border-l md:border-t-0 md:pl-7 md:pt-1">
         <div className="flex flex-row-reverse items-center justify-between gap-2 md:flex-col md:items-start">
-          <p className="text-right text-[11px] font-semibold uppercase tracking-widest text-empire md:text-left md:text-xs">{gone ? base.name : seasonOfferName()}</p>
+          <p className="text-right text-[11px] font-semibold uppercase tracking-widest text-empire md:text-left md:text-xs">{gone ? base.name : season}</p>
           <div className="flex shrink-0 items-baseline gap-1.5">
             <strong className="text-3xl font-semibold leading-none tracking-[-0.055em] md:text-5xl">{base.price} €</strong><span className="text-sm text-neutral-300 md:text-base">/ mois</span>
           </div>
@@ -81,20 +82,20 @@ export function FirstMonth({ pay, paying, error, handle, ask, inline, demo }: Pr
         {ask?.label && <p className="mt-2 text-sm text-empire">Pour {ask.label}</p>}
         <dl className="my-3 space-y-2 text-[13px] leading-snug max-[360px]:my-2 max-[360px]:leading-tight md:my-6 md:space-y-5 md:text-[15px]">
           <div>
-            <dt className="flex items-center gap-2 font-semibold"><Check size={16} className="text-empire"/>Aujourd’hui · {base.price} € pour le premier mois</dt>
+            <dt className="flex items-center gap-2 font-semibold"><Check size={16} className="text-empire"/>Aujourd’hui · {base.price}&nbsp;€ pour le premier mois</dt>
             <dd className="ml-6 mt-0.5 text-neutral-300">{gone ? base.name+' s’ouvre dès le paiement.' : focus ? <>Tout Empire pendant 7 jours. <b className="text-empire">{focus.feature}.</b></> : 'Toutes les fonctions pendant 7 jours, y compris les 7 réseaux et les messages automatiques.'}</dd>
           </div>
           <div>
-            <dt className="flex items-center gap-2 font-semibold"><Check size={16} className="text-empire"/>{gone ? 'Ensuite · '+base.price+' €/mois si tu continues' : 'Jour 8 · aucun nouveau débit'}</dt>
-            <dd className="ml-6 mt-0.5 text-neutral-300">{plan && plan.id!=='idees' ? gone ? <>« {focus.feature} » est inclus dans {plan.name}, à {plan.firstMonth ? plan.firstMonth+' € le premier mois, puis ' : ''}{plan.price} €/mois.</> : <>Tu gardes {base.name} sur 1 réseau. Pour continuer avec cette fonction, {plan.name} coûte {plan.firstMonth ? plan.firstMonth+' € le premier mois, puis ' : ''}{plan.price} €/mois.</> : gone ? <>Tu crées tes Reels et tu publies sur 1 réseau.</> : <>Tu gardes {base.name} pour créer tes Reels et publier sur 1 réseau.</>}</dd>
+            <dt className="flex items-center gap-2 font-semibold"><Check size={16} className="text-empire"/>{gone ? 'Ensuite · '+base.price+'\u00a0€/mois si tu continues' : 'Jour 8 · aucun nouveau débit'}</dt>
+            <dd className="ml-6 mt-0.5 text-neutral-300">{plan && plan.id!=='idees' ? gone ? <>« {focus.feature} » est inclus dans {plan.name}, à {plan.firstMonth ? plan.firstMonth+'\u00a0€ le premier mois, puis ' : ''}{plan.price}&nbsp;€/mois.</> : <>Tu gardes {base.name} sur 1 réseau. Pour continuer avec cette fonction, {plan.name} coûte {plan.firstMonth ? plan.firstMonth+'\u00a0€ le premier mois, puis ' : ''}{plan.price}&nbsp;€/mois.</> : gone ? <>Tu crées tes Reels et tu publies sur 1 réseau.</> : <>Tu gardes {base.name} pour créer tes Reels et publier sur 1 réseau.</>}</dd>
           </div>
         </dl>
         <button type="button" disabled={paying} onClick={pay}
           className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-empire px-2 text-base font-bold text-black transition hover:brightness-110 disabled:opacity-70">
-          {paying ? <Loader2 className="size-4 animate-spin"/> : null} {demo ? 'Revenir au diagnostic' : 'Débloquer pour '+base.price+' €'} <ArrowRight size={17} />
+          {paying ? <Loader2 className="size-4 animate-spin"/> : null} {demo ? 'Revenir au diagnostic' : 'Débloquer pour '+base.price+'\u00a0€'} <ArrowRight size={17} />
         </button>
         {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
-        <p className="mt-2 text-center text-xs leading-snug text-neutral-300 md:mt-3 md:text-[13px]">Renouvellement à {base.price} €/mois. <br className="hidden md:block"/>Résiliable à tout moment.</p>
+        <p className="mt-2 text-center text-xs leading-snug text-neutral-300 md:mt-3 md:text-[13px]">Renouvellement à {base.price}&nbsp;€/mois. <br className="hidden md:block"/>Résiliable à tout moment.</p>
         {!demo && <a href={inline ? link : "/tarifs"+link} className="mt-1 flex min-h-11 items-center justify-center gap-1 text-[13px] text-neutral-400 underline underline-offset-4 hover:text-white">{plan ? 'Voir l’offre '+plan.name : 'Comparer les trois offres'}</a>}
         <div className="mt-3 min-h-[145px] border-t border-white/10 pt-4 md:hidden"><Testimonial chapter={project} /></div>
       </div>

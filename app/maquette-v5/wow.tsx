@@ -15,7 +15,7 @@ import { ownPosts } from './ownPosts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { ArrowRight, Check, Lock, Repeat2, Smartphone, ThumbsUp } from 'lucide-react'
-import { fmtViews, shortCaption, useBridge, useCompetitors, useInsight, useLinkedInViral, useNicheRemakes, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
+import { fmtViews, nb, shortCaption, useBridge, useCompetitors, useInsight, useLinkedInViral, useNicheRemakes, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
 import type { FilmAsk } from './film'
@@ -130,7 +130,7 @@ function LinkedInCard({ post, profile, className = 'w-[250px]' }: { post: Profil
       {post.caption && <p className="line-clamp-4 px-3 py-2 text-[12px] leading-snug">{post.caption}</p>}
       {!post.textOnly && post.thumb && <Pic src={post.thumb} className="h-28 w-full" />}
       <div className="flex items-center gap-1.5 border-t border-neutral-200 px-3 py-2 text-[11px] text-neutral-600">
-        <ThumbsUp className="h-3.5 w-3.5 text-[#0a66c2]" /><b className="text-neutral-900">{fmtViews(post.likes || 0)}</b> réactions{post.comments ? ` · ${fmtViews(post.comments)} commentaires` : ''}
+        <ThumbsUp className="h-3.5 w-3.5 text-[#0a66c2]" /><b className="text-neutral-900">{fmtViews(post.likes || 0)}</b> réaction{(post.likes || 0) > 1 ? 's' : ''}{post.comments ? ` · ${nb(post.comments, 'commentaire')}` : ''}
       </div>
     </div>
   )
@@ -603,7 +603,7 @@ export const PROOFS: Record<string, ProofT> = {
   linkedin: { name: 'Caroline Blivet', role: 'Créatrice de contenu', photo: `${CASES}/caroline-blivet.jpg`, text: 'Je suis passée à 159K d’impression ce week-end avec le post sur Canva/Melanie Perkins.' },
   idees: { name: 'Sophie Guibaud', role: 'Board-Level Growth Advisor', photo: `${SENJA}/media/0cda52ed-877f-4140-87b4-071fc072168b_1745464531125.jpeg?width=80&height=80&format=webp`, text: 'Il me permet de partager mes idées et concepts de façon rapide, claire et systématique.' },
   oser: { name: 'Ruben Taieb', role: 'Influenceur LinkedIn, 80K abonnés', photo: `${SENJA}/media/6dca586a-09d4-48cf-ae4d-2b97cf8e4537_fb3a5812-a2f7-453d-8eaa-2aaed056fb0c_1683618423927.jpeg`, text: 'C’est le plus grand Growth que je connaisse.' },
-  vues: { name: 'Evelyne Guitard', role: 'Formatrice', photo: `${CASES}/evelyne-guitard.jpg`, text: 'En seulement 21 jours, j’ai franchi le cap des 100 000 vues et des 1 050 abonnés.' },
+  vues: { name: 'Evelyne Guitard', role: 'Formatrice', photo: `${CASES}/evelyne-guitard.jpg`, text: 'En seulement 21 jours, j’ai franchi le cap des 100\u00a0000 vues et des 1\u00a0050 abonnés.' },
   strategie: { name: 'Olivier Sarezinski', role: 'Gérant associé', photo: `${CASES}/olivier-sarezinski.jpg`, text: 'Avant de travailler avec Empire, mon activité sur les réseaux sociaux était irrégulière, amatrice et sans stratégie. Empire m’a permis de structurer ma stratégie.' },
   partout: { name: 'A. C. Bourgau', role: '', photo: `${CASES}/ac-bourgau.jpg`, text: 'J’ai une présence en ligne sharp, régulière et authentique, sans y passer mes semaines.' },
   video: { name: 'Emmanuelle J.', role: 'Jazz Communication', photo: `${CASES}/emmanuelle-jazz.jpg`, text: 'En tournant une seule vidéo, j’ai obtenu une pluie de contenus quasi prêts.' },
@@ -619,7 +619,7 @@ export function Proof({ k }: { k?: string }) {
     <figure className="mt-4 flex max-w-md items-start gap-2.5">
       {bad ? <span className="h-8 w-8 shrink-0 rounded-full bg-white/10" /> : <img src={p.photo} alt="" loading="lazy" onError={() => setBad(true)} className="h-8 w-8 shrink-0 rounded-full object-cover" />}
       <span className="min-w-0 text-[13px] leading-snug">
-        <blockquote className="text-neutral-300">{p.story ? p.text : <>« {p.text} »</>}</blockquote>
+        <blockquote className="text-neutral-300">{p.story ? p.text : <>«&nbsp;{p.text}&nbsp;»</>}</blockquote>
         <figcaption className="mt-1 text-[12px] text-neutral-500">{p.name}{p.role ? `, ${p.role}` : ''}</figcaption>
       </span>
     </figure>
@@ -661,8 +661,8 @@ function Estimate({ posts, views, net }: { posts: number; views: number; net?: s
   const ex = nets.map((n) => `${fmtViews(10000 * OTHER_NET_RATIO[n])} sur ${NET_NAME[n]}`)
   const rest = Object.keys(NET_NAME).filter((n) => n !== (net || 'instagram') && !nets.includes(n)).map((n) => NET_NAME[n])
   return (
-    <EstimateBox label="Perte estimée" value={`≈ ${fmtViews(lost)} vues manquées`}
-      body={`Tes ${posts} derniers posts (${fmtViews(views)} vues) ne sont que sur ${NET_NAME[net || 'instagram'] || 'ton réseau'}. Rien que sur ${andList(names)}, ils pouvaient en faire ${fmtViews(lost)} de plus. Avec Empire, chaque post part partout, sans rien refaire.`}
+    <EstimateBox label="Perte estimée" value={`≈ ${nb(lost, 'vue')} manquées`}
+      body={`${posts > 1 ? `Tes ${posts} derniers posts (${nb(views, 'vue')}) ne sont` : `Ton dernier post (${nb(views, 'vue')}) n’est`} que sur ${NET_NAME[net || 'instagram'] || 'ton réseau'}. Rien que sur ${andList(names)}, ${posts > 1 ? 'ils pouvaient' : 'il pouvait'} en faire ${fmtViews(lost)} de plus. Avec Empire, chaque post part partout, sans rien refaire.`}
       how={`Estimation, pas une promesse : un post à ${fmtViews(10000)} vues peut en faire ${andList(ex)}. Sans compter ${andList([...rest, 'LinkedIn'])}.`} />
   )
 }
@@ -672,7 +672,7 @@ function ClicksEstimate({ posts, views }: { posts: number; views: number }) {
   if (!posts || clicks < 100) return null
   return (
     <EstimateBox label="Perte estimée" value={`≈ ${fmtViews(clicks)} clics sur ton lien`}
-      body={`Tes ${posts} derniers posts ont fait ${fmtViews(views)} vues. Déclinés avec ton lien (post LinkedIn, newsletter), ils pouvaient t'amener ces clics, et des clients.`}
+      body={`${posts > 1 ? `Tes ${posts} derniers posts ont` : 'Ton dernier post a'} fait ${nb(views, 'vue')}. ${posts > 1 ? 'Déclinés' : 'Décliné'} avec ton lien (post LinkedIn, newsletter), ${posts > 1 ? 'ils pouvaient' : 'il pouvait'} t’amener ces clics, et des clients.`}
       how={`Estimation, pas une promesse : un contenu à ${fmtViews(10000)} vues fait à peu près ${fmtViews(10000 * CLICKS_PER_VIEW)} clics.`} />
   )
 }
@@ -685,8 +685,8 @@ function ClicksEstimate({ posts, views }: { posts: number; views: number }) {
 function AutoOption() {
   return (
     <div className="mt-4 max-w-md rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-      <p className="text-[12px] font-medium text-[#DAFC68]">En option : le mode auto</p>
-      <p className="mt-1 text-[13.5px] leading-snug text-neutral-300">Tu filmes une seule fois trois prises : toi qui regardes l’écran, une intro (« écoute ça ») et une fin (« dis-moi en commentaire »). Ensuite, Empire monte tes réactions à ces vidéos sans que tu te refilmes.</p>
+      <p className="text-[12px] font-medium text-[#DAFC68]">Avec Vues en abonnés : la réaction automatique</p>
+      <p className="mt-1 text-[13.5px] leading-snug text-neutral-300">Tu filmes une seule fois trois prises : toi qui regardes l’écran, une intro («&nbsp;écoute ça&nbsp;») et une fin («&nbsp;dis-moi en commentaire&nbsp;»). Ensuite, Empire monte tes réactions à ces vidéos sans que tu te refilmes.</p>
     </div>
   )
 }
@@ -820,9 +820,9 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (top) out.push({
     key: 'repost', proof: 'calendrier', tag: TAG.vues,
     title: li
-      ? <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> repart tout seul.</>
-      : <>Ton post à <b className="text-empire">{fmtViews(top.views)} vues</b> repart tout seul.</>,
-    sub: `Ta règle, fixée une fois : « republier mes posts à ${ruleOf(top, li)} ». Celui-ci la dépasse, alors quelques mois plus tard Empire le republie tout seul.`,
+      ? <>Ton post à <b className="text-empire">{nb(top.likes || 0, 'réaction')}</b> repart tout seul.</>
+      : <>Ton post à <b className="text-empire">{nb(top.views, 'vue')}</b> repart tout seul.</>,
+    sub: `Ta règle, fixée une fois : «\u00a0republier mes posts à ${ruleOf(top, li)}\u00a0». Celui-ci la dépasse, alors quelques mois plus tard Empire le republie tout seul.`,
     // Design de la molette (Kevin, 17 décembre 2026) ; l'ancien rendu reste dans RepostOut.
     stage: (on) => <RepostScene post={top} profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Le republier', action: 'repost' },
@@ -835,7 +835,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     out.push({
       key: 'copy', proof: 'excuses', tag: TAG.idees,
       // Kevin (17 décembre 2026) : « ce n'est pas refait, c'est copier le script et le montage à 100 % ».
-      title: <>Copie le script et le montage du reel à <b className="text-empire">{fmtViews(r.views)} vues</b> de @{r.author}.</>,
+      title: <>Copie le script et le montage du reel à <b className="text-empire">{nb(r.views, 'vue')}</b> de @{r.author}.</>,
       sub: 'Empire récupère son texte mot pour mot et te l’affiche en prompteur. Tu le lis face caméra, Empire refait exactement son montage.',
       stage: (on) => <CopyScene reel={{ thumb: r.thumb, video: r.video, views: r.views, author: r.author || '', authorPhoto: r.authorPhoto }} text={text} photo={photo} video={video} on={on} />,
       btn: { label: 'Copier ce reel', action: 'copy' },
@@ -857,7 +857,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   const lp = liViral[0]
   if (li && lp) out.push({
     key: 'lipost', proof: 'linkedin', tag: TAG.idees,
-    title: <>Ce post LinkedIn a fait <b className="text-empire">{fmtViews(lp.likes + lp.comments)} réactions</b> dans ta niche.</>,
+    title: <>Ce post LinkedIn a fait <b className="text-empire">{nb(lp.likes + lp.comments, 'réaction')}</b> dans ta niche.</>,
     sub: 'Empire écrit ta version du même post, avec tes mots. Tu relis et tu publies.',
     stage: (on) => <LinkedInPostScene post={lp} profile={profile} on={on} />,
     btn: { label: 'Le reprendre', action: 'watch' },
@@ -883,7 +883,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     const r = remake.reel
     out.push({
       key: 'nichefmt', proof: 'oser', tag: TAG.idees,
-      title: <>Le reel à {fmtViews(r.views)} vues {r.author ? <>de @{r.author}</> : 'de ta niche'}, <b className="text-empire">refait en {nicheFmt.name}.</b></>,
+      title: <>Le reel à {nb(r.views, 'vue')} {r.author ? <>de @{r.author}</> : 'de ta niche'}, <b className="text-empire">refait en {nicheFmt.name}.</b></>,
       sub: `Même sujet, autre format : tu te filmes en donnant ton avis, Empire ajoute ${NICHE_SCREEN[nicheFmt.format] || 'le format'} à l’écran.`,
       // Avant et après, nommés : son reel, puis ta version (Kevin : « j'arrive pas trop à me projeter »).
       src: (
@@ -908,7 +908,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     const quote = firstSentence(top.caption || '')
     out.push({
       key: 'formats', proof: 'vues', tag: TAG.idees, wide: !NEW_FORMATS,
-      title: <>Ton post à <b className="text-empire">{li ? `${fmtViews(top.likes || 0)} réactions` : `${fmtViews(top.views)} vues`}</b>, raconté autrement.</>,
+      title: <>Ton post à <b className="text-empire">{li ? `${nb(top.likes || 0, 'réaction')}` : `${nb(top.views, 'vue')}`}</b>, raconté autrement.</>,
       sub: 'Même sujet, plusieurs formats qui font des vues : classement, devine, question, citation… Tu choisis le tien, tu te filmes, Empire fait le montage.',
       // Avant et après, nommés, comme le reel de la niche : son post, puis ses versions une par une.
       src: NEW_FORMATS && top.thumb ? (
@@ -948,7 +948,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     key: 'nets', proof: 'partout', tag: TAG.vues,
     title: li
       ? <>Ton post LinkedIn, <b className="text-empire">sur 7 réseaux : tel quel sur 4, en reel sur 3.</b></>
-      : <>Ton post à {fmtViews(top.views)} vues, <b className="text-empire">publié sur 7 réseaux d’un coup.</b></>,
+      : <>Ton post à {nb(top.views, 'vue')}, <b className="text-empire">publié sur 7 réseaux d’un coup.</b></>,
     sub: 'Tu publies une fois, Empire l’envoie aussi sur les 6 autres réseaux.',
     est: li ? undefined : <Estimate posts={reach.posts} views={reach.views} net={profile.net} />,
     stage: (on) => <NetsScene post={top} profile={profile} net={profile.net} on={on} />,
@@ -961,8 +961,8 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
     out.push({
       key: 'cascade', proof: 'video', tag: TAG.vues,
       title: toLi
-        ? <>Ta vidéo à <b className="text-empire">{fmtViews(top.views)} vues</b> devient un post LinkedIn.</>
-        : <>Ton post à <b className="text-empire">{fmtViews(top.likes || 0)} réactions</b> devient une vidéo.</>,
+        ? <>Ta vidéo à <b className="text-empire">{nb(top.views, 'vue')}</b> devient un post LinkedIn.</>
+        : <>Ton post à <b className="text-empire">{nb(top.likes || 0, 'réaction')}</b> devient une vidéo.</>,
       sub: toLi ? 'Empire écrit le post à partir de ce que tu dis dans ta vidéo.' : 'Ton texte devient une vidéo avec ta tête, sous-titrée.',
       est: toLi ? <ClicksEstimate posts={reach.posts} views={reach.views} /> : undefined,
       stage: (on) => <CascadeScene post={top} profile={profile} toLinkedin={toLi} video={video} on={on} />,

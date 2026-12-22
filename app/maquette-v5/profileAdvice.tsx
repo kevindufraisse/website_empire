@@ -121,10 +121,10 @@ function Earnings() {
   return <details className="border-t border-white/10">
     <summary className="cursor-pointer py-3 text-sm font-semibold">Simuler le chiffre d’affaires de ces échanges</summary>
     <div className="grid gap-2 sm:grid-cols-3">
-      {['Nouveaux échanges / mois','Échanges menant à une vente (%)','Vente moyenne (€)'].map((label,i)=>
+      {['Nouveaux échanges par mois','Échanges menant à une vente (%)','Vente moyenne (€)'].map((label,i)=>
         <label className="flex flex-col justify-end gap-1 text-xs text-neutral-300" key={label}>{label}
           <input type="number" min={0} step={i===0?1:'any'} max={i===1?100:undefined} inputMode={i===0?'numeric':'decimal'}
-            className="min-h-11 w-full rounded-lg border border-white/15 bg-black/50 px-3 text-base text-white" placeholder={['Ex. 30','Ex. 5','Ex. 200'][i]}
+            className="min-h-11 w-full rounded-lg border border-white/15 bg-black/50 px-3 text-base text-white" placeholder={['Exemple : 30','Exemple : 5','Exemple : 200'][i]}
             value={values[i]} onChange={e=>set(values.map((v,k)=>k===i?e.target.value:v))}/>
         </label>)}
     </div>
@@ -138,14 +138,14 @@ function Signals({data}:{data:Data}) {
   return <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-white/10 py-3 text-xs text-neutral-400 sm:gap-x-8">
     <div className="flex items-center gap-2">
       {r.enough && <div className="hidden h-9 items-end gap-[3px] sm:flex" aria-label="Publications par période de sept jours">
-        {r.weeks.map((n,i)=><div title={n+' posts'} key={i} className="flex h-full flex-col items-center justify-end gap-1 text-[10px] text-neutral-300">
+        {r.weeks.map((n,i)=><div title={n+' post'+(n>1?'s':'')} key={i} className="flex h-full flex-col items-center justify-end gap-1 text-[10px] text-neutral-300">
           {n}<i style={{height:Math.max(3,19*n/Math.max(1,...r.weeks))}} className={'w-3 rounded-sm '+(n?'bg-empire':'bg-white/25')}/>
         </div>)}
       </div>}
-      <div><b className="mb-0.5 block text-[13px] text-white sm:text-sm">{hasRate?({rare:'Moins de 1 / sem.',weekly:'1 à 3 / sem.',often:'4 et plus / sem.'})[answers.rhythm!]:r.label}</b>
-        {hasRate?'Rythme indiqué':r.enough?r.active+' sem. actives / 4':'Rythme à préciser'}</div>
+      <div><b className="mb-0.5 block text-[13px] text-white sm:text-sm">{hasRate?({rare:'Moins de 1 par semaine',weekly:'1 à 3 par semaine',often:'4 et plus par semaine'})[answers.rhythm!]:r.label}</b>
+        {hasRate?'Rythme indiqué':r.enough?r.active+' semaine'+(r.active>1?'s actives':' active')+' sur 4':'Rythme à préciser'}</div>
     </div>
-    {m.median!==null && <p><b className="mb-0.5 block text-[13px] text-white sm:text-sm">{number(m.median)} {m.unit}</b>Médiane · {m.n} posts</p>}
+    {m.median!==null && <p><b className="mb-0.5 block text-[13px] text-white sm:text-sm">{number(m.median)} {m.unit}</b>Médiane · {m.n} post{m.n>1?'s':''}</p>}
     {followers!=null && <p><b className="mb-0.5 block text-[13px] text-white sm:text-sm">{number(followers)}</b>Abonnés</p>}
   </div>
 }

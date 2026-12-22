@@ -375,7 +375,7 @@ export default function WebinarMerciClient() {
                 On installe le système pour toi ?
               </p>
               <p className="text-neutral-500 text-xs leading-relaxed mb-4">
-                Appel découverte gratuit avec l&apos;équipe. On regarde si on peut t&apos;aider à créer ta marque personnelle.
+                Appel découverte avec l&apos;équipe. On regarde si on peut t&apos;aider à créer ta marque personnelle.
               </p>
               <a
                 href="https://cal.com/team/empire-internet/audit-empire"

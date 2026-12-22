@@ -3,7 +3,7 @@ import JoinUsClient from './JoinUsClient'
 
 export const metadata = {
   title: 'Réserver une démo - Empire Internet',
-  description: "30 min en visio : on regarde ton activité et on installe Empire avec toi. Gratuit, sans engagement.",
+  description: "30 min en visio : on regarde ton activité et on installe Empire avec toi. Sans engagement.",
 }
 
 export default function JoinUsPage() {

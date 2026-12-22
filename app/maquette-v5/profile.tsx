@@ -424,7 +424,10 @@ export function useNicheRemakes(url: string | null | undefined, niche: string): 
 /** L'URL d'une image tierce, servie par notre proxy. */
 export const proxied = (u: string) => `/api/maquette/img?u=${encodeURIComponent(u)}`
 
-export const fmtViews = (n: number) => n.toLocaleString('fr-FR').replace(/ /g, ' ')
+/** Les milliers gardent une espace insécable : un grand nombre ne se coupe jamais en deux lignes. */
+export const fmtViews = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
+/** « 1 vue », « 2 vues » : un nombre et son mot, accordés. */
+export const nb = (n: number, word: string) => `${fmtViews(n)} ${word}${n > 1 ? 's' : ''}`
 
 export function firstNameOf(name: string) {
   const w = name.trim().split(/\s+/)[0] || name.trim()

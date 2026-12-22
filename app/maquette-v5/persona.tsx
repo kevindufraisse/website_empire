@@ -11,7 +11,7 @@ import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { Check, ChevronLeft, Heart, Link2, MessageCircle, MoreHorizontal, Play, Repeat2, Scissors, Send, ThumbsUp } from 'lucide-react'
 import { Avatar, Phone, Typed, ease } from './phone'
 import { NetDot } from './scenes2'
-import { fmtViews, shortCaption, slugOf, type AutoCompetitor, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
+import { fmtViews, nb, shortCaption, slugOf, type AutoCompetitor, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
 
 export type RemakeMode = 'copy' | 'clone' | 'reaction'
 export type Visual =
@@ -113,7 +113,7 @@ function RemakeScreen({ v, p, mode }: { v: Extract<Visual, { kind: 'remake' }>; 
       <div className="absolute inset-x-0 bottom-0 h-[58%]"><Vid reel={r} className="h-full w-full" /></div>
       <In d={0.5} className="absolute inset-x-5 top-[42%] -translate-y-1/2"><Hook>{hook}</Hook></In>
       <span className="absolute left-3 top-9"><Tag dark>Toi qui réagis</Tag></span>
-      <span className="absolute bottom-4 left-3"><Tag dark>@{r.author} · {fmtViews(r.views)} vues</Tag></span>
+      <span className="absolute bottom-4 left-3"><Tag dark>@{r.author} · {nb(r.views, 'vue')}</Tag></span>
     </div>
   )
   // Cloner : son reel, puis un balayage, et c'est toi dedans, sans caméra.
@@ -220,7 +220,7 @@ function WatchScreen({ v }: { v: Extract<Visual, { kind: 'watch' }> }) {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5"><Pic src={c.photo} className="h-5 w-5 rounded-full" /><p className="truncate text-[11.5px] font-bold">@{c.handle}</p></div>
               <p className="mt-1 line-clamp-2 text-[10.5px] text-neutral-500">{cap(c.best?.caption, 60)}</p>
-              {!!c.best?.views && <span className="mt-1 inline-block rounded-full bg-black px-2 py-0.5 text-[10px] font-bold text-white">{fmtViews(c.best.views)} vues</span>}
+              {!!c.best?.views && <span className="mt-1 inline-block rounded-full bg-black px-2 py-0.5 text-[10px] font-bold text-white">{nb(c.best.views, 'vue')}</span>}
             </div>
           </In>
         ))}
@@ -338,7 +338,7 @@ function SalesScreen({ v, p }: { v: Extract<Visual, { kind: 'sales' }>; p: Profi
         <motion.div key={k} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0">
           {k === 0 && (
             <div className="absolute inset-0 px-2 pt-[78px]">
-              <div className="flex items-center gap-2 px-1"><Me p={p} size={30} /><div><p className="text-[11.5px] font-bold">@{p.handle}</p><p className="text-[9.5px] text-neutral-500">{p.followers != null ? `${fmtViews(p.followers)} abonnés` : ''}</p></div></div>
+              <div className="flex items-center gap-2 px-1"><Me p={p} size={30} /><div><p className="text-[11.5px] font-bold">@{p.handle}</p><p className="text-[9.5px] text-neutral-500">{p.followers != null ? `${nb(p.followers, 'abonné')}` : ''}</p></div></div>
               <div className="mt-2 grid grid-cols-3 gap-0.5">
                 <div className="flex aspect-[3/4] flex-col items-center justify-center bg-black p-1.5 text-center ring-2 ring-[#dafc68]"><p className="text-[10px] font-extrabold leading-tight text-[#dafc68]">{SALES_OFFER}</p></div>
                 {v.posts.slice(0, 8).map((x) => <Pic key={x.id} src={x.thumb} className="aspect-[3/4] w-full" />)}
@@ -394,7 +394,7 @@ function Screen({ v, p, mode, k }: { v: Visual; p: Profile; mode: RemakeMode; k:
     case 'watch': return <WatchScreen v={v} />
     case 'cascade': return (
       <div className="absolute inset-0 flex flex-col gap-2 bg-[#f3f2ef] px-3 pt-10">
-        <In className="flex items-center gap-2"><PostTile post={v.post} className="h-[120px] w-[68px] shrink-0" /><p className="text-[11.5px] font-semibold text-neutral-600">{v.toLinkedin ? 'Ta vidéo' : 'Ton post LinkedIn'} · {fmtViews(v.post.views)} vues</p></In>
+        <In className="flex items-center gap-2"><PostTile post={v.post} className="h-[120px] w-[68px] shrink-0" /><p className="text-[11.5px] font-semibold text-neutral-600">{v.toLinkedin ? 'Ta vidéo' : 'Ton post LinkedIn'} · {nb(v.post.views, 'vue')}</p></In>
         <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.5 }} className="mx-auto h-5 w-0.5 origin-top bg-[#dafc68]" />
         {v.toLinkedin
           ? <LinkedinCard p={p} text={cap(v.post.caption, 220) || 'Ta vidéo, réécrite en post.'} d={0.8} />
@@ -406,7 +406,7 @@ function Screen({ v, p, mode, k }: { v: Visual; p: Profile; mode: RemakeMode; k:
       <div className="absolute inset-0 bg-black">
         <PostTile post={v.post} className="absolute inset-0 rounded-none" />
         <In d={0.4} className="absolute left-3 right-3 top-10 flex flex-wrap gap-1.5"><Tag><Repeat2 className="h-3 w-3" /> Republié automatiquement</Tag></In>
-        <In d={0.9} className="absolute inset-x-3 bottom-10 rounded-xl bg-white/95 p-3 text-black"><p className="text-[12px] font-bold">{cap(v.post.caption, 70) || 'Ton post'}</p><p className="mt-1 text-[11px] text-neutral-600">Il avait fait {fmtViews(v.post.views)} vues. Empire le republie, il repart chercher des vues.</p></In>
+        <In d={0.9} className="absolute inset-x-3 bottom-10 rounded-xl bg-white/95 p-3 text-black"><p className="text-[12px] font-bold">{cap(v.post.caption, 70) || 'Ton post'}</p><p className="mt-1 text-[11px] text-neutral-600">Il avait fait {nb(v.post.views, 'vue')}. Empire le republie, il repart chercher des vues.</p></In>
       </div>
     )
     case 'nets': return <NetsScreen post={v.post} p={p} />
@@ -428,7 +428,7 @@ function Screen({ v, p, mode, k }: { v: Visual; p: Profile; mode: RemakeMode; k:
       <div className="absolute inset-0 flex flex-col bg-white text-black">
         <PostTile post={v.post} className="mt-8 h-[230px] w-full rounded-none" />
         <div className="space-y-2 p-3">
-          <p className="flex items-center gap-1 text-[11px] font-bold"><Heart className="h-3.5 w-3.5" /><MessageCircle className="h-3.5 w-3.5" /> {fmtViews(v.comments)} commentaires</p>
+          <p className="flex items-center gap-1 text-[11px] font-bold"><Heart className="h-3.5 w-3.5" /><MessageCircle className="h-3.5 w-3.5" /> {nb(v.comments, 'commentaire')}</p>
           <In d={0.5} className="flex items-center gap-2"><Avatar name="theo" size={24} /><p className="text-[12px]"><b>theo.martin</b> commente ton mot</p></In>
           <In d={1.3} className="ml-auto flex max-w-[85%] items-end gap-1.5"><p className="rounded-[18px] rounded-br-md bg-[#3797f0] px-3 py-2 text-[12px] text-white">Voici ta ressource, comme promis</p><Me p={p} size={20} /></In>
           <In d={1.9} className="text-center text-[10.5px] text-neutral-500">Envoyé en DM, tout seul, à chaque commentaire</In>

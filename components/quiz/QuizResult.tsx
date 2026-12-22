@@ -63,7 +63,7 @@ const OFFERS: Record<RecommendedOffer, OfferCopy> = {
     kicker: 'Recommandé pour ton profil',
     title: 'Empire',
     pitch:
-      "Tu as du CA et pas le temps de publier. Empire est fait pour ça : 1 h de parole par semaine, on transforme ça en contenus qui amènent des clients.",
+      "Tu as du CA et pas le temps de publier. Empire est fait pour ça : tu parles 1 heure par semaine, on transforme ça en contenus qui amènent des clients.",
     benefits: [
       'Un coach senior dédié qui t\'interviewe chaque semaine',
       'On rédige tes posts LinkedIn + Shorts à partir de tes mots',
@@ -75,7 +75,7 @@ const OFFERS: Record<RecommendedOffer, OfferCopy> = {
       label: 'Demander une démo →',
       href: '/',
     },
-    reassurance: 'Démo gratuite · On te dit si on peut t\'aider',
+    reassurance: 'On te dit si on peut t\'aider',
   },
   academy: {
     kicker: 'Recommandé pour ton profil',
@@ -108,7 +108,7 @@ const OFFERS: Record<RecommendedOffer, OfferCopy> = {
       'Communauté privée Empire',
     ],
     cta: { label: 'Demander une démo →', href: '/' },
-    reassurance: 'Appel gratuit',
+    reassurance: 'Appel en visio',
   },
   nurture: {
     kicker: 'Recommandé pour ton profil',
@@ -621,10 +621,10 @@ export default function QuizResult({ result, email, firstName, answers, onRestar
 
                 <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-3 text-[11px] sm:text-xs text-neutral-400">
                   <span className="inline-flex items-center gap-1">
-                    <Clock size={11} /> {lang === 'fr' ? 'Appel gratuit' : 'Free call'}
+                    <Clock size={11} /> {lang === 'fr' ? 'Appel en visio' : 'Free call'}
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <Shield size={11} /> {lang === 'fr' ? 'Appel gratuit' : 'Free call'}
+                    <Shield size={11} /> {lang === 'fr' ? 'On te dit si on peut t\'aider' : 'We tell you if we can help'}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Users size={11} /> {lang === 'fr' ? '+700 entrepreneurs' : '+700 entrepreneurs'}
@@ -675,7 +675,7 @@ export default function QuizResult({ result, email, firstName, answers, onRestar
             <Mail className="text-empire flex-shrink-0 mt-0.5" size={16} />
             <p className="text-xs text-neutral-400">
               {lang === 'fr'
-                ? <>Envoyé à <span className="text-white font-semibold">{email}</span> · Vérifie tes spams si rien dans 20 min.</>
+                ? <>Envoyé à <span className="text-white font-semibold">{email}</span> · Regarde dans tes spams si tu n’as rien reçu dans 20 minutes.</>
                 : <>Sent to <span className="text-white font-semibold">{email}</span> · Check spam if nothing arrives in 20 min.</>
               }
             </p>

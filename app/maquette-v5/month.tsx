@@ -389,7 +389,7 @@ const LI_HOOKS = [
   'Mon premier client m’a payé 300 €. Le dernier, 12 000 €.',
 ]
 const NL_SUBJECTS = ['Le mail du dimanche', 'Ce que j’ai raté cette semaine', '3 idées pour lundi', 'Pourquoi j’ai dit non']
-const CAR_TITLES = ['5 erreurs à éviter', 'Ma routine en 4 étapes', '3 hooks qui marchent', 'Trouver son 1er client']
+const CAR_TITLES = ['5 erreurs à éviter', 'Ma routine en 4 étapes', '3 hooks qui marchent', 'Trouver son premier client']
 
 /** L'aperçu du contenu publié, plein cadre, pour qu'on reconnaisse au premier coup d'œil un post, une newsletter, une vidéo... */
 function DayMini({ j, id }: { j: number; id: JobId }) {
@@ -617,7 +617,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
     if (costTotalRef.current) write(costTotalRef.current, String(LEFT_DAYS.reduce((t, d, i) => t + (i < dayN && d.type === 'tool' ? d.cost : 0), 0)))
     const missN = EMPTY_IDX.filter((j) => j < dayN).length
     const missFrac = missN / N_EMPTY
-    if (missDaysRef.current) write(missDaysRef.current, String(missN))
+    if (missDaysRef.current) write(missDaysRef.current, isFr ? `${missN} jour${missN > 1 ? 's' : ''} sans post` : `${missN} day${missN === 1 ? '' : 's'} without a post`)
     if (missViewsRef.current) write(missViewsRef.current, `−${formatCount(Math.round((TARGET_VIEWS * missFrac) / 1000) * 1000, isFr)}`)
     if (missRdvRef.current) write(missRdvRef.current, `−${Math.round(TARGET_RDV * missFrac)}`)
     const swap = clamp01(filled / 3)
@@ -945,7 +945,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                   <span className="h-2.5 w-2.5 rounded-full bg-white/[0.12]" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/[0.12]" />
                 </span>
-                <span className="min-w-0 truncate font-mono text-[11px] text-zinc-500">
+                <span className="min-w-0 truncate font-mono text-[11px] max-[389px]:text-[8px] text-zinc-500">
                   <span className="hidden sm:inline">{profile?'@'+profile.handle:'empire'} / {fr ? 'calendrier' : 'calendar'} / </span>{fr ? 'Simulation · 30 jours' : 'Simulation · 30 days'}
                 </span>
                 <span
@@ -992,7 +992,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                         </span>
                         <span className="flex flex-col leading-none">
                           <span ref={rdvRef} className="text-[18px] font-bold tracking-[-0.03em] text-empire tabular-nums md:text-[24px]">+0</span>
-                          <span className="mt-0.5 text-[10px] font-medium text-zinc-400 md:text-[11px]">{fr ? 'RDV générés' : 'calls booked'}</span>
+                          <span className="mt-0.5 text-[10px] font-medium text-zinc-400 md:text-[11px]">{fr ? 'rendez-vous' : 'calls booked'}</span>
                         </span>
                         <span ref={rdvPopRef} aria-hidden className="pointer-events-none absolute -right-1 -top-2 rounded-full bg-empire px-1.5 py-0.5 text-[10px] font-bold text-black opacity-0 tabular-nums" />
                       </div>
@@ -1006,15 +1006,15 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                       <div ref={avantInfoRef} className="[grid-area:1/1]" style={{ opacity: 0 }}>
                         <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-600">{fr ? 'Avant' : 'Before'}</div>
                         <div className="text-[13px] font-semibold text-zinc-400 tabular-nums md:text-[15px]">{fr ? '278 vues' : '278 views'}</div>
-                        <div className="text-[12px] text-zinc-600">{fr ? '0 RDV généré' : '0 calls booked'}</div>
+                        <div className="text-[12px] text-zinc-600">{fr ? '0 rendez-vous' : '0 calls booked'}</div>
                       </div>
                       <div ref={missBoxRef} className="[grid-area:1/1] text-red-400">
                         <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-red-400/80">{fr ? 'Ce que tu rates' : 'What you miss'}</div>
-                        <div className="text-[13px] font-semibold tabular-nums md:text-[15px]">
-                          <span ref={missDaysRef}>0</span> {fr ? 'jours sans post' : 'days without a post'}
+                        <div className="whitespace-nowrap text-[13px] font-semibold tabular-nums md:text-[15px]">
+                          <span ref={missDaysRef}>{fr ? '0 jour sans post' : '0 days without a post'}</span>
                         </div>
                         <div className="text-[11px] tabular-nums text-red-300/90 md:text-[13px]">
-                          <span ref={missViewsRef}>−0</span> {fr ? 'vues' : 'views'} · <span ref={missRdvRef}>−0</span> RDV
+                          <span ref={missViewsRef}>−0</span> {fr ? 'vues' : 'views'}<span className="block whitespace-nowrap"><span ref={missRdvRef}>−0</span> {fr ? 'rendez-vous' : 'calls'}</span>
                         </div>
                       </div>
                     </div>

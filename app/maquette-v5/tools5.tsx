@@ -3364,7 +3364,7 @@ function McpTool({ profile, pay }: ToolCtx) {
         {[
           { n: 1, t: 'Tu crées ton compte Empire', d: 'Tes réseaux, ton calendrier, tes leads au même endroit.' },
           { n: 2, t: 'Tu ajoutes le connecteur', d: 'Dans Claude : Paramètres, Connecteurs, Empire. Une minute.' },
-          { n: 3, t: 'Tu lui écris', d: 'Claude écrit, programme, compte tes leads. Rien ne part sans ton accord.' },
+          { n: 3, t: 'Tu lui écris', d: 'Claude écrit, programme, compte tes leads. Tu relis et tu valides avant de publier. Les envois automatiques partent seuls, et seulement si tu les actives.' },
         ].map((x) => (
           <div key={x.n} className={`${card} p-4`}>
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-empire text-xs font-bold text-black">{x.n}</span>

@@ -138,8 +138,8 @@ const FAQ: FaqItem[] = [
   {
     q: { fr: 'Qui vérifie mes contenus ?', en: 'Who checks my content?' },
     a: {
-      fr: 'Chaque reel monté est vérifié par l’équipe avant de t’arriver. Ensuite c’est toi : rien n’est publié sans ta validation.',
-      en: 'Every edited reel is checked by the team before it reaches you. Then it’s you: nothing goes out without your approval.',
+      fr: 'Chaque reel monté est vérifié par l’équipe avant de t’arriver. Ensuite c’est toi. Tu relis et tu valides avant de publier. Les envois automatiques partent seuls, et seulement si tu les actives.',
+      en: 'Every edited reel is checked by the team before it reaches you. Then it’s you. You read and approve before publishing. Automatic sends go out on their own, and only if you turn them on.',
     },
   },
   {

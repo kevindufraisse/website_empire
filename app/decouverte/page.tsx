@@ -2,8 +2,8 @@ import Script from 'next/script'
 import DecouverteClient from './DecouverteClient'
 
 export const metadata = {
-  title: 'Découvrir Empire Internet - Appel Stratégique Gratuit',
-  description: "15 min pour voir si notre système de contenu s'adapte à toi. Gratuit, sans engagement.",
+  title: 'Découvrir Empire Internet : réserve ton appel',
+  description: "15 min pour voir si notre système de contenu s'adapte à toi. Sans engagement.",
   robots: 'noindex, nofollow',
 }
 

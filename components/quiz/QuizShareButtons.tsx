@@ -24,7 +24,7 @@ export default function QuizShareButtons({ archetype, score }: Props) {
   }
 
   const shareText = lang === 'fr'
-    ? `Mon archétype de Creator selon Empire : ${profile.emoji} ${profile.name} (${score}/100). Et vous, vous êtes lequel ?`
+    ? `Mon archétype de Creator selon Empire : ${profile.emoji} ${profile.name} (${score}/100). Et toi, tu es lequel ?`
     : `My Creator archetype according to Empire: ${profile.emoji} ${profile.name} (${score}/100). What's yours?`
 
   function shareTwitter() {

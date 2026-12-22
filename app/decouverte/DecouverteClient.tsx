@@ -52,7 +52,7 @@ export default function DecouverteClient() {
     : '1 h de parole par semaine → posts, Reels, newsletters sur 7 réseaux.'
   const formTitle = autopilot
     ? 'Postule au mode Autopilot'
-    : 'Réserve ton appel gratuit'
+    : 'Réserve ton appel'
 
   return (
     <main className="min-h-screen bg-black text-white overflow-x-hidden">
@@ -68,7 +68,7 @@ export default function DecouverteClient() {
             </a>
             <div className="flex items-center gap-1.5 text-xs text-neutral-400">
               <span className={`w-1.5 h-1.5 rounded-full ${accent.bg} animate-pulse`} />
-              Appel gratuit disponible
+              Appel disponible
             </div>
           </div>
         </div>
