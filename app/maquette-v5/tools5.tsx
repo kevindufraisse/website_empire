@@ -604,21 +604,21 @@ function EstimateBox({ est, formatKey, lead = 'Si tu le postes', profile, reques
   )
 }
 
-/** Le reel en haut, le visiteur en bas, l'accroche à la jonction : la réaction telle qu'elle sort d'Empire. */
+/** Ta tête sur le tiers du haut, le reel dessous, l'accroche en pastille blanche à la jonction : la réaction telle qu'elle sort d'Empire. */
 function ReactionPhone({ reel, face, hook }: { reel: Reel; face: ReactNode; hook: string }) {
   const reduced = useReducedMotion()
   return (
     <div className="relative mx-auto aspect-[9/16] w-60 overflow-hidden rounded-[2rem] border-[5px] border-neutral-800 bg-black shadow-[0_30px_80px_rgba(0,0,0,0.6)] sm:w-64">
-      <div className="absolute inset-x-0 top-0 h-1/2 overflow-hidden">
+      <div className="absolute inset-x-0 top-0 h-1/3 overflow-hidden bg-neutral-900">{face}</div>
+      <div className="absolute inset-x-0 bottom-0 h-2/3 overflow-hidden">
         {reel.video ? <ReelVideo reel={reel} className="h-full w-full" /> : (
           <motion.div className="h-full w-full" animate={reduced ? undefined : { scale: [1.04, 1.18] }} transition={{ duration: 9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}>
             <Thumb src={reel.thumb} className="h-full w-full" />
           </motion.div>
         )}
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-neutral-900">{face}</div>
       {hook && (
-        <motion.p key={hook} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="absolute inset-x-3 top-1/2 z-10 -translate-y-1/2 rounded-2xl bg-white px-3 py-2 text-center text-[13px] font-bold leading-snug text-black shadow-lg">
+        <motion.p key={hook} initial={{ opacity: 0, scale: .85 }} animate={{ opacity: 1, scale: 1 }} className="absolute left-1/2 top-1/3 z-10 w-max max-w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white px-2.5 py-1 text-center text-[13px] font-black leading-snug tracking-tight text-black shadow-lg">
           {hook}
         </motion.p>
       )}
@@ -630,7 +630,7 @@ function ReactionPhone({ reel, face, hook }: { reel: Reel; face: ReactNode; hook
   )
 }
 
-/** Réagir à un reel : le reel en haut, sa photo en bas, l'accroche à la jonction. Un seul bouton, celui du bas. */
+/** Réagir à un reel : sa photo en haut, le reel dessous, l'accroche à la jonction. Un seul bouton, celui du bas. */
 function ReactStudio({ reel, profile }: { reel: Reel; profile: Profile | null }) {
   const reduced = useReducedMotion()
   const [hook, setHook] = useState(() => cutTo(firstSentence(reel.caption, 120) || 'Je réagis à ce reel', 60).replace(/…$/, ''))
@@ -651,8 +651,8 @@ function ReactStudio({ reel, profile }: { reel: Reel; profile: Profile | null })
       {/* Des flèches sur l'aperçu plutôt qu'une liste d'étapes : on comprend en un coup d'œil (Kevin, 11 décembre). */}
       <div className="flex items-stretch gap-4">
         <ReactionPhone reel={reel} face={face} hook={hook} />
-        <div className="flex flex-col justify-around py-6 text-sm font-semibold">
-          {[['Son reel', 'joue pendant que tu parles'], ['Ton hook', 'au milieu, en gros'], ['Toi', 'filmé dans l’app Empire']].map(([t, d], i) => (
+        <div className="grid grid-rows-[1fr_auto_2fr] py-2 text-sm font-semibold [&>p:nth-child(3)]:self-center [&>p:nth-child(1)]:self-center">
+          {[['Toi', 'filmé dans l’app Empire'], ['Ton hook', 'à la jonction, en blanc'], ['Son reel', 'joue pendant que tu parles']].map(([t, d], i) => (
             <motion.p key={t} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.15, ease }} className="flex items-center gap-2">
               <span className="text-empire">←</span><span>{t}<span className="block text-xs font-normal text-neutral-500">{d}</span></span>
             </motion.p>

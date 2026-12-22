@@ -367,9 +367,10 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
       </motion.div>
       <motion.p {...vis(p >= 10 && p <= 12, 0.4)} className="absolute left-4 top-[248px] h-[80px] w-[254px] line-clamp-3 font-serif text-[22px] font-bold leading-[1.1] tracking-tight"><TypeOn text={title} mode={typ(10)} speed={28} delay={600} /></motion.p>
       <motion.div {...vis(p >= 10 && p <= 12, 0.9)} className="absolute inset-x-4 top-[334px] flex items-center gap-2"><Avatar name="toi" src={me.photo} fallback={ME} size={24} /><p className="truncate text-[11.5px] font-semibold">{me.name} <span className="font-normal text-neutral-500">· 3 min de lecture</span></p></motion.div>
-      {[100, 92, 96, 58].map((w, i) => (
-        <motion.span key={i} initial={false} animate={{ scaleX: p >= 11 && p <= 12 ? 1 : 0 }} transition={{ duration: 0.5, ease, delay: p >= 11 && p <= 12 ? 0.1 + i * 0.12 : 0 }} style={{ top: 374 + i * 16, width: `${w * 2.54}px` }} className="absolute left-4 h-[7px] origin-left rounded-full bg-neutral-200" />
-      ))}
+      {/* Kevin, 22 décembre 2026 : des barres grises ne montrent pas qu'Empire écrit. Le texte de la newsletter s'écrit pour de vrai. */}
+      <motion.p {...vis(p >= 11 && p <= 12, 0.05)} className="absolute left-4 top-[366px] h-[76px] w-[254px] font-serif text-[11.5px] leading-[1.45] text-neutral-700">
+        <TypeOn text="Mon reel a fait 128 400 vues. En 30 secondes, je n’ai pas pu tout dire : voici la suite, et ce que tu peux en faire dès cette semaine." mode={typ(11)} speed={14} delay={150} />
+      </motion.p>
       <motion.div {...vis(p >= 11 && p <= 12, 0.6)} className="absolute left-4 top-[448px] flex h-[42px] w-[254px] items-center justify-center rounded-lg bg-[#ff6719] text-[13px] font-semibold text-white">Réserver un appel</motion.div>
       <motion.div {...vis(p === 12, 0.5, { scale: 0.4, y: 10 })} className="absolute right-5 top-[432px] z-10">
         <Boom on={boomRdv} className="rounded-full">

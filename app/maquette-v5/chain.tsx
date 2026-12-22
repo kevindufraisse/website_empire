@@ -60,15 +60,50 @@ export function BurstFrame() {
 /** Les 3 images du shooting IA, en grille sur fond clair. Fin de Shooting, début de Bienvenue. */
 export const SHOTS3 = [`${A}/shoot-atelier.jpg`, `${A}/shoot-cafe.jpg`, `${A}/shoot-studio.jpg`]
 
+/**
+ * Fin du shooting (Kevin, 22 décembre 2026 : améliorer chaque animation). Les trois images ne restent plus en grille
+ * au-dessus d'un grand vide : elles se posent là où elles servent, comme le promet le texte de la scène.
+ */
+const SHOT_DESTS = [
+  { label: 'Post LinkedIn' },
+  { label: 'Miniature YouTube' },
+  { label: 'Couverture du reel' },
+]
 export function ShotsFrame() {
+  const pop = (i: number) => ({ initial: { opacity: 0, y: 26, scale: 0.86 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { type: 'spring' as const, stiffness: 210, damping: 20, delay: 0.1 + i * 0.32 } })
+  const tag = (i: number) => <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 + i * 0.32 }} className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-neutral-600"><span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-[#dafc68] text-[8px] font-black text-black">✓</span>{SHOT_DESTS[i].label}</motion.p>
   return (
-    <div className="absolute inset-0 bg-[#f4f4f0] px-3 pt-14">
-      <div className="grid grid-cols-2 gap-2">
-        {SHOTS3.map((src, i) => (
-          <div key={src} className={`overflow-hidden rounded-2xl bg-neutral-200 ${i === 0 ? 'col-span-2 h-[200px]' : 'h-[190px]'}`}>
-            <img src={src} alt="" style={{ objectPosition: '50% 22%' }} className="h-full w-full object-cover" />
+    <div className="absolute inset-0 bg-[#f4f4f0] px-3 pt-11">
+      <motion.div {...pop(0)}>
+        <div className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.05]">
+          <div className="flex items-center gap-2 px-3 pt-2.5">
+            <img src={SHOTS3[2]} alt="" style={{ objectPosition: "50% 18%" }} className="h-6 w-6 rounded-full object-cover" />
+            <span className="text-[10px] leading-tight"><b className="block text-[11px]">Toi</b><span className="text-neutral-500">Fondateur · 1 h</span></span>
           </div>
-        ))}
+          <p className="px-3 pb-2 pt-1.5 text-[10.5px] leading-snug text-neutral-800">J’ai arrêté de payer un photographe. Voilà ce qui a changé.</p>
+          <div className="relative h-[150px] overflow-hidden">
+            <img src={SHOTS3[0]} alt="" style={{ objectPosition: '50% 22%' }} className="h-full w-full object-cover" />
+          </div>
+        </div>
+        {tag(0)}
+      </motion.div>
+      <div className="mt-2 grid grid-cols-[1fr_96px] items-start gap-2.5">
+        <motion.div {...pop(1)}>
+          <div className="relative aspect-video overflow-hidden rounded-xl bg-black shadow-md">
+            <img src={SHOTS3[2]} alt="" style={{ objectPosition: '50% 25%' }} className="h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/20 to-transparent" />
+            <p className="absolute left-2 top-1/2 w-[58%] -translate-y-1/2 text-[13px] font-black uppercase leading-[1.02] tracking-tight text-white [text-shadow:0_2px_6px_#000]">Le vrai <span className="text-[#ffd53d]">prix</span> d’une photo pro</p>
+            <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 text-[8px] font-semibold text-white">12:48</span>
+          </div>
+          {tag(1)}
+        </motion.div>
+        <motion.div {...pop(2)}>
+          <div className="relative aspect-[9/16] overflow-hidden rounded-xl bg-black shadow-md">
+            <img src={SHOTS3[1]} alt="" style={{ objectPosition: '50% 22%' }} className="h-full w-full object-cover" />
+            <div className="absolute inset-x-0 top-[38%] flex justify-center"><span className="max-w-[90%] rounded bg-white px-1 py-[2px] text-center text-[8.5px] font-black leading-tight text-black">Personne ne voit la différence</span></div>
+          </div>
+          {tag(2)}
+        </motion.div>
       </div>
     </div>
   )
