@@ -19,7 +19,7 @@ function generateCode(): string {
 async function namesFromApplications(email: string): Promise<{ first_name: string; last_name: string } | null> {
   const normalized = email.toLowerCase().trim()
   const { data } = await supabaseAdmin
-    .from('applications')
+    .from('site_applications')
     .select('first_name, last_name')
     .eq('email', normalized)
     .order('step_completed', { ascending: false })
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
       }
 
       const { data: existing } = await supabaseAdmin
-        .from('certifications')
+        .from('site_certifications')
         .select('id, verification_code')
         .eq('email', cert.email.toLowerCase().trim())
         .eq('promotion', promotion)
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
 
       if (existing) {
         await supabaseAdmin
-          .from('certifications')
+          .from('site_certifications')
           .update({ tier: cert.tier, first_name: firstName, last_name: lastName })
           .eq('id', existing.id)
 
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       let attempts = 0
       while (attempts < 10) {
         const { data: dup } = await supabaseAdmin
-          .from('certifications')
+          .from('site_certifications')
           .select('id')
           .eq('verification_code', code)
           .limit(1)
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
       }
 
       const { data, error } = await supabaseAdmin
-        .from('certifications')
+        .from('site_certifications')
         .insert({
           first_name: firstName,
           last_name: lastName,

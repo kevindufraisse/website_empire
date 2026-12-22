@@ -40,7 +40,7 @@ async function backupToSupabase(args: {
   try {
     const supabaseAdmin = createClient(url, serviceKey)
     const { error } = await supabaseAdmin
-      .from('webinar_leads')
+      .from('site_webinar_leads')
       .upsert(
         {
           email: args.email,
