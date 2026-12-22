@@ -195,6 +195,9 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
   const trial = useTrialState()
   const gone = trial !== 'ouverte'
   const season = useSeasonName()
+  // Sans email gardé ici, on ne sait pas si son compte a plus de 48 heures : la page le dit avant le paiement.
+  const [emailKnown, setEmailKnown] = useState(false)
+  useEffect(() => { setEmailKnown(!!savedEmail()) }, [])
 
   const pay = async (id: OfferId, from: OfferId | 'essai') => {
     setPaying(from); setErr(null)
@@ -229,7 +232,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
               {!gone && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black">{season}</p>}
               <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">{gone ? 'Idées en vues' : 'Tout Empire pendant 7 jours'}</p>
               <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><span className="text-sm text-neutral-300">{gone ? '/mois' : 'aujourd’hui'}</span></p>
-              <p className="mt-2 max-w-md text-[13px] text-neutral-400">{gone ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}Tu changes d’offre quand tu veux.` : 'Ensuite tu restes sur Idées en vues à 49\u00a0€/mois, ou tu passes au-dessus.'}</p>
+              <p className="mt-2 max-w-md text-[13px] text-neutral-400">{gone ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}Tu passes à une offre au-dessus quand tu veux.` : 'Ensuite tu restes sur Idées en vues à 49\u00a0€/mois, ou tu passes au-dessus.'}</p>
             </div>
             <div className="sm:w-64">
               <button type="button" onClick={() => pay('idees', 'essai')} disabled={!!paying}
@@ -242,6 +245,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
         </div>}
 
         </>}
+        {!gone && !emailKnown && <p className="mx-auto mt-3 max-w-3xl text-center text-[13px] text-neutral-300">Les 7 jours de tout Empire sont pour un compte nouveau, ou créé il y a moins de 48 heures.</p>}
 
         <p id="comparatif" className="mt-8 flex scroll-mt-24 items-center justify-center gap-1.5 text-center text-[13px] text-neutral-500">
           <Play className="h-3 w-3 shrink-0" /> <span>Clique sur «&nbsp;Voir&nbsp;» pour regarder l’animation.</span>

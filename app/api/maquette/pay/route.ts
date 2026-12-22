@@ -58,7 +58,10 @@ export async function POST(req: NextRequest) {
       cache: 'no-store',
     })
     const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string }
-    if (!r.ok || !j.url || !/^https:\/\/checkout\.stripe\.com\//.test(j.url)) return NextResponse.json({ error: j.error || 'Paiement indisponible' }, { status: 502 })
+    if (!r.ok || !j.url || !/^https:\/\/checkout\.stripe\.com\//.test(j.url)) {
+      // 409 : déjà abonné ou déjà payé. La page affiche la raison, ce n'est pas une panne.
+      return NextResponse.json({ error: j.error || 'Paiement indisponible' }, { status: r.status === 409 ? 409 : 502 })
+    }
     return NextResponse.json({ url: j.url })
   } catch {
     return NextResponse.json({ error: 'Paiement indisponible, réessaie dans un instant' }, { status: 502 })

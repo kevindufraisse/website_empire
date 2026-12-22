@@ -331,7 +331,7 @@ export async function startOfferCheckout(c: Checkout): Promise<string | null> {
 }
 /** Les mots de l'app quand les 48 heures sont passées (empire-tracking, TrialPricing.tsx). */
 export const TRIAL_OVER = 'Ton offre est terminée : l’essai de tout Empire n’est plus inclus.'
-const TRIAL_OVER_POINTS = ['Tu vois ce qui marche dans ta niche et tu crées tes premiers reels', 'Tu changes d’offre quand tu veux', 'Sans engagement, résiliable quand tu veux']
+const TRIAL_OVER_POINTS = ['Tu vois ce qui marche dans ta niche et tu crées tes premiers reels', 'Tu passes à une offre au-dessus quand tu veux', 'Sans engagement, résiliable quand tu veux']
 /**
  * L'offre des 7 jours est-elle encore ouverte pour lui ? Lue après le montage seulement : le serveur ne connaît pas
  * son navigateur, et le premier rendu doit être le même des deux côtés. Relue chaque minute, quand il revient sur

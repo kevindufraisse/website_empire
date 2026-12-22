@@ -101,7 +101,7 @@ const FAQS = [
   },
   {
     q: 'Je peux résilier quand je veux ?',
-    a: 'Oui. Modifie ou résilie ton forfait à tout moment. Tes crédits acquis restent disponibles.',
+    a: 'Oui. Tu gardes ton offre et tes crédits jusqu’à la fin de la période déjà payée.',
   },
 ]
 

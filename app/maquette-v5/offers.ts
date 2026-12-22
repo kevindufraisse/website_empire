@@ -53,7 +53,7 @@ export const OFFERS: readonly Offer[] = [
       { label: 'Posts de vente automatiques', desc: 'Remets en avant chaque semaine les stories et les posts qui ont déjà fait vendre.' },
       { label: 'Commentaire vers DM', desc: 'Un abonné commente un mot. Il reçoit ton lien en privé sans attendre ta réponse.' },
       { label: 'Newsletter de vente', desc: 'Propose ton offre par e-mail en reprenant un Reel qui a plu.' },
-      { label: 'Montage de tes vidéos longues', desc: 'Fais-toi interviewer par l’IA ou envoie une vidéo déjà tournée. Notre équipe la monte pour toi.' },
+      { label: 'Montage de tes vidéos longues', desc: 'Fais-toi interviewer par l’IA ou envoie une vidéo déjà tournée. Notre équipe en tire des reels montés sous 48 heures.' },
       { label: 'Tes vidéos longues en formats viraux', desc: 'Tire plusieurs vidéos courtes d’une interview, d’un classement ou d’une réaction.' },
     ],
   },
@@ -61,7 +61,7 @@ export const OFFERS: readonly Offer[] = [
 
 /** Ce qui existe dans les 3 offres mais change de l'une à l'autre (la bande « Ce qui change »). */
 export const CHANGES: readonly { label: string; desc: string; values: readonly [string, string, string] }[] = [
-  { label: 'Montage livré en', desc: 'Ta vidéo prête à publier', values: ['1 à 3 heures', 'moins d’une heure', 'instantané'] },
+  { label: 'Montage d’une vidéo courte', desc: 'Ta vidéo prête à publier', values: ['1 à 3 heures', 'moins d’une heure', 'instantané'] },
   { label: 'Publication automatique', desc: 'Instagram, TikTok, YouTube et plus', values: ['1 réseau', '7 réseaux', '7 réseaux'] },
   { label: 'Liens suivis', desc: 'Sache quel post te rapporte des clients', values: ['Non', '1 lien', 'illimités'] },
 ]
