@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
     }
 
     const { data, error } = await supabaseAdmin
-      .from('certifications')
+      .from('site_certifications')
       .select('first_name, last_name, tier, promotion, issued_at, linkedin_url, photo_url')
       .eq('verification_code', code)
       .limit(1)

@@ -62,7 +62,7 @@ async function backupToSupabase(args: {
     const supabaseAdmin = createClient(url, serviceKey)
 
     const { data: existing } = await supabaseAdmin
-      .from('academy_waitlist')
+      .from('site_academy_waitlist')
       .select('id, created_at')
       .eq('email', args.email)
       .maybeSingle()
@@ -71,7 +71,7 @@ async function backupToSupabase(args: {
 
     if (!row) {
       const { data, error } = await supabaseAdmin
-        .from('academy_waitlist')
+        .from('site_academy_waitlist')
         .insert({
           first_name: args.firstName,
           email: args.email,
@@ -101,12 +101,12 @@ async function backupToSupabase(args: {
       if (args.contentLevel) patch.content_level = args.contentLevel
       if (args.systemeContactId) patch.systeme_contact_id = args.systemeContactId
       if (Object.keys(patch).length) {
-        await supabaseAdmin.from('academy_waitlist').update(patch).eq('id', row.id)
+        await supabaseAdmin.from('site_academy_waitlist').update(patch).eq('id', row.id)
       }
     }
 
     const { count } = await supabaseAdmin
-      .from('academy_waitlist')
+      .from('site_academy_waitlist')
       .select('id', { count: 'exact', head: true })
       .lte('created_at', row!.created_at)
 

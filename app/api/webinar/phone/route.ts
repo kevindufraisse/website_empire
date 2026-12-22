@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       if (problematique) updates.problematique = problematique
       if (Object.keys(updates).length) {
         await supabaseAdmin
-          .from('webinar_leads')
+          .from('site_webinar_leads')
           .update(updates)
           .eq('email', email)
       }

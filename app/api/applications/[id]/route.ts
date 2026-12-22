@@ -14,7 +14,7 @@ export async function GET(
 ) {
   try {
     const { data, error } = await supabaseAdmin
-      .from('applications')
+      .from('site_applications')
       .select('*')
       .eq('id', params.id)
       .single()
@@ -45,7 +45,7 @@ export async function PATCH(
       // Lu AVANT l'écriture : c'est ce qui dit si la candidature était déjà
       // complète (un renvoi ne doit pas relancer la séquence d'emails).
       const { data } = await supabaseAdmin
-        .from('applications')
+        .from('site_applications')
         .select('step_completed, email, first_name, last_name')
         .eq('id', id)
         .single()
@@ -53,7 +53,7 @@ export async function PATCH(
     }
 
     const { error } = await supabaseAdmin
-      .from('applications')
+      .from('site_applications')
       .update({
         ...body,
         ...scoreData,
