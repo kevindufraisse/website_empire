@@ -6,10 +6,10 @@ import { useMotionPreference } from './motionPreference'
 import './searchWall.css'
 import { creators } from './creators'
 import { Gesture } from './gesture'
-import { Bookmark, Check, Clapperboard, Heart, Layers3, MessageCircle, Search, Send } from 'lucide-react'
+import { Bookmark, Check, Clapperboard, Heart, MessageCircle, Send } from 'lucide-react'
 import { NetIcon } from '../maquette-v2/ui'
 import { ease, useSteps } from './phone'
-import { useProfile, useLinkedInViral, fmtViews, shortCaption, type Reel } from './profile'
+import { useProfile, fmtViews, shortCaption, type Reel } from './profile'
 import { distinctCreators, useDiscovery } from './discovery'
 
 const A = '/maquette-v5'
@@ -38,10 +38,6 @@ function Cover({ reel }: { reel: Reel }) {
     : <img fetchPriority="low" src={reel.thumb} onError={() => setFailed(reel.thumb)} alt="" className="h-full w-full object-cover" />
 }
 
-// Extraits publics de la recherche « entrepreneuriat » pendant le chargement.
-const samples = [
-  {image:null,authorPhoto:null,author:'Excelia', text:'« Tu feras ton entreprise plus tard. »', likes:60},
-]
 const tiktokCache = new Map<string,Promise<Reel[]>>()
 function useTikTok(topic:string,play:boolean) {
   const [results,set] = useState<Reel[]>([])
@@ -74,168 +70,89 @@ function LiveCover({reel,run}:{reel:Reel;run:boolean}) {
   </div>
 }
 
-function RedditIcon(){
-  return <span className="grid size-7 place-items-center" title="Reddit"><svg viewBox="0 0 24 24" className="size-[18px]"><circle cx="12" cy="12" r="12" fill="#ff4500"/><path stroke="white" fill="none" d="M12 10l1-5 4 1"/><g fill="white"><ellipse cx="12" cy="14" rx="8" ry="5.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g><g fill="#ff4500"><circle cx="9" cy="13" r="1.3"/><circle cx="15" cy="13" r="1.3"/></g><path d="M9 16q3 2 6 0" fill="none" stroke="#ff4500"/></svg></span>
-}
-
-// Deux résultats publics de la recherche « entrepreneur » du 19 décembre.
+// Un résultat public de la recherche « entrepreneur » du 19 décembre.
 const youtubeExample:Reel={net:'youtube',url:'https://www.youtube.com/watch?v=90QU1zK6kM4',views:5114737,author:'Business club à Dubaï',thumb:A+'/creators/youtube.jpg'}
-const redditExample={community:'r/MadeMeSmile',title:'Leur première commande en ligne',score:17823}
 
-/** Le texte tapé lettre à lettre pendant l'étape `on`, vide sinon. */
-function useTyped(text: string, on: boolean, ms = 30) {
-  const [n, setN] = useState(0)
+/** Les vignettes qui s'affichent vraiment : une image expirée ne laisse jamais une case de texte dans le mur. */
+function useReady(pool: Reel[], on: boolean) {
+  const [ok, setOk] = useState<Record<string, boolean>>({})
+  const asked = useRef(new Set<string>())
+  const key = pool.map(r => r.thumb).join('|')
   useEffect(() => {
-    if (!on) { setN(0); return }
-    setN(0)
-    let i = 0
-    const t = setInterval(() => { i += 1; setN(i); if (i >= text.length) clearInterval(t) }, ms)
-    return () => clearInterval(t)
-  }, [text, on, ms])
-  return text.slice(0, n)
+    if (!on) return
+    pool.forEach(r => {
+      if (!r.thumb || r.thumb.startsWith(A) || asked.current.has(r.thumb)) return
+      asked.current.add(r.thumb)
+      const img = new Image()
+      img.onload = () => setOk(o => ({ ...o, [r.thumb]: true }))
+      img.src = r.thumb
+    })
+  }, [key, on]) // eslint-disable-line react-hooks/exhaustive-deps
+  return pool.filter(r => r.thumb && (r.thumb.startsWith(A) || ok[r.thumb]))
 }
-
-/** Une réponse d'Empire qui s'écrit, avec son curseur tant qu'elle n'est pas finie. */
-function BotLine({ text, still }: { text: string; still: boolean }) {
-  const typed = useTyped(text, !still, 16)
-  const shown = still ? text : typed
-  return <p className="ec-text" data-typing={shown.length < text.length}>{shown}</p>
-}
-
-type Fly = { key: string; src: string; x: number; y: number; w: number; h: number; tx: number; ty: number; i: number }
 
 /**
- * La recherche virale, en conversation (Kevin, 22 décembre 2026) : on demande à Empire, la grille arrive en balayant
- * les réseaux, les 3 plus vues sont cochées, « Ok, ajoute-moi les vidéos » les fait monter dans « Mes idées »,
- * « Suis ce créateur toutes les semaines » ferme l'anneau sur « C'est suivi ». Les reels viennent de la vraie recherche.
+ * La recherche virale (Kevin, 22 décembre 2026 : « sans le chat au début, juste les affiches des reels, ensuite ça se met
+ * dans un chat et tu suis le compte », « il y a trop d'infos », « quand c'est pas une vidéo on comprend pas »).
+ * D'abord huit affiches de vidéos, rien d'autre. Trois sont cochées, elles glissent dans la conversation, on suit le créateur.
  */
 export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => void }) {
   const {reels,topic}=useDiscovery()
   const profile=useProfile()
   const query=topic==='Business'||topic==='Exemples de reels'?'entrepreneur':topic
   const tt=useTikTok(query,play)
-  const posts=useLinkedInViral([query==='entrepreneur'?'entrepreneuriat':query],play)
-  const post=(profile&&(posts.find(p=>p.image)||posts.find(p=>p.text.includes('«'))||posts[0]))||samples[0]
-  // Un même jeu de résultats pendant toute la conversation, même si les réseaux répondent en décalé.
-  const [snapshot,freeze] = useState<{items:Reel[]; query:string; post:typeof post}|null>(null)
   const still = useMotionPreference()
-  // 0 tape la demande · 1 balaie · 2-4 coche · 5 répond · 6 tape « ajoute » · 7 monte dans Mes idées · 8 répond · 9 tape « suis » · 10 suit · 11 suivi
-  const step = useSteps([2350,1650,640,560,560,2500,1350,1450,2150,1500,1150,2600],play,onDone)
-  const phase = still ? 11 : play ? step : 0
-  // Kevin, 22 décembre 2026 : sans compte ajouté, ses propres images comme avant (les vignettes en direct ne s'affichaient pas toujours).
-  const pool = profile ? distinctCreators([...reels,...tt,...(query==='entrepreneur'?[youtubeExample,...creators]:[])],profile.handle) : distinctCreators([youtubeExample,...creators])
-  const candidates = pool.length>=3 ? pool : distinctCreators([...pool,...creators],profile?.handle)
-  const current = {items:candidates.slice(0,10),query,post}
-  const choice = snapshot || current
+  // 0 les affiches arrivent · 1-3 coche · 4 les trois glissent dans le chat · 5 Empire répond · 6 on suit · 7 suivi
+  const step = useSteps([1500,680,620,900,1500,1500,1500,2800],play,onDone)
+  const phase = still ? 7 : play ? step : 0
+  // Sans compte ajouté, les images enregistrées : les vignettes en direct ne s'affichaient pas toujours.
+  const live = useReady(profile ? distinctCreators([...reels,...tt],profile.handle) : [], play)
+  const candidates = distinctCreators([...live,youtubeExample,...creators],profile?.handle).slice(0,8)
+  // Un même jeu d'affiches pendant toute la scène, même si les réseaux répondent en décalé.
+  const [snapshot,freeze] = useState<Reel[]|null>(null)
   useEffect(()=>{
     if(!play || still) { if(snapshot) freeze(null) }
-    else if(step===1 && !snapshot) freeze(current)
-  },[step,play,still,snapshot,current])
-  const [first,second,third,...rest]=choice.items
-  const winners=[first,second,third].filter(Boolean)
-  // Huit cases : six vidéos, un post LinkedIn, un post Reddit. Les trois gagnantes dispersées dans la grille.
-  const cells:(Reel|'li'|'rd'|undefined)[]=[rest[0],first,'li',rest[1],second,rest[2],'rd',third]
-  const creator=winners.find(r=>r.video)||first
-  const compact=new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1})
-  const q=`Trouve-moi les vidéos les plus virales du moment sur « ${choice.query} »`
-  const ask1='Ok, ajoute-moi les vidéos'
-  const ask2='Suis ce créateur toutes les semaines'
-  const draft=useTyped(phase===0?q:phase===6?ask1:phase===9?ask2:'', !still&&play&&(phase===0||phase===6||phase===9), phase===0?26:34)
-  const nets=['Instagram','TikTok','YouTube','LinkedIn','Reddit']
-  const reply=`J’ai parcouru ${nets.slice(0,-1).join(', ')} et Reddit. Les 3 plus vues : ${(v=>v.length>1?v.slice(0,-1).join(', ')+' et '+v[v.length-1]:v.join(''))(winners.map(r=>compact.format(r.views)))} vues. Je les mets dans tes idées ?`
-  const added=phase>=8?winners.length:0
-  // Les 3 vidéos cochées s'envolent vers « Mes idées » : leur place dans la grille, mesurée, puis la pastille.
-  const rootRef=useRef<HTMLDivElement>(null), pillRef=useRef<HTMLSpanElement>(null)
-  const [fly,setFly]=useState<Fly[]>([])
-  useEffect(()=>{
-    if(phase!==7||still){ setFly([]); return }
-    const root=rootRef.current, pill=pillRef.current
-    if(!root||!pill) return
-    const rr=root.getBoundingClientRect(), k=rr.width/(root.offsetWidth||rr.width)||1
-    const pr=pill.getBoundingClientRect()
-    const tx=(pr.left+pr.width/2-rr.left)/k, ty=(pr.top+pr.height/2-rr.top)/k
-    setFly(winners.map((r,i)=>{
-      const el=root.querySelector<HTMLElement>(`[data-ec-cell="${r.url}"]`)
-      const c=el?.getBoundingClientRect()
-      if(!c) return null
-      return {key:r.url,src:r.thumb,x:(c.left-rr.left)/k,y:(c.top-rr.top)/k,w:c.width/k,h:c.height/k,tx,ty,i}
-    }).filter((f):f is Fly=>!!f))
-  },[phase,still]) // eslint-disable-line react-hooks/exhaustive-deps
-  const followState=phase>=11?'done':phase>=10?'busy':''
-  return <div ref={rootRef} className="ec" data-step={phase}>
-    <div className="ec-head">
-      <span className="ec-logo">E</span>
-      <span className="ec-title"><b>Empire</b><small>Recherche virale</small></span>
-      <span ref={pillRef} className="ec-ideas" data-has={added>0} data-bump={phase===8} style={{position:'relative'}}><Layers3 size={13}/>Mes idées<i>{added}</i>
-        {play&&!still&&phase===8&&<Gesture quick x="40%" y="60%" left at={.7} agent="marie" from={[-60,70]}/>}
-      </span>
-    </div>
-    <div className="ec-chat">
-      {phase===0&&<div className="ec-empty">
-        <span className="ec-nets"><NetIcon n="instagram"/><NetIcon n="tiktok"/><NetIcon n="youtube"/><NetIcon n="linkedin"/><RedditIcon/></span>
-        <b>40 millions de vidéos qui percent</b>
-        <small>Demande à Empire ce que tu cherches.</small>
-      </div>}
-      <div className="ec-track">
-        {phase>=1&&<motion.p layout="position" initial={still?false:{opacity:0,y:14,scale:.96}} animate={{opacity:1,y:0,scale:1}} transition={smooth} className="ec-me">{q}</motion.p>}
-        {phase>=1&&<motion.div layout="position" transition={smooth} className="ec-bot">
-          <div className="ec-status" data-done={phase>=2}>
-            {phase<2?<><i className="ec-dot"/>Empire parcourt</>:<><Check size={12} strokeWidth={3}/>8 vidéos qui percent</>}
-            <span className="ec-nets">{['instagram','tiktok','youtube','linkedin'].map((n,i)=><span key={n} style={{animationDelay:i*.16+'s'}}><NetIcon n={n as 'instagram'}/></span>)}<span style={{animationDelay:'.64s'}}><RedditIcon/></span></span>
-          </div>
-          <div className="ec-grid">
-            {cells.map((cell,i)=>{
-              const reel=typeof cell==='object'?cell:null
-              const rank=reel?winners.indexOf(reel):-1, retained=rank>=0
-              const picked=retained&&phase>=rank+2
-              const dim=phase>=5&&!retained
-              const gone=retained&&phase>=7
-              const li=cell==='li'
-              const stat=reel?compact.format(reel.views)+' vues':li?compact.format(choice.post.likes)+' réactions':'↑ '+fmtViews(redditExample.score)
-              return <div key={reel?.url||String(cell)||i} data-ec-cell={reel?.url} className={'ec-cell'+(picked?' is-picked':'')+(dim?' is-dim':'')+(gone?' is-gone':'')} style={{animationDelay:still?'0s':i*.05+'s'}}>
-                {reel?<LiveCover reel={reel} run={!still&&play&&phase>=2&&phase<=5&&reel===creator}/>
-                  :li?<img src={choice.post.image||choice.post.authorPhoto||A+'/shoot-atelier.jpg'} alt="" className="size-full object-cover" onError={e=>{if(!e.currentTarget.src.endsWith('/shoot-atelier.jpg'))e.currentTarget.src=A+'/shoot-atelier.jpg'}}/>
-                  :<div className="flex h-full items-start bg-gradient-to-br from-[#932f18] to-[#381817] px-1.5 pt-7 text-[10px] font-bold leading-tight"><span className="line-clamp-3">{redditExample.title}</span></div>}
-                <span className="ec-net">{reel?<NetIcon n={reel.net}/>:li?<NetIcon n="linkedin"/>:<RedditIcon/>}</span>
-                {picked&&<motion.span initial={still?false:{scale:0}} animate={{scale:1}} transition={spring} className="ec-tick"><Check size={11} strokeWidth={3}/></motion.span>}
-                <b className="ec-views">{stat}</b>
-                {play&&retained&&phase===rank+2&&<Gesture quick x="56%" y="52%" at={rank===0?.5:.42} left={i%4>=2} agent={rank===1?'ines':'theo'} from={[rank===0?-90:65,rank===1?80:-65]}/>}
-              </div>
-            })}
-            {phase===1&&<div className="ec-sweep"/>}
-          </div>
-          {phase>=5&&<BotLine text={reply} still={still}/>}
-        </motion.div>}
-        {phase>=7&&<motion.p layout="position" initial={still?false:{opacity:0,y:14,scale:.96}} animate={{opacity:1,y:0,scale:1}} transition={smooth} className="ec-me">{ask1}</motion.p>}
-        {phase>=8&&<motion.div layout="position" initial={still?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={smooth} className="ec-bot">
-          <BotLine text={`C’est fait : ${winners.length} vidéos dans tes idées. Tu veux suivre @${creator?.author} ? Ses nouveaux posts arrivent chaque semaine.`} still={still}/>
-        </motion.div>}
-        {phase>=10&&<motion.p layout="position" initial={still?false:{opacity:0,y:14,scale:.96}} animate={{opacity:1,y:0,scale:1}} transition={smooth} className="ec-me">{ask2}</motion.p>}
-        {phase>=10&&creator&&<motion.div layout="position" initial={still?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={smooth} className="ec-follow" data-state={followState}>
-          <span className="ec-avatar" style={{position:'relative'}}>
-            {play&&!still&&phase===10&&<Gesture quick x="50%" y="55%" at={.45} agent="hugo" from={[70,-50]}/>}
-            <img alt="" src={creator.authorPhoto||creator.thumb} onError={e=>{if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
-            <svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27"/></svg>
-            <i className="ec-ok"><Check size={13} strokeWidth={3.2}/></i>
-            {followState==='done'&&!still&&<span className="ec-burst">{Array.from({length:10},(_,k)=><i key={k} style={{'--a':k*36+'deg'} as React.CSSProperties}/>)}</span>}
-          </span>
-          <span className="min-w-0">
-            <b className="block truncate">@{creator.author}</b>
-            <small>{followState==='done'?'C’est suivi. Ses nouveaux posts arrivent chaque lundi dans tes idées.':'Je pose la veille…'}</small>
-          </span>
-        </motion.div>}
-      </div>
-    </div>
-    <div className="ec-compose" data-typing={!!draft}>
-      <span className="ec-input">{draft?<>{draft}<i className="ec-caret"/></>:<span className="text-neutral-500">Demande à Empire…</span>}</span>
-      <span className="ec-send" data-hot={!!draft} style={{position:'relative'}}><Send size={14}/>
-        {/* Kevin, 22 décembre 2026 : « plus de curseurs ». Un agent envoie chaque demande. */}
-        {play&&!still&&(phase===0||phase===6||phase===9)&&<Gesture key={'send'+phase} quick x="50%" y="50%" left at={phase===0?1.95:phase===6?1.02:1.28} agent={phase===0?'marc':phase===6?'sarah':'lea'} from={[-70,-60]}/>}
-      </span>
-    </div>
-    {fly.map(f=><motion.div key={f.key} className="ec-fly" initial={{left:f.x,top:f.y,width:f.w,height:f.h,opacity:1}}
-      animate={{left:[f.x,(f.x+f.tx)/2-f.w*.3,f.tx-6],top:[f.y,Math.min(f.y,f.ty)+20,f.ty-8],width:[f.w,f.w*.6,12],height:[f.h,f.h*.6,16],opacity:[1,1,0]}}
-      transition={{duration:.82,delay:f.i*.09,ease:[.3,.7,.3,1],times:[0,.5,1]}}><img src={f.src} alt=""/></motion.div>)}
+    else if(step>=1 && !snapshot) freeze(candidates)
+  },[step,play,still,snapshot,candidates])
+  const items = snapshot || candidates
+  const [first,second,third,...rest] = items
+  const winners = [first,second,third]
+  const wall = [rest[0],first,rest[1],rest[2],second,rest[3],rest[4],third]
+  const creator = winners.find(r=>r.video)||first
+  const compact = new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1})
+  const chat = phase>=4
+  // Dans le chat, les affiches prennent toute la place que les messages (212 px) leur laissent, au format d'un reel.
+  const box=useRef<HTMLDivElement>(null)
+  const [size,setSize]=useState({w:440,h:480})
+  useEffect(()=>{ const el=box.current; if(el) setSize({w:el.offsetWidth,h:el.offsetHeight}) },[chat])
+  const posterH=size.h-212-size.h*.03, posterW=Math.min(30.6,posterH*.58/size.w*100)
+  const followed = phase>=7
+  return <div ref={box} className="ec" data-step={phase}>
+    {wall.map((reel,i)=>{
+      const rank=winners.indexOf(reel), kept=rank>=0, picked=kept&&phase>=rank+1
+      const inWall={left:i%4*25+.8+'%',top:Math.floor(i/4)*50+.8+'%',width:'23.4%',height:'48.4%'}
+      const inChat={left:97-(3-rank)*posterW-(2-rank)*1.1+'%',top:'3%',width:posterW+'%',height:posterH/size.h*100+'%'}
+      return <motion.div key={i} className={'ec-cell'+(picked?' is-picked':'')} initial={still?false:{opacity:0,scale:.86,...inWall}}
+        animate={{...(chat&&kept?inChat:inWall),opacity:kept?1:chat?0:phase>=3?.35:1,scale:!kept&&chat?.8:1}}
+        transition={{duration:chat?.75:.45,ease,delay:chat?(kept?rank*.07:0):phase===0?i*.07:0}}>
+        <LiveCover reel={reel} run={!still&&play&&phase<=3&&reel===creator}/>
+        <span className="ec-net"><NetIcon n={reel.net}/></span>
+        {picked&&<motion.span initial={still?false:{scale:0}} animate={{scale:1}} transition={spring} className="ec-tick"><Check size={12} strokeWidth={3}/></motion.span>}
+        <b className="ec-views">{compact.format(reel.views)}<span> vues</span></b>
+        {play&&kept&&phase===rank+1&&<Gesture quick x="56%" y="52%" at={.42} left={i%4>=2} agent={(['theo','ines','marc'] as const)[rank]} from={[rank===0?-90:65,rank===1?80:-65]}/>}
+      </motion.div>
+    })}
+    {chat&&<div className="ec-talk">
+      <motion.p initial={still?false:{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{...smooth,delay:still?0:.6}} className="ec-me">Ajoute-les à mes idées</motion.p>
+      {phase>=5&&<motion.p initial={still?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={smooth} className="ec-bot"><span className="ec-logo">E</span>C’est fait. Tu veux suivre ce compte ?</motion.p>}
+      {phase>=5&&<motion.div initial={still?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{...smooth,delay:still?0:.35}} className="ec-follow">
+        <img alt="" src={creator.authorPhoto||creator.thumb} onError={e=>{if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
+        <b>@{creator.author}</b>
+        <span className="ec-btn" data-done={followed}>{followed?<><Check size={14} strokeWidth={3}/>Suivi</>:'Suivre'}
+          {play&&!still&&phase===6&&<Gesture x="50%" y="55%" at={1.3} left agent="hugo" from={[-90,-60]}/>}
+        </span>
+      </motion.div>}
+    </div>}
   </div>
 }
 
