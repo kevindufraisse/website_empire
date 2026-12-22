@@ -478,54 +478,58 @@ export function WelcomeScene({ play, onDone }: SceneProps) {
 }
 export function WelcomeEndFrame() { return <Stage p={P_SALES} still /> }
 
-// Une seule création, de la vente attribuée au lien jusqu’aux prochaines dates.
-export const D_SALES = [1750, 2100, 1600, 1400, 2650]
+// Kevin, 22 décembre 2026 : « j'ai pas compris les posts de vente, mieux un calendrier, et montrer qu'on peut mettre des
+// stories, des reels, des carrousels ». Le post qui a vendu est posé chaque semaine, dans chaque format, par un curseur.
+export const D_SALES = [1500, 1450, 1450, 1450, 3000]
+const SALES_FORMATS = [
+  { key: 'story', label: 'Story', day: 0, Icon: CircleDot },
+  { key: 'reel', label: 'Reel', day: 1, Icon: Film },
+  { key: 'carrousel', label: 'Carrousel', day: 3, Icon: Layers },
+  { key: 'linkedin', label: 'Post LinkedIn', day: 4, Icon: Repeat },
+] as const
+function SalesThumb({ kind, photo }: { kind: string; photo: string }) {
+  if (kind === 'story') return <div className="mx-auto h-[46px] w-[28px] rounded-[7px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] p-[2px]"><img src={photo} alt="" className="h-full w-full rounded-[5px] object-cover"/></div>
+  if (kind === 'reel') return <div className="relative mx-auto h-[46px] w-[28px] overflow-hidden rounded-[6px]"><img src={photo} alt="" className="h-full w-full object-cover"/><span className="absolute inset-0 grid place-items-center"><span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-white/90"><Film size={8} className="text-black"/></span></span></div>
+  if (kind === 'carrousel') return <div className="relative mx-auto mt-1.5 h-[30px] w-[30px]"><span className="absolute left-[4px] top-[-3px] h-full w-full rounded-[5px] bg-white/30"/><img src={photo} alt="" className="relative h-full w-full rounded-[5px] object-cover"/><span className="absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 gap-[2px]">{[0,1,2].map(i=><i key={i} className={'block h-[3px] w-[3px] rounded-full '+(i?'bg-white/40':'bg-white')}/>)}</span></div>
+  return <div className="relative mx-auto mt-1 h-[34px] w-[30px] rounded-[5px] bg-white p-[3px]"><img src={photo} alt="" className="h-[18px] w-full rounded-[3px] object-cover"/><i className="mt-[3px] block h-[2px] w-full rounded bg-neutral-300"/><i className="mt-[2px] block h-[2px] w-2/3 rounded bg-neutral-300"/><span className="absolute -right-1.5 -top-1.5"><NetDot n="linkedin" size={12}/></span></div>
+}
 export function SalesScene({ play, onDone }: SceneProps) {
   const step = useSteps(D_SALES,play,onDone)
   const profile = useProfile()
   const still = useReducedMotion()
   const photo = profile?.posts.find(post=>post.thumb&&!post.textOnly)?.thumb || SHOTS3[0]
-  const repeat = step >= 3
+  const placed = still ? 4 : Math.min(4, step)
+  const weekly = still || step >= 4
   return <div className="absolute inset-0 overflow-hidden bg-[#101114] px-3 pt-11 text-white">
-    <div className="mb-3 flex items-center justify-between">
-      <b className="text-[17px] tracking-tight">Posts de vente</b>
-      <span className="text-[11px] text-neutral-400">Simulation</span>
+    <b className="block text-[17px] tracking-tight">Posts de vente</b>
+    <p className="mb-2.5 text-[11.5px] text-neutral-400">Le post qui a vendu repart chaque semaine, dans tous les formats.</p>
+    <div className="flex items-center gap-2.5 rounded-2xl bg-white p-2 text-black">
+      <img alt="" src={photo} className="h-14 w-11 rounded-lg object-cover object-[50%_30%]"/>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="text-[10.5px] text-neutral-500">Ton post de vente</p>
+        <p className="truncate text-[13px] font-bold">Mon accompagnement · 150 €</p>
+        <p className="mt-0.5 text-[11px] font-semibold text-[#2b8a3e]">4 ventes · 600 €</p>
+      </div>
     </div>
-    {/* Kevin, 22 décembre 2026 : « Atelier 150 €, c'est quoi ? », rendre ça plus clair. Trois temps, dits en clair. */}
-    <motion.p key={Math.min(step,2)} initial={still?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} className="-mt-1 mb-2 text-[12px] font-semibold text-empire">
-      {step===0?'1. Ton post qui vend ton offre est publié':step<3?'2. Il a vendu : Empire suit chaque achat':'3. Empire le republie chaque semaine'}
-    </motion.p>
-    <motion.div initial={false} animate={{height:repeat?159:300}} transition={{duration:.48,ease}} className="relative overflow-hidden rounded-2xl bg-white text-black">
-      <div className="flex items-center gap-2 px-3 pt-3">
-        <img alt="" src={profile?.photo||'/founders/marc.jpg'} className="size-8 rounded-full object-cover"/>
-        <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-[13px] font-bold">{profile?.name||'Marc Dufraisse'}</p><p className="text-[10px] text-neutral-500">Mardi · 9 h</p></div>
-        <NetDot n="linkedin" size={23}/>
-      </div>
-      <p className="p-3 text-[14px] font-semibold leading-tight">Mon accompagnement : en 1 h, on prépare ensemble tes 30 prochains posts.</p>
-      {!repeat&&<img alt="" src={photo} className="h-[190px] w-full object-cover object-[50%_33%]"/>}
-      <div className={'absolute inset-x-0 bottom-0 flex items-center justify-between px-3 text-white '+(repeat?'bg-[#103352] py-2':'bg-gradient-to-t from-black/95 to-transparent pb-3 pt-9')}>
-        <span className="text-sm font-bold">Ton offre · 150 €</span>
-        <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0a66c2]">Acheter</span>
-      </div>
+    <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[10px] text-neutral-400">
+      {['L','M','M','J','V','S','D'].map((d,i)=><b key={i} className="font-semibold">{d}</b>)}
+      {Array.from({length:14},(_,i)=>{
+        const col=i%7, row=Math.floor(i/7)
+        const f=SALES_FORMATS.findIndex(x=>x.day===col)
+        const fmt=f>=0?SALES_FORMATS[f]:null
+        const on=fmt&&(row===0?placed>f:weekly)
+        return <div key={i} className="relative h-[92px] rounded-lg bg-white/[0.06] pt-1">
+          <span className="block text-[9px]">{i+1}</span>
+          {on&&fmt&&<motion.div initial={still?false:row===0?{y:-34,scale:.4,opacity:0}:{opacity:0,scale:.8}} animate={{y:0,scale:1,opacity:1}} transition={row===0?{type:'spring',stiffness:320,damping:20}:{delay:.15+f*.12,duration:.3}}><div className="origin-top scale-[1.3]"><SalesThumb kind={fmt.key} photo={photo}/></div></motion.div>}
+          {play&&!still&&row===0&&fmt&&step===f&&<Gesture agent={(['marie','theo','ines','hugo'] as const)[f]} carry={photo} from={[40-col*40,-130]} x={16} y={40} at={.55} left={col>3} label={fmt.label}/>}
+        </div>})}
+    </div>
+    <div className="mt-3.5 flex flex-wrap gap-1.5">
+      {SALES_FORMATS.map((fmt,i)=><motion.span key={fmt.key} initial={false} animate={{opacity:placed>i?1:.35}} className={'flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold '+(placed>i?'bg-empire text-black':'bg-white/10 text-white')}><fmt.Icon size={11}/>{fmt.label}</motion.span>)}
+    </div>
+    <motion.div initial={false} animate={{scale:weekly&&!still?[1,1.06,1]:1}} transition={{duration:.5}} className={'mt-4 flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold '+(weekly?'bg-empire text-black':'bg-white/10 text-white/70')}>
+      {weekly?<Check size={16}/>:<Repeat size={16}/>}{weekly?'Republié chaque semaine':'Programmation de la semaine…'}
     </motion.div>
-    <div className="mt-3 flex items-center justify-between px-1">
-      <div><p className="text-[11px] text-neutral-400">Ventes via ce post</p><p className="text-[14px] font-bold">{step?'4 ventes × 150 €':'Lien suivi'}</p></div>
-      <motion.div initial={false} animate={{scale:step===1&&!still?[1,1.14,1]:1}} className="text-[29px] font-extrabold tracking-tight text-empire">
-        {step?<><Num to={600} run={step===1&&!still} ms={800}/> €</>:'…'}
-      </motion.div>
-    </div>
-    <div className={'relative mt-3 flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold '+(repeat?'bg-white/10 text-empire':'bg-empire text-black')}>
-      {repeat?<Check size={16}/>:<Repeat size={16}/>}{repeat?'Tous les mardis à 9 h':'Republier chaque semaine'}
-      {play&&step===2&&<Gesture left x="73%" y="52%" at={1.5} agent="marie"/>}
-    </div>
-    {repeat&&<div className="mt-2">
-      {['Mardi prochain','Dans 2 semaines','Dans 3 semaines'].map((day,i)=>
-        <motion.div key={day} initial={still?false:{opacity:0,y:-12}} animate={{opacity:1,y:0}} transition={{delay:.36+i*.38,duration:.32,ease}}
-          className="flex h-[49px] items-center gap-2 border-b border-white/10 text-xs">
-          <div className="relative mr-1"><img src={photo} className="size-8 rounded-md object-cover" alt=""/><span className="absolute -bottom-1 -right-1"><NetDot n="linkedin" size={14}/></span></div>
-          <b>{day}</b><span className="ml-auto text-empire">Programmé</span>
-        </motion.div>)}
-    </div>}
   </div>
 }
 export function SalesEndFrame() { return <Stage p={P_KEYWORD} still /> }
