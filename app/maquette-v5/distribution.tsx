@@ -1,7 +1,7 @@
 'use client'
 
 import { useProfile, shortCaption } from './profile'
-import { motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { NET_LABEL, type Net } from '../maquette-v2/ui'
 import { useSeq, useSteps, type SceneProps } from './phone'
@@ -13,7 +13,8 @@ const counts = [48100,15020,70800,28901,7210,3206,1890]
 const attempts = [831,1250,615,2430,1880,4300,1120,2680,1340,5200]
 const days = [2,10,19,27]
 /** Kevin, 22 décembre 2026 : un reel d'essai, c'est le même reel republié tant qu'il dépasse 1 000 vues, seul le hook change. */
-const trialHooks = ['Je suis l’API de deux IA','Mon vrai job : copier-coller','L’IA bosse, moi je colle','Personne ne parle de ça','Tu fais pareil sans le savoir','Mon métier en 2026','Deux IA et moi au milieu','Ma journée en une phrase','J’ai compris mon rôle','Je sers juste de lien']
+const trialHooks = ['Arrête de poster sans ça','Pourquoi tes vidéos plafonnent','L’erreur qui tue tes vues','Personne ne te dit ça','Ce que l’algo veut vraiment','Tes 3 premières secondes','Ce que j’aurais aimé savoir','Le secret des comptes qui percent','Refais ça demain matin','Pourquoi ça marche chez eux']
+const trialVid = '/maquette-v5/tier-face'
 const reel = '/maquette-v5/clone-api.jpg'
 const number = (value: number) => value.toLocaleString('fr-FR')
 
@@ -29,6 +30,7 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
     : trial ? attempts.map((_,i)=>700+i*390) : days.map((_,i)=>850+i*1100)
   useSteps([multi?13400:7000],play,onDone)
   const n = useSeq(play,times)
+  const hookIdx = Math.max(0,Math.min(attempts.length-1,n-1))
   const draft = Math.max(0,Math.min(2,n-4))
   const drafts = [
     ['Je tournais chaque Reel','trois fois. Aujourd’hui, je','garde ma première prise.'],
@@ -69,20 +71,26 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
         </motion.div>}
       </div>
     </div> : trial ? <div>
-      <div className="mb-1.5 flex items-center gap-2 rounded-xl bg-[#141611] p-1.5 text-white">
-        <img className="h-11 w-8 rounded-md object-cover" src={reel} alt=""/>
-        <div className="min-w-0 flex-1"><p className="text-[11px] font-bold">Ton reel · 12 400 vues</p><p className="text-[10px] text-white/60">Republié tant qu’il dépasse 1&nbsp;000 vues</p></div>
-        <Check size={16} className="shrink-0 rounded-full bg-empire p-0.5 text-black"/>
-      </div>
-      <div className="grid grid-cols-2 gap-1.5">
-      {attempts.map((v,i)=><div key={i} className="relative flex h-[62px] items-center gap-2 rounded-xl bg-white p-1.5 shadow-sm">
-        <motion.div initial={false} animate={{opacity:n>i?1:.28,scale:n>i?1:.9}} className="relative h-full w-[30px] shrink-0 overflow-hidden rounded-md">
-          <img src={reel} alt="" className="h-full w-full object-cover"/>
-          <span className="absolute inset-x-[3px] top-[38%] h-[5px] rounded-sm bg-white"/>
-        </motion.div>
-        <div className="min-w-0"><p className="line-clamp-2 text-[10.5px] font-bold leading-tight">{n>i?'« '+trialHooks[i]+' »':'Essai '+(i+1)}</p><p className="mt-0.5 text-[10px] text-neutral-500">{n>i?number(v)+' vues':'…'}</p></div>
-        {play && n===i && <Gesture agent="theo" carry={reel} x={20} y={30} at={i ? .34 : .62}/>}
-      </div>)}
+      {/* Kevin, 22 décembre 2026 : « on voit pas que tu changes le hook ». Le reel joue en grand et son hook change sous tes yeux à chaque essai. */}
+      <div className="flex gap-2.5">
+        <div className="relative h-[330px] w-[176px] shrink-0 overflow-hidden rounded-2xl bg-black shadow-md">
+          {play&&!still?<video src={trialVid+'.mp4'} poster={trialVid+'.jpg'} autoPlay muted loop playsInline className="h-full w-full object-cover"/>:<img src={trialVid+'.jpg'} alt="" className="h-full w-full object-cover"/>}
+          <div className="absolute inset-x-0 top-[9%] flex justify-center px-2">
+            <AnimatePresence mode="popLayout">
+              <motion.span key={hookIdx} initial={still?false:{opacity:0,y:14,scale:.85,filter:'blur(4px)'}} animate={{opacity:1,y:0,scale:1,filter:'blur(0px)'}} exit={{opacity:0,y:-14,scale:.9,filter:'blur(4px)'}} transition={{duration:.28}}
+                className="max-w-full rounded-md bg-white px-2 py-1 text-center text-[13px] font-black leading-tight text-black shadow">{trialHooks[hookIdx]}</motion.span>
+            </AnimatePresence>
+          </div>
+          {n>0&&<motion.span key={'ring'+n} initial={{opacity:.9,scale:.6}} animate={{opacity:0,scale:1.6}} transition={{duration:.5}} className="pointer-events-none absolute left-1/2 top-[9%] h-10 w-28 -translate-x-1/2 rounded-lg ring-2 ring-empire"/>}
+          <span className="absolute bottom-9 left-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">{n>0?'Essai '+n:'Ton reel'}</span>
+          <span className="absolute inset-x-2 bottom-2 rounded-md bg-black/70 px-2 py-1 text-[10px] font-semibold text-white">Même vidéo · nouveau hook</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="mb-1 text-[10px] font-semibold leading-tight text-neutral-500">Republié tant qu’il dépasse 1&nbsp;000 vues</p>
+          {attempts.map((v,i)=><motion.div key={i} initial={false} animate={{opacity:n>i?1:.3}} className={'flex h-[26px] items-center justify-between border-b border-black/5 text-[10.5px] '+(n===i+1?'font-bold text-black':'text-neutral-600')}>
+            <span>Essai {i+1}</span><span className="tabular-nums">{n>i?number(v):'…'}</span>
+          </motion.div>)}
+        </div>
       </div>
     </div> : <>
       <div className="mb-3 flex items-center gap-3 rounded-xl bg-white p-2"><img className="h-16 w-12 rounded-lg object-cover" src={reel} alt=""/><div><p className="font-bold">Reel sélectionné</p><p className="text-sm">{number([24300,18100,15700,12800,8700][n])} vues</p></div></div>
