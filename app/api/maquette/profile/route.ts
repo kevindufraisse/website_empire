@@ -112,11 +112,19 @@ function observationsOf(posts: Post[]) {
   }));
 }
 
+/** La silhouette grise des comptes sans photo (Instagram la marque « anonymous_profile_pic », LinkedIn « ghost »). */
+function isDefaultAvatar(u: unknown): boolean {
+  if (typeof u !== 'string') return false
+  let s = u
+  try { s = decodeURIComponent(u) } catch {}
+  return /YW5vbnltb3VzX3Byb2ZpbGVfcGlj|anonymous_profile_pic|44884218_345707102882519_2446069589734326272|ghost[-_](person|profile|avatar)|default[-_]avatar/i.test(s)
+}
+
 function finish(net: Net, handle: string, name: string, photo: unknown, bio: unknown, followers: number, posts: Post[], links: unknown[] = []): Profile | null {
   const n = clean(name) || handle
   if (!n && !posts.length) return null
   return {
-    net, handle, name: n, firstName: firstNameOf(n), photo: proxied(photo), bio: clean(bio).slice(0, 220),
+    net, handle, name: n, firstName: firstNameOf(n), photo: isDefaultAvatar(photo) ? null : proxied(photo), bio: clean(bio).slice(0, 220),
     followers: followers > 0 ? followers : null,
     observations: observationsOf(posts),
     activity: activityOf(posts, [bio, ...links]),
@@ -297,6 +305,8 @@ export async function GET(req: NextRequest) {
   // jamais pendant la frappe : seulement quand le visiteur valide.
   const fresh = !upstreamCached || firstConfirm || (confirmingWarm && !profile)
   if (!warm && fresh && reason !== 'rate_limited' && reason !== 'bad_request') await notifySiteSlack(accountEvent(net, handle, profile, reason || 'not_found'))
+  // Le profil peut venir du cache ou de Render : la silhouette grise ne passe jamais, la photo de Kevin reprend sa place.
+  if (profile && isDefaultAvatar(profile.photo)) profile = { ...profile, photo: null }
   return NextResponse.json({ profile, reason: profile ? undefined : reason || 'not_found' })
 }
 

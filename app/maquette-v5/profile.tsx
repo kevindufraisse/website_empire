@@ -94,7 +94,10 @@ const DAY = 24 * 3600 * 1000
 export function loadProfile(): Profile | null {
   try {
     const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null')
-    return p && typeof p.handle === 'string' && Array.isArray(p.posts) ? (p as Profile) : null
+    if (!(p && typeof p.handle === 'string' && Array.isArray(p.posts))) return null
+    // Un profil gardé d'avant le 22 décembre 2026 peut porter la silhouette grise : ta photo (Kevin) reprend sa place.
+    if (typeof p.photo === 'string' && /YW5vbnltb3VzX3Byb2ZpbGVfcGlj|anonymous_profile_pic/.test(p.photo)) p.photo = null
+    return p as Profile
   } catch {
     return null
   }
