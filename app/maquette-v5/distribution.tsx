@@ -12,6 +12,8 @@ const networks: Net[] = ['instagram','facebook','tiktok','youtube','linkedin','t
 const counts = [48100,15020,70800,28901,7210,3206,1890]
 const attempts = [831,1250,615,2430,1880,4300,1120,2680,1340,5200]
 const days = [2,10,19,27]
+/** Kevin, 22 décembre 2026 : un reel d'essai, c'est le même reel republié tant qu'il dépasse 1 000 vues, seul le hook change. */
+const trialHooks = ['Je suis l’API de deux IA','Mon vrai job : copier-coller','L’IA bosse, moi je colle','Personne ne parle de ça','Tu fais pareil sans le savoir','Mon métier en 2026','Deux IA et moi au milieu','Ma journée en une phrase','J’ai compris mon rôle','Je sers juste de lien']
 const reel = '/maquette-v5/clone-api.jpg'
 const number = (value: number) => value.toLocaleString('fr-FR')
 
@@ -36,7 +38,7 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
   const views = (multi ? counts : attempts).slice(0,n).reduce((a,b)=>a+b,0)
   return <div className="absolute inset-0 overflow-hidden bg-[#f4f4f0] px-3 pt-[48px] text-[#191a17]">
     <p className="text-center text-[18px] font-bold tracking-tight">{multi?'Une vidéo, sept réseaux':trial?'10 Reels d’essai':'Republication automatique'}</p>
-    <p className="mb-3 text-center text-xs text-neutral-500">{multi?'7 publications par jour':trial?'Audience · non-abonnés uniquement':'Règle · plus de 10 000 vues'}</p>
+    <p className="mb-3 text-center text-xs text-neutral-500">{multi?'7 publications par jour':trial?'Même reel, un nouveau hook à chaque essai':'Règle · plus de 10 000 vues'}</p>
     {multi ? <div>
       <div className="mb-3 flex justify-between px-1">
         {networks.map((net,i)=><span key={net} className={'relative rounded-full p-0.5 '+(i===n?'ring-2 ring-black':i>n?'opacity-35':'')}><NetDot n={net} size={24}/>{i<n&&<Check size={12} className="absolute -bottom-1 -right-1 rounded-full bg-empire text-black"/>}</span>)}
@@ -66,12 +68,22 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
           {n<7&&play&&<Gesture agent="sarah" left x="78%" y="89%" at={2.03}/>}
         </motion.div>}
       </div>
-    </div> : trial ? <div className="grid grid-cols-2 gap-1.5">
-      {attempts.map((v,i)=><div key={i} className="relative flex h-[76px] items-center gap-2 rounded-xl bg-white p-1.5 shadow-sm">
-        <motion.img initial={false} animate={{opacity:n>i?1:.28,scale:n>i?1:.9}} src={'/maquette-v5/'+['t-lego','t-gta','t-lisnard','clone-api','t-pompes','t-35ans','t-melty','t-squeezie','faq-face','tier-face'][i]+'.jpg'} alt="" className="h-full w-10 rounded-lg object-cover"/>
-        <div><p className="text-[11px] text-neutral-500">Essai {i+1}</p><p className="text-xs font-bold">{n>i?number(v):'…'}</p><p className="text-[10px]">vues</p></div>
-        {play && n===i && <Gesture agent="theo" carry={reel} x={45} y={35} at={i ? .34 : .62}/>}
+    </div> : trial ? <div>
+      <div className="mb-1.5 flex items-center gap-2 rounded-xl bg-[#141611] p-1.5 text-white">
+        <img className="h-11 w-8 rounded-md object-cover" src={reel} alt=""/>
+        <div className="min-w-0 flex-1"><p className="text-[11px] font-bold">Ton reel · 12 400 vues</p><p className="text-[10px] text-white/60">Republié tant qu’il dépasse 1&nbsp;000 vues</p></div>
+        <Check size={16} className="shrink-0 rounded-full bg-empire p-0.5 text-black"/>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+      {attempts.map((v,i)=><div key={i} className="relative flex h-[62px] items-center gap-2 rounded-xl bg-white p-1.5 shadow-sm">
+        <motion.div initial={false} animate={{opacity:n>i?1:.28,scale:n>i?1:.9}} className="relative h-full w-[30px] shrink-0 overflow-hidden rounded-md">
+          <img src={reel} alt="" className="h-full w-full object-cover"/>
+          <span className="absolute inset-x-[3px] top-[38%] h-[5px] rounded-sm bg-white"/>
+        </motion.div>
+        <div className="min-w-0"><p className="line-clamp-2 text-[10.5px] font-bold leading-tight">{n>i?'« '+trialHooks[i]+' »':'Essai '+(i+1)}</p><p className="mt-0.5 text-[10px] text-neutral-500">{n>i?number(v)+' vues':'…'}</p></div>
+        {play && n===i && <Gesture agent="theo" carry={reel} x={20} y={30} at={i ? .34 : .62}/>}
       </div>)}
+      </div>
     </div> : <>
       <div className="mb-3 flex items-center gap-3 rounded-xl bg-white p-2"><img className="h-16 w-12 rounded-lg object-cover" src={reel} alt=""/><div><p className="font-bold">Reel sélectionné</p><p className="text-sm">{number([24300,18100,15700,12800,8700][n])} vues</p></div></div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs">

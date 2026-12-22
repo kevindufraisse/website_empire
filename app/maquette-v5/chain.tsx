@@ -90,9 +90,8 @@ export function ShotsFrame() {
       <div className="mt-2 grid grid-cols-[1fr_96px] items-start gap-2.5">
         <motion.div {...pop(1)}>
           <div className="relative aspect-video overflow-hidden rounded-xl bg-black shadow-md">
-            <img src={SHOTS3[2]} alt="" style={{ objectPosition: '50% 25%' }} className="h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/20 to-transparent" />
-            <p className="absolute left-2 top-1/2 w-[58%] -translate-y-1/2 text-[13px] font-black uppercase leading-[1.02] tracking-tight text-white [text-shadow:0_2px_6px_#000]">Le vrai <span className="text-[#ffd53d]">prix</span> d’une photo pro</p>
+            {/* Kevin, 22 décembre 2026 : la miniature est celle de sa vidéo sur Respire. */}
+            <img src={`${A}/yt-respire.jpg`} alt="" className="h-full w-full object-cover" />
             <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 text-[8px] font-semibold text-white">12:48</span>
           </div>
           {tag(1)}

@@ -148,7 +148,8 @@ function MatchedGraphic({step,side,still}:{step:number;side:number;still:boolean
     transition:{type:'spring' as const,stiffness:235,damping:23,delay:side?1.05+i*.29:.06+i*.12}
   })
   return <div className="relative h-[96px] rounded-t-xl bg-[#eeeef0]">
-    {step===0 ? <motion.img {...transfer(0)} src={A+'/match-'+name+'.jpg'} alt="" className="size-full rounded-t-xl object-cover"/> :
+    {/* Kevin, 22 décembre 2026 : ta version ne part plus d'une image sans personne dessus. */}
+    {step===0 ? <motion.img {...transfer(0)} src={side?A+'/kevin-reac.jpg':A+'/match-source.jpg'} alt="" className={'size-full rounded-t-xl object-cover '+(side?'object-[50%_30%]':'')}/> :
     step===1 ? <div className="grid size-full grid-cols-2 grid-rows-2 gap-1 p-1">
       {[0,1,2,3].map(i=><motion.div key={i} {...transfer(i)} className="rounded"
         style={{backgroundImage:'url('+A+'/intro-'+name+'.jpg)',backgroundSize:'200% 200%',backgroundPosition:(i%2?'100%':'0%')+' '+(i>1?'100%':'0%')}}/>)}
