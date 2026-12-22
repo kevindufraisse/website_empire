@@ -10,7 +10,8 @@ import { NetDot } from './scenes2'
 
 const networks: Net[] = ['instagram','facebook','tiktok','youtube','linkedin','threads','twitter']
 const counts = [48100,15020,70800,28901,7210,3206,1890]
-const attempts = [831,1250,615,2430,1880,4300,1120,2680,1340,5200]
+const attempts = [8310,12500,6150,24300,18800,43000,11200,26800,13400,52000]
+const trialDays = [1,2,4,5,7,8,10,11,13,14]
 const days = [2,10,19,27]
 /** Kevin, 22 décembre 2026 : un reel d'essai, c'est le même reel republié tant qu'il dépasse 1 000 vues, seul le hook change. */
 const trialHooks = ['Arrête de poster sans ça','Pourquoi tes vidéos plafonnent','L’erreur qui tue tes vues','Personne ne te dit ça','Ce que l’algo veut vraiment','Tes 3 premières secondes','Ce que j’aurais aimé savoir','Le secret des comptes qui percent','Refais ça demain matin','Pourquoi ça marche chez eux']
@@ -27,7 +28,7 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
   const multi = kind === 'nets'
   const trial = kind === 'trial'
   const times = multi ? [1300,2600,3900,5200,7400,9600,11800]
-    : trial ? attempts.map((_,i)=>700+i*390) : days.map((_,i)=>850+i*1100)
+    : trial ? attempts.map((_,i)=>600+i*620) : days.map((_,i)=>850+i*1100)
   useSteps([multi?13400:7000],play,onDone)
   const n = useSeq(play,times)
   const hookIdx = Math.max(0,Math.min(attempts.length-1,n-1))
@@ -71,26 +72,35 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
         </motion.div>}
       </div>
     </div> : trial ? <div>
-      {/* Kevin, 22 décembre 2026 : « on voit pas que tu changes le hook ». Le reel joue en grand et son hook change sous tes yeux à chaque essai. */}
+      {/* Kevin, 22 décembre 2026 : on voit le hook changer, et chaque essai est posé dans l'agenda au curseur. */}
       <div className="flex gap-2.5">
-        <div className="relative h-[330px] w-[176px] shrink-0 overflow-hidden rounded-2xl bg-black shadow-md">
+        <div className="relative h-[212px] w-[120px] shrink-0 overflow-hidden rounded-2xl bg-black shadow-md">
           {play&&!still?<video src={trialVid+'.mp4'} poster={trialVid+'.jpg'} autoPlay muted loop playsInline className="h-full w-full object-cover"/>:<img src={trialVid+'.jpg'} alt="" className="h-full w-full object-cover"/>}
-          <div className="absolute inset-x-0 top-[9%] flex justify-center px-2">
+          <div className="absolute inset-x-0 top-[9%] flex justify-center px-1.5">
             <AnimatePresence mode="popLayout">
-              <motion.span key={hookIdx} initial={still?false:{opacity:0,y:14,scale:.85,filter:'blur(4px)'}} animate={{opacity:1,y:0,scale:1,filter:'blur(0px)'}} exit={{opacity:0,y:-14,scale:.9,filter:'blur(4px)'}} transition={{duration:.28}}
-                className="max-w-full rounded-md bg-white px-2 py-1 text-center text-[13px] font-black leading-tight text-black shadow">{trialHooks[hookIdx]}</motion.span>
+              <motion.span key={hookIdx} initial={still?false:{opacity:0,y:12,scale:.85,filter:'blur(4px)'}} animate={{opacity:1,y:0,scale:1,filter:'blur(0px)'}} exit={{opacity:0,y:-12,scale:.9,filter:'blur(4px)'}} transition={{duration:.28}}
+                className="max-w-full rounded-md bg-white px-1.5 py-1 text-center text-[11px] font-black leading-tight text-black shadow">{trialHooks[hookIdx]}</motion.span>
             </AnimatePresence>
           </div>
-          {n>0&&<motion.span key={'ring'+n} initial={{opacity:.9,scale:.6}} animate={{opacity:0,scale:1.6}} transition={{duration:.5}} className="pointer-events-none absolute left-1/2 top-[9%] h-10 w-28 -translate-x-1/2 rounded-lg ring-2 ring-empire"/>}
-          <span className="absolute bottom-9 left-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">{n>0?'Essai '+n:'Ton reel'}</span>
-          <span className="absolute inset-x-2 bottom-2 rounded-md bg-black/70 px-2 py-1 text-[10px] font-semibold text-white">Même vidéo · nouveau hook</span>
+          {n>0&&<motion.span key={'ring'+n} initial={{opacity:.9,scale:.6}} animate={{opacity:0,scale:1.6}} transition={{duration:.5}} className="pointer-events-none absolute left-1/2 top-[9%] h-9 w-24 -translate-x-1/2 rounded-lg ring-2 ring-empire"/>}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="mb-1 text-[10px] font-semibold leading-tight text-neutral-500">Republié tant qu’il dépasse 1&nbsp;000 vues</p>
-          {attempts.map((v,i)=><motion.div key={i} initial={false} animate={{opacity:n>i?1:.3}} className={'flex h-[26px] items-center justify-between border-b border-black/5 text-[10.5px] '+(n===i+1?'font-bold text-black':'text-neutral-600')}>
-            <span>Essai {i+1}</span><span className="tabular-nums">{n>i?number(v):'…'}</span>
-          </motion.div>)}
+        <div className="flex min-w-0 flex-1 flex-col justify-center">
+          <p className="text-[11px] font-semibold text-neutral-500">{n>0?'Essai '+n+' sur 10':'Ton reel'}</p>
+          <p className="mt-1 text-[13px] font-black leading-tight">Même vidéo, nouveau hook</p>
+          <p className="mt-2 text-[26px] font-extrabold tabular-nums leading-none tracking-tight">{n>0?number(attempts[n-1]):'…'}</p>
+          <p className="text-[11px] text-neutral-500">vues sur cet essai</p>
+          <p className="mt-2 text-[10px] leading-tight text-neutral-500">Republié tant qu’il dépasse 1&nbsp;000 vues</p>
         </div>
+      </div>
+      <div className="mt-2.5 grid grid-cols-7 gap-1 text-center text-[10px]">
+        {['L','M','M','J','V','S','D'].map((d,i)=><b key={i}>{d}</b>)}
+        {Array.from({length:14},(_,i)=>{const j=trialDays.indexOf(i+1); const col=i%7, row=Math.floor(i/7)
+          return <div key={i} className="relative h-[52px] rounded-md bg-white pt-0.5 text-neutral-500">{i+1}
+            {j>=0&&j<n&&<motion.div initial={still?false:{y:-30,scale:.5,opacity:0}} animate={{y:0,scale:1,opacity:1}} transition={{type:'spring',stiffness:300,damping:20}} className="relative mx-auto mt-0.5 h-[34px] w-[20px] overflow-hidden rounded ring-2 ring-[#7cc4ff]">
+              <img src={trialVid+'.jpg'} alt="" className="h-full w-full object-cover"/><span className="absolute inset-x-[2px] top-[22%] h-[4px] rounded-sm bg-white"/>
+            </motion.div>}
+            {play&&j===n&&<Gesture agent="theo" carry={trialVid+'.jpg'} from={[30-col*37,-120-row*56]} x={10} y={22} at={.36} left={col>3}/>}
+          </div>})}
       </div>
     </div> : <>
       <div className="mb-3 flex items-center gap-3 rounded-xl bg-white p-2"><img className="h-16 w-12 rounded-lg object-cover" src={reel} alt=""/><div><p className="font-bold">Reel sélectionné</p><p className="text-sm">{number([24300,18100,15700,12800,8700][n])} vues</p></div></div>

@@ -115,14 +115,15 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   const query=topic==='Business'||topic==='Exemples de reels'?'entrepreneur':topic
   const tt=useTikTok(query,play)
   const posts=useLinkedInViral([query==='entrepreneur'?'entrepreneuriat':query],play)
-  const post=posts.find(p=>p.image)||posts.find(p=>p.text.includes('«'))||posts[0]||samples[0]
+  const post=(profile&&(posts.find(p=>p.image)||posts.find(p=>p.text.includes('«'))||posts[0]))||samples[0]
   // Un même jeu de résultats pendant toute la conversation, même si les réseaux répondent en décalé.
   const [snapshot,freeze] = useState<{items:Reel[]; query:string; post:typeof post}|null>(null)
   const still = useMotionPreference()
   // 0 tape la demande · 1 balaie · 2-4 coche · 5 répond · 6 tape « ajoute » · 7 monte dans Mes idées · 8 répond · 9 tape « suis » · 10 suit · 11 suivi
   const step = useSteps([2350,1650,640,560,560,2500,1350,1450,2150,1500,1150,2600],play,onDone)
   const phase = still ? 11 : play ? step : 0
-  const pool = distinctCreators([...reels,...tt,...(query==='entrepreneur'?[youtubeExample,...creators]:[])],profile?.handle)
+  // Kevin, 22 décembre 2026 : sans compte ajouté, ses propres images comme avant (les vignettes en direct ne s'affichaient pas toujours).
+  const pool = profile ? distinctCreators([...reels,...tt,...(query==='entrepreneur'?[youtubeExample,...creators]:[])],profile.handle) : distinctCreators([youtubeExample,...creators])
   const candidates = pool.length>=3 ? pool : distinctCreators([...pool,...creators],profile?.handle)
   const current = {items:candidates.slice(0,10),query,post}
   const choice = snapshot || current
@@ -165,7 +166,9 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
     <div className="ec-head">
       <span className="ec-logo">E</span>
       <span className="ec-title"><b>Empire</b><small>Recherche virale</small></span>
-      <span ref={pillRef} className="ec-ideas" data-has={added>0} data-bump={phase===8}><Layers3 size={13}/>Mes idées<i>{added}</i></span>
+      <span ref={pillRef} className="ec-ideas" data-has={added>0} data-bump={phase===8} style={{position:'relative'}}><Layers3 size={13}/>Mes idées<i>{added}</i>
+        {play&&!still&&phase===8&&<Gesture quick x="40%" y="60%" left at={.7} agent="marie" from={[-60,70]}/>}
+      </span>
     </div>
     <div className="ec-chat">
       {phase===0&&<div className="ec-empty">
@@ -209,7 +212,8 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
         </motion.div>}
         {phase>=10&&<motion.p layout="position" initial={still?false:{opacity:0,y:14,scale:.96}} animate={{opacity:1,y:0,scale:1}} transition={smooth} className="ec-me">{ask2}</motion.p>}
         {phase>=10&&creator&&<motion.div layout="position" initial={still?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={smooth} className="ec-follow" data-state={followState}>
-          <span className="ec-avatar">
+          <span className="ec-avatar" style={{position:'relative'}}>
+            {play&&!still&&phase===10&&<Gesture quick x="50%" y="55%" at={.45} agent="hugo" from={[70,-50]}/>}
             <img alt="" src={creator.authorPhoto||creator.thumb} onError={e=>{if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
             <svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27"/></svg>
             <i className="ec-ok"><Check size={13} strokeWidth={3.2}/></i>
@@ -224,7 +228,10 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
     </div>
     <div className="ec-compose" data-typing={!!draft}>
       <span className="ec-input">{draft?<>{draft}<i className="ec-caret"/></>:<span className="text-neutral-500">Demande à Empire…</span>}</span>
-      <span className="ec-send" data-hot={!!draft}><Send size={14}/></span>
+      <span className="ec-send" data-hot={!!draft} style={{position:'relative'}}><Send size={14}/>
+        {/* Kevin, 22 décembre 2026 : « plus de curseurs ». Un agent envoie chaque demande. */}
+        {play&&!still&&(phase===0||phase===6||phase===9)&&<Gesture key={'send'+phase} quick x="50%" y="50%" left at={phase===0?1.95:phase===6?1.02:1.28} agent={phase===0?'marc':phase===6?'sarah':'lea'} from={[-70,-60]}/>}
+      </span>
     </div>
     {fly.map(f=><motion.div key={f.key} className="ec-fly" initial={{left:f.x,top:f.y,width:f.w,height:f.h,opacity:1}}
       animate={{left:[f.x,(f.x+f.tx)/2-f.w*.3,f.tx-6],top:[f.y,Math.min(f.y,f.ty)+20,f.ty-8],width:[f.w,f.w*.6,12],height:[f.h,f.h*.6,16],opacity:[1,1,0]}}
