@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { error } = await supabaseAdmin
-      .from('leads')
+      .from('site_leads')
       .insert({ first_name, phone, email, source })
 
     if (error) throw error

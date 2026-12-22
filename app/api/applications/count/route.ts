@@ -6,7 +6,7 @@ export const revalidate = 60 // cache for 60 seconds
 export async function GET() {
   try {
     const { count, error } = await supabaseAdmin
-      .from('applications')
+      .from('site_applications')
       .select('*', { count: 'exact', head: true })
 
     if (error) throw error

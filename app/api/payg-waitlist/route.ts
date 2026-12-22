@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
       null
 
     const { data, error } = await supabaseAdmin
-      .from('payg_waitlist')
+      .from('site_payg_waitlist')
       .upsert(
         {
           first_name: String(firstName).trim(),
@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
     if (error) throw error
 
     const { count } = await supabaseAdmin
-      .from('payg_waitlist')
+      .from('site_payg_waitlist')
       .select('id', { count: 'exact', head: true })
 
     const position = count ?? 1

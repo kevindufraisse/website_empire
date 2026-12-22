@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
 
     // Check if ANY application exists for this email - always reuse the most advanced one
     const { data: existing } = await supabaseAdmin
-      .from('applications')
+      .from('site_applications')
       .select('id, step_completed, disc_profile')
       .eq('email', body.email.toLowerCase().trim())
       .order('step_completed', { ascending: false })
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     if (existing?.id) {
       // Always reuse - update contact info
       await supabaseAdmin
-        .from('applications')
+        .from('site_applications')
         .update({
           first_name: body.first_name,
           last_name: body.last_name,
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
     // No existing application at all - create a new one
     const { data, error } = await supabaseAdmin
-      .from('applications')
+      .from('site_applications')
       .insert({
         first_name: body.first_name,
         last_name: body.last_name,

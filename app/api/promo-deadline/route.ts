@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
     // 1. Look up by fingerprint
     const { data: byFp } = await supabaseAdmin
-      .from('promo_deadlines')
+      .from('site_promo_deadlines')
       .select('deadline')
       .eq('promo_id', promoId)
       .eq('fingerprint', fingerprint)
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     // 2. Look up by IP
     if (ip !== 'unknown') {
       const { data: byIp } = await supabaseAdmin
-        .from('promo_deadlines')
+        .from('site_promo_deadlines')
         .select('deadline')
         .eq('promo_id', promoId)
         .eq('ip_address', ip)
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         .maybeSingle()
 
       if (byIp) {
-        await supabaseAdmin.from('promo_deadlines').upsert(
+        await supabaseAdmin.from('site_promo_deadlines').upsert(
           { promo_id: promoId, fingerprint, ip_address: ip, deadline: byIp.deadline, email: email || null },
           { onConflict: 'promo_id,fingerprint' },
         )
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     // 3. Look up by email
     if (email) {
       const { data: byEmail } = await supabaseAdmin
-        .from('promo_deadlines')
+        .from('site_promo_deadlines')
         .select('deadline')
         .eq('promo_id', promoId)
         .eq('email', email)
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
         .maybeSingle()
 
       if (byEmail) {
-        await supabaseAdmin.from('promo_deadlines').upsert(
+        await supabaseAdmin.from('site_promo_deadlines').upsert(
           { promo_id: promoId, fingerprint, ip_address: ip, deadline: byEmail.deadline, email },
           { onConflict: 'promo_id,fingerprint' },
         )
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
 
     // 4. No match → create new deadline
     const deadline = generateDeadline()
-    await supabaseAdmin.from('promo_deadlines').insert({
+    await supabaseAdmin.from('site_promo_deadlines').insert({
       promo_id: promoId,
       fingerprint,
       ip_address: ip,
