@@ -50,8 +50,17 @@ export type Profile = {
 
 const Ctx = createContext<Profile | null>(null)
 
+/**
+ * Kevin, 22 décembre 2026 : « c'est bien de personnaliser, mais s'il y a rien c'est nul ». Un compte sans photo et sans
+ * au moins deux posts avec image ne remplit pas les scènes : elles gardent les exemples de Kevin.
+ */
+export function isThinProfile(p: Profile | null): boolean {
+  if (!p) return true
+  const withImage = p.posts.filter((post) => post.thumb && !post.textOnly).length
+  return !p.photo && withImage < 2
+}
 export function ProfileProvider({ profile, children }: { profile: Profile | null; children: ReactNode }) {
-  return <Ctx.Provider value={profile}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={isThinProfile(profile) ? null : profile}>{children}</Ctx.Provider>
 }
 
 /** Le profil du visiteur, ou null tant qu'il n'a rien donné (ou que son compte n'a rien rendu). */
