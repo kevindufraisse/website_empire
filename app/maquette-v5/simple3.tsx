@@ -522,7 +522,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
   const still = useReducedMotion()
   // Kevin, 22 décembre 2026 : de vraies photos de lui, une différente par format, pour voir que ce sont quatre visuels.
   const own = (profile?.posts || []).filter(post=>post.thumb&&!post.textOnly).map(post=>post.thumb as string)
-  const KEVIN_SHOTS = ['/maquette-v5/kevin-terrasse.jpg','/maquette-v5/kevin-reac.jpg','/maquette-v5/kevin-rue.jpg','/founders/kevin-ig.jpg']
+  const KEVIN_SHOTS = ['/maquette-v5/shoot-cafe.jpg','/maquette-v5/shoot-veste.jpg','/maquette-v5/shoot-librairie.jpg','/maquette-v5/shoot-atelier.jpg']
   const shots = own.length >= 4 ? own.slice(0,4) : KEVIN_SHOTS
   const photo = profile?.photo || own[0] || '/founders/kevin-ig.jpg'
   const name = profile?.name || 'Kevin Dufraisse'
