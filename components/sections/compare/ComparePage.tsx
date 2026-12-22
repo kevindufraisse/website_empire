@@ -2,6 +2,14 @@ import Link from 'next/link'
 import OnboardingLink from '@/components/OnboardingLink'
 import { Check } from 'lucide-react'
 import { COMPARISONS, EMPIRE_ALSO, EMPIRE_TERMS, PROOF_DATE, PROOF_POSTS, TOOL_STACK } from './comparisons'
+import ProofPosts from './ProofPosts'
+
+/**
+ * La section « preuve » : ProofPosts montre les posts du visiteur quand il a donné
+ * son compte, sinon ceux de Kevin. L'ancien bloc en dur (Kevin seulement) reste
+ * derrière cette constante.
+ */
+const INLINE_KEVIN_PROOF = false
 
 /**
  * Gabarit des pages comparatives (« Empire vs X », « alternative à X »).
@@ -160,28 +168,32 @@ export default function ComparePage(props: ComparePageProps) {
         </div>
       </section>
 
-      <section className="w-full py-12">
-        <div className="container max-w-5xl">
-          <h2 className="mb-2 text-center text-2xl font-bold md:text-3xl">La preuve, sur le compte de Kevin</h2>
-          <p className="mb-8 text-center text-neutral-400">Les formats d&apos;Empire sont d&apos;abord testés ici. Vues relevées le {PROOF_DATE}.</p>
-          <div className="grid gap-4 md:grid-cols-3">
-            {PROOF_POSTS.map((post) => (
-              <div key={post.title} className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-empire">{post.format}</p>
-                <p className="mb-4 flex-1 text-sm leading-relaxed text-neutral-300">{post.title}</p>
-                <div className="space-y-2">
-                  {post.stats.map((stat) => (
-                    <a key={stat.href} href={stat.href} target="_blank" rel="noopener noreferrer" className="flex items-baseline justify-between gap-2 rounded-lg border border-white/10 px-3 py-2 transition hover:border-empire/50">
-                      <span className="text-xl font-extrabold text-white">{stat.views}</span>
-                      <span className="text-xs text-neutral-400">vues · {stat.network} ↗</span>
-                    </a>
-                  ))}
+      {INLINE_KEVIN_PROOF ? (
+        <section className="w-full py-12">
+          <div className="container max-w-5xl">
+            <h2 className="mb-2 text-center text-2xl font-bold md:text-3xl">La preuve, sur le compte de Kevin</h2>
+            <p className="mb-8 text-center text-neutral-400">Les formats d&apos;Empire sont d&apos;abord testés ici. Vues relevées le {PROOF_DATE}.</p>
+            <div className="grid gap-4 md:grid-cols-3">
+              {PROOF_POSTS.map((post) => (
+                <div key={post.title} className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-empire">{post.format}</p>
+                  <p className="mb-4 flex-1 text-sm leading-relaxed text-neutral-300">{post.title}</p>
+                  <div className="space-y-2">
+                    {post.stats.map((stat) => (
+                      <a key={stat.href} href={stat.href} target="_blank" rel="noopener noreferrer" className="flex items-baseline justify-between gap-2 rounded-lg border border-white/10 px-3 py-2 transition hover:border-empire/50">
+                        <span className="text-xl font-extrabold text-white">{stat.views}</span>
+                        <span className="text-xs text-neutral-400">vues · {stat.network} ↗</span>
+                      </a>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : (
+        <ProofPosts />
+      )}
 
       <section className="w-full py-12">
         <div className="container max-w-3xl">
