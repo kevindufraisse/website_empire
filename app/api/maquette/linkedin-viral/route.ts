@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { visitorHeaders } from '@/lib/site-api'
 
 /**
  * Les posts LinkedIn qui marchent sur un sujet, pour la carte « Reprends ce post LinkedIn » d'un compte LinkedIn
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
   const ip = ipOf(req)
   if (tooMany(ip)) return NextResponse.json({ posts: [], reason: 'rate_limited' }, { status: 429 })
   try {
-    const r = await fetch(`${EMPIRE_API}/api/public/linkedin-search?q=${enc(q)}`, { headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(25_000), cache: 'no-store' })
+    const r = await fetch(`${EMPIRE_API}/api/public/linkedin-search?q=${enc(q)}`, { headers: visitorHeaders(ip), signal: AbortSignal.timeout(25_000), cache: 'no-store' })
     if (r.status === 429) return NextResponse.json({ posts: [], reason: 'rate_limited' }, { status: 429 })
     const j = (await r.json().catch(() => ({}))) as { posts?: Record<string, unknown>[]; reason?: string }
     const posts = (j.posts || []).map((x) => ({ ...x, authorPhoto: proxied(x.authorPhoto), image: proxied(x.image) })).slice(0, 6)

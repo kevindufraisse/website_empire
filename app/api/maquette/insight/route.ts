@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { visitorHeaders } from '@/lib/site-api'
 
 /**
  * Ce qu'Empire tire du compte du visiteur : sa niche, de quoi trouver ses concurrents, son post refait dans les
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
   if (tooMany(ip)) return NextResponse.json({ insight: null, reason: 'rate_limited' }, { status: 429 })
   try {
     const r = await fetch(`${EMPIRE_API}/api/public/profile-insight?net=${net}&handle=${encodeURIComponent(handle)}${post ? `&post=${encodeURIComponent(post)}` : ''}`, {
-      headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(55_000), cache: 'no-store',
+      headers: visitorHeaders(ip), signal: AbortSignal.timeout(55_000), cache: 'no-store',
     })
     const j = (await r.json().catch(() => ({}))) as { insight?: unknown; postId?: string; reason?: string }
     const body = { insight: j.insight ?? null, postId: j.postId, reason: j.insight ? undefined : j.reason || (r.ok ? 'empty' : `upstream_${r.status}`) }

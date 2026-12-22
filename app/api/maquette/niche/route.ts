@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { visitorHeaders } from '@/lib/site-api'
 
 /**
  * L'analyse rapide du compte : sa niche et de quoi chercher ses concurrents (Render, `/api/public/profile-niche`).
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
   if (tooMany(ip)) return NextResponse.json({ niche: null, reason: 'rate_limited' }, { status: 429 })
   try {
     const r = await fetch(`${EMPIRE_API}/api/public/profile-niche?net=${net}&handle=${encodeURIComponent(handle)}`, {
-      headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(40_000), cache: 'no-store',
+      headers: visitorHeaders(ip), signal: AbortSignal.timeout(40_000), cache: 'no-store',
     })
     const j = (await r.json().catch(() => ({}))) as { niche?: unknown; reason?: string }
     const body = { niche: j.niche ?? null, reason: j.niche ? undefined : j.reason || (r.ok ? 'empty' : `upstream_${r.status}`) }
