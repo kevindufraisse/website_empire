@@ -6,7 +6,7 @@
  * Kevin, même jour : « pourquoi y a pas de paiement direct ? », « aucun témoignage », « pas clair les détails des
  * features, faut mettre des animations au rollover ». Donc : l'essai à 49 € (tout Empire 7 jours) en haut, chaque bouton
  * part sur le paiement Stripe de son offre, un avis client sous chaque bouton (Senja et études de cas, mot pour mot,
- * une personne différente par carte), et chaque ligne montre son animation de l'accueil au survol (au toucher sur téléphone).
+ * une personne différente par carte), et chaque ligne qui a son animation porte un bouton « Voir » (plus de survol depuis le 22 décembre).
  * L'ancienne page (Starter, Growth, Scale, consommation, essai gratuit) reste dans `TarifsClient.tsx`.
  */
 
@@ -117,52 +117,54 @@ function FeatureDetail({ f, scale }: { f: Feature; scale: number }) {
   )
 }
 
-/** Au survol (souris) : la fiche à côté de la ligne. Au toucher : la même fiche en plein écran. */
+/**
+ * Kevin, 22 décembre 2026 : « le rollover sur les animations des fonctionnalités c'est un peu trop… très compliqué de
+ * regarder ce qui est quoi ». Plus rien ne s'ouvre au survol : chaque ligne qui a une animation porte un bouton
+ * « Voir », qui ouvre la même fenêtre à la souris, au clavier et au toucher (Échap ferme, le focus revient au bouton).
+ */
 function useFeaturePreview() {
-  const [hover, setHover] = useState<{ f: Feature; x: number; left: boolean } | null>(null)
   const [open, setOpen] = useState<Feature | null>(null)
-  const leave = useRef<number | undefined>(undefined)
-  const fine = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 960px) and (min-height: 580px) and (hover: hover) and (pointer: fine)').matches
-  const bind = (f: Feature) => ({
-    onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
-      if (!fine()) return
-      window.clearTimeout(leave.current)
-      const r = e.currentTarget.getBoundingClientRect()
-      const left = r.left > window.innerWidth - r.right
-      setHover({ f, x: left ? r.left - 16 : r.right + 16, left })
-      trackAmplitude('tarifs_feature_viewed', { feature: f.label, via: 'hover' })
-    },
-    onMouseLeave: () => { leave.current = window.setTimeout(() => setHover(null), 120) },
-    onClick: () => {
-      if (fine()) return
-      setOpen(f)
-      trackAmplitude('tarifs_feature_viewed', { feature: f.label, via: 'tap' })
-    },
-  })
+  const opener = useRef<HTMLElement | null>(null)
+  const closeBtn = useRef<HTMLButtonElement>(null)
+  const close = () => { setOpen(null); window.setTimeout(() => opener.current?.focus(), 0) }
+  useEffect(() => {
+    if (!open) return
+    closeBtn.current?.focus()
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    const html = document.documentElement
+    const prev = html.style.overflow
+    html.style.overflow = 'hidden'
+    window.addEventListener('keydown', key)
+    return () => { window.removeEventListener('keydown', key); html.style.overflow = prev }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+  const show = (f: Feature) => (e: React.MouseEvent<HTMLElement>) => {
+    opener.current = e.currentTarget
+    setOpen(f)
+    trackAmplitude('tarifs_feature_viewed', { feature: f.label, via: 'button' })
+  }
   const layer = (
-    <>
-      <AnimatePresence>
-        {hover && (
-          <motion.div key={hover.f.label} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-            style={{ left: hover.x, top: "50%", translate: hover.left ? "-100% -50%" : "0 -50%" }}
-            className={`pointer-events-none fixed z-[80] w-[min(380px,32vw)] rounded-2xl border border-white/10 bg-[#0d0d0e]/95 p-4 shadow-[0_30px_80px_rgba(0,0,0,0.6)] backdrop-blur`}>
-            <FeatureDetail f={hover.f} scale={Math.min(.8,(window.innerHeight-155)/625)} />
+    <AnimatePresence>
+      {open && (
+        <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
+          <motion.div role="dialog" aria-modal="true" aria-label={open.label} onClick={(e) => e.stopPropagation()} initial={{ y: 30 }} animate={{ y: 0 }} exit={{ y: 30 }}
+            className="relative max-h-[98svh] w-full max-w-sm overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl">
+            <button ref={closeBtn} type="button" aria-label="Fermer" onClick={close} className="absolute right-1 top-1 z-20 grid h-11 w-11 place-items-center rounded-full bg-black text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-empire"><X className="h-5 w-5" /></button>
+            <FeatureDetail f={open} scale={Math.max(.38, Math.min(.8, (window.innerHeight - 170) / 625))} />
           </motion.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {open && (
-          <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(null)}>
-            <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30 }} animate={{ y: 0 }} exit={{ y: 30 }} className="relative max-h-[98svh] overflow-y-auto w-full max-w-sm rounded-t-3xl border border-white/10 bg-[#0d0d0e] p-6 sm:rounded-3xl">
-              <button type="button" aria-label="Fermer" onClick={() => setOpen(null)} className="absolute right-1 top-1 z-20 rounded-full bg-black p-3 text-white hover:text-white"><X className="h-5 w-5" /></button>
-              <FeatureDetail f={open} scale={Math.max(.38,Math.min(.8,(window.innerHeight-170)/625))} />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
-  return { bind, layer, open }
+  return { show, layer }
+}
+
+/** Le bouton d'une ligne qui a son animation : visible, au clavier, nommé pour un lecteur d'écran. */
+function SeeButton({ label, onClick }: { label: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+  return <button type="button" onClick={onClick} aria-label={`Voir l’animation : ${label}`}
+    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-white/15 px-2.5 text-[12px] font-semibold text-neutral-200 transition-colors hover:border-empire/60 hover:text-empire focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-empire">
+    <Play className="h-3 w-3" aria-hidden /> Voir
+  </button>
 }
 
 export default function TarifsOffres() {
@@ -188,7 +190,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
   const [tier, setTier] = useState<ClientsTier>(499)
   const [paying, setPaying] = useState<OfferId | 'essai' | null>(null)
   const [err, setErr] = useState<{ id: OfferId | 'essai'; msg: string } | null>(null)
-  const { bind, layer } = useFeaturePreview()
+  const { show, layer } = useFeaturePreview()
   // Passé 48 heures après son email, 49 € ouvre Idées en vues seule : le bloc ne promet plus les 7 jours.
   const trial = useTrialState()
   const gone = trial !== 'ouverte'
@@ -271,7 +273,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
 
                   <ul className="mt-4 space-y-0.5 border-t border-white/10 pt-3 text-[13px]">
                     {CHANGES.map((c) => (
-                      <li key={c.label} {...bind(c)} className="group -mx-2 flex cursor-help items-center justify-between gap-2 rounded-md px-2 py-1 transition hover:bg-white/[0.06]">
+                      <li key={c.label} className="flex items-center justify-between gap-2 py-1">
                         <span><span className="font-semibold text-white">{c.label}</span><span className="mt-0.5 block text-xs text-neutral-300">{c.desc}</span></span>
                         <span className={`shrink-0 font-semibold ${c.values[i] === 'Non' ? 'text-neutral-600' : 'text-white'}`}>{c.values[i]}</span>
                       </li>
@@ -280,12 +282,12 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
                   <p className="mt-3 text-[11.5px] font-bold uppercase tracking-[0.1em] text-empire">{prev ? `Tout ${prev.name}, plus` : 'Inclus'}</p>
                   <ul className="mt-1 space-y-0.5 text-[13px]">
                     {o.rows.map((r) => (
-                      <li key={r.label} {...bind(r)} className="group -mx-2 flex min-h-11 cursor-help items-start gap-2 rounded-md px-2 py-2 transition hover:bg-white/[0.06]">
+                      <li key={r.label} className="flex min-h-11 items-start gap-2 py-2">
                         <span className="min-w-0 flex-1">
-                          <span className="text-sm font-semibold text-white group-hover:text-empire">{r.label}</span>
+                          <span className="text-sm font-semibold text-white">{r.label}</span>
                           <span className="mt-1 block text-[13px] leading-snug text-neutral-300">{r.desc}</span>
                         </span>
-                        {(studioFor(r.label) || SCENES[r.label]) && <Play className="mt-1 h-3 w-3 shrink-0 text-neutral-600 group-hover:text-empire" />}
+                        {(studioFor(r.label) || SCENES[r.label]) && <SeeButton label={r.label} onClick={show(r)} />}
                       </li>
                     ))}
                   </ul>

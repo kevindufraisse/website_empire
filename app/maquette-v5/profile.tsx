@@ -50,8 +50,17 @@ export type Profile = {
 
 const Ctx = createContext<Profile | null>(null)
 
+/**
+ * Kevin, 22 décembre 2026 : « c'est bien de personnaliser, mais s'il y a rien c'est nul ». Un compte sans photo et sans
+ * au moins deux posts avec image ne remplit pas les scènes : elles gardent les exemples de Kevin.
+ */
+export function isThinProfile(p: Profile | null): boolean {
+  if (!p) return true
+  const withImage = p.posts.filter((post) => post.thumb && !post.textOnly).length
+  return !p.photo && withImage < 2
+}
 export function ProfileProvider({ profile, children }: { profile: Profile | null; children: ReactNode }) {
-  return <Ctx.Provider value={profile}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={isThinProfile(profile) ? null : profile}>{children}</Ctx.Provider>
 }
 
 /** Le profil du visiteur, ou null tant qu'il n'a rien donné (ou que son compte n'a rien rendu). */
@@ -94,7 +103,10 @@ const DAY = 24 * 3600 * 1000
 export function loadProfile(): Profile | null {
   try {
     const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null')
-    return p && typeof p.handle === 'string' && Array.isArray(p.posts) ? (p as Profile) : null
+    if (!(p && typeof p.handle === 'string' && Array.isArray(p.posts))) return null
+    // Un profil gardé d'avant le 22 décembre 2026 peut porter la silhouette grise : ta photo (Kevin) reprend sa place.
+    if (typeof p.photo === 'string' && /YW5vbnltb3VzX3Byb2ZpbGVfcGlj|anonymous_profile_pic/.test(p.photo)) p.photo = null
+    return p as Profile
   } catch {
     return null
   }

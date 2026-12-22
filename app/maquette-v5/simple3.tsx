@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { motion, type TargetAndTransition, type Transition, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, type TargetAndTransition, type Transition, useReducedMotion } from 'framer-motion'
 import { ArrowRight, Bookmark, CalendarCheck, Check, CircleDot, FileText, Film, Heart, Layers, Mail, MessageCircle, MousePointerClick, Repeat, Send, UserCheck, Users } from 'lucide-react'
 import { Avatar, card, ease, useAfter, useSteps, type SceneProps } from './phone'
 import { NetDot } from './scenes2'
@@ -216,6 +216,8 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
       {/* La photo qui voyage d'une scène à l'autre */}
       <motion.div initial={false} animate={photo} transition={SPRING} className="absolute overflow-hidden bg-neutral-200">
         <MeMedia image i={0} poster={SHOTS3[0]} pos="50% 22%" />
+        {/* Kevin, 22 décembre 2026 : « je comprends pas la photo » sur le message de bienvenue. On dit ce que c'est. */}
+        <motion.span {...vis(p === 1, 0.6, { y: 8 })} className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"><NetDot n="instagram" size={14}/> Ton post Instagram</motion.span>
         <motion.div {...vis(wordOn, 0.3, {})} className="absolute inset-x-0 bottom-0 h-28" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)' }} />
         {/* Vente : un carrousel typographique, lisible d'un coup d'œil */}
         <motion.div {...vis(salesOn, 0.25, {})} className="absolute inset-0 flex flex-col bg-[#111] px-4 pb-3 pt-3 text-white">
@@ -367,9 +369,10 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
       </motion.div>
       <motion.p {...vis(p >= 10 && p <= 12, 0.4)} className="absolute left-4 top-[248px] h-[80px] w-[254px] line-clamp-3 font-serif text-[22px] font-bold leading-[1.1] tracking-tight"><TypeOn text={title} mode={typ(10)} speed={28} delay={600} /></motion.p>
       <motion.div {...vis(p >= 10 && p <= 12, 0.9)} className="absolute inset-x-4 top-[334px] flex items-center gap-2"><Avatar name="toi" src={me.photo} fallback={ME} size={24} /><p className="truncate text-[11.5px] font-semibold">{me.name} <span className="font-normal text-neutral-500">· 3 min de lecture</span></p></motion.div>
-      {[100, 92, 96, 58].map((w, i) => (
-        <motion.span key={i} initial={false} animate={{ scaleX: p >= 11 && p <= 12 ? 1 : 0 }} transition={{ duration: 0.5, ease, delay: p >= 11 && p <= 12 ? 0.1 + i * 0.12 : 0 }} style={{ top: 374 + i * 16, width: `${w * 2.54}px` }} className="absolute left-4 h-[7px] origin-left rounded-full bg-neutral-200" />
-      ))}
+      {/* Kevin, 22 décembre 2026 : des barres grises ne montrent pas qu'Empire écrit. Le texte de la newsletter s'écrit pour de vrai. */}
+      <motion.p {...vis(p >= 11 && p <= 12, 0.05)} className="absolute left-4 top-[366px] h-[76px] w-[254px] font-serif text-[11.5px] leading-[1.45] text-neutral-700">
+        <TypeOn text="Mon reel a fait 128 400 vues. En 30 secondes, je n’ai pas pu tout dire : voici la suite, et ce que tu peux en faire dès cette semaine." mode={typ(11)} speed={14} delay={150} />
+      </motion.p>
       <motion.div {...vis(p >= 11 && p <= 12, 0.6)} className="absolute left-4 top-[448px] flex h-[42px] w-[254px] items-center justify-center rounded-lg bg-[#ff6719] text-[13px] font-semibold text-white">Réserver un appel</motion.div>
       <motion.div {...vis(p === 12, 0.5, { scale: 0.4, y: 10 })} className="absolute right-5 top-[432px] z-10">
         <Boom on={boomRdv} className="rounded-full">
@@ -475,50 +478,105 @@ export function WelcomeScene({ play, onDone }: SceneProps) {
 }
 export function WelcomeEndFrame() { return <Stage p={P_SALES} still /> }
 
-// Une seule création, de la vente attribuée au lien jusqu’aux prochaines dates.
-export const D_SALES = [1750, 2100, 1600, 1400, 2650]
+// Kevin, 22 décembre 2026 : « j'ai pas compris les posts de vente, mieux un calendrier, et montrer qu'on peut mettre des
+// stories, des reels, des carrousels ». Le post qui a vendu est posé chaque semaine, dans chaque format, par un curseur.
+export const D_SALES = [1550, 1550, 1550, 1550, 3200]
+const SALES_FORMATS = [
+  { key: 'story', label: 'Story', day: 0, Icon: CircleDot },
+  { key: 'reel', label: 'Reel', day: 1, Icon: Film },
+  { key: 'carrousel', label: 'Carrousel', day: 3, Icon: Layers },
+  { key: 'linkedin', label: 'Post LinkedIn', day: 4, Icon: Repeat },
+] as const
+function SalesThumb({ kind, photo }: { kind: string; photo: string }) {
+  if (kind === 'story') return <div className="mx-auto h-[46px] w-[28px] rounded-[7px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] p-[2px]"><img src={photo} alt="" className="h-full w-full rounded-[5px] object-cover"/></div>
+  if (kind === 'reel') return <div className="relative mx-auto h-[46px] w-[28px] overflow-hidden rounded-[6px]"><img src={photo} alt="" className="h-full w-full object-cover"/><span className="absolute inset-0 grid place-items-center"><span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-white/90"><Film size={8} className="text-black"/></span></span></div>
+  if (kind === 'carrousel') return <div className="relative mx-auto mt-1.5 h-[30px] w-[30px]"><span className="absolute left-[4px] top-[-3px] h-full w-full rounded-[5px] bg-white/30"/><img src={photo} alt="" className="relative h-full w-full rounded-[5px] object-cover"/><span className="absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 gap-[2px]">{[0,1,2].map(i=><i key={i} className={'block h-[3px] w-[3px] rounded-full '+(i?'bg-white/40':'bg-white')}/>)}</span></div>
+  return <div className="relative mx-auto mt-1 h-[34px] w-[30px] rounded-[5px] bg-white p-[3px]"><img src={photo} alt="" className="h-[18px] w-full rounded-[3px] object-cover"/><i className="mt-[3px] block h-[2px] w-full rounded bg-neutral-300"/><i className="mt-[2px] block h-[2px] w-2/3 rounded bg-neutral-300"/><span className="absolute -right-1.5 -top-1.5"><NetDot n="linkedin" size={12}/></span></div>
+}
+/** L'aperçu du format en cours, en grand, avant que le curseur le pose dans le calendrier. */
+function SalesPreview({ kind, photo, avatar, name }: { kind: string; photo: string; avatar: string; name: string }) {
+  const offer = 'Mon accompagnement · 1 500 €'
+  if (kind === 'story') return <div className="h-full w-[112px] rounded-[14px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] p-[3px]">
+    <div className="relative h-full w-full overflow-hidden rounded-[11px]"><img src={photo} alt="" className="h-full w-full object-cover object-[50%_30%]"/>
+      <span className="absolute inset-x-2 top-2 h-[2px] rounded bg-white/70"/>
+      <span className="absolute inset-x-2 bottom-3 rounded-lg bg-white px-1.5 py-1 text-center text-[9px] font-bold leading-tight text-black">Plus que 2 places<br/><span className="text-[#ee2a7b]">Réserver ↗</span></span></div></div>
+  if (kind === 'reel') return <div className="relative h-full w-[112px] overflow-hidden rounded-[12px]"><img src={photo} alt="" className="h-full w-full object-cover object-[50%_30%]"/>
+    <span className="absolute inset-x-1.5 top-[30%] rounded bg-white px-1 py-0.5 text-center text-[9.5px] font-black leading-tight text-black">30 posts prêts en 1 h</span>
+    <span className="absolute bottom-2 left-2 flex items-center gap-1 text-[9px] font-semibold text-white"><Film size={10}/> Reel</span></div>
+  if (kind === 'carrousel') return <div className="flex h-full items-center gap-1.5">
+    {['Deux places ce mois-ci.','On prépare tes 30 prochains posts.','Réserve ton appel.'].map((t,i)=><div key={i} className={'relative h-[112px] w-[78px] shrink-0 overflow-hidden rounded-[9px] bg-[#141414] p-2 '+(i?'opacity-60':'')}>
+      {i===0&&<img src={photo} alt="" className="absolute right-0 top-0 h-full w-[55%] object-cover opacity-80"/>}
+      <p className="relative w-[80%] text-[10.5px] font-black leading-[1.05] text-white">{t}</p>
+      <span className="absolute bottom-2 left-2.5 text-[9px] font-bold text-empire">{i+1} / 3</span></div>)}
+  </div>
+  return <div className="h-full w-[200px] overflow-hidden rounded-[12px] bg-white p-2 text-black">
+    <div className="flex items-center gap-1.5"><img src={avatar} alt="" className="h-5 w-5 rounded-full object-cover"/><b className="text-[10px]">{name}</b><span className="ml-auto"><NetDot n="linkedin" size={14}/></span></div>
+    <p className="mt-1.5 text-[10px] leading-snug">J’ouvre 2 places ce mois-ci : en 1 h, on prépare tes 30 prochains posts.</p>
+    <img src={photo} alt="" className="mt-1.5 h-[84px] w-full rounded-md object-cover object-[50%_30%]"/>
+    <p className="mt-1 truncate text-[9px] font-semibold text-[#0a66c2]">{offer}</p>
+  </div>
+}
 export function SalesScene({ play, onDone }: SceneProps) {
   const step = useSteps(D_SALES,play,onDone)
   const profile = useProfile()
   const still = useReducedMotion()
-  const photo = profile?.posts.find(post=>post.thumb&&!post.textOnly)?.thumb || SHOTS3[0]
-  const repeat = step >= 3
+  // Kevin, 22 décembre 2026 : de vraies photos de lui, une différente par format, pour voir que ce sont quatre visuels.
+  const own = (profile?.posts || []).filter(post=>post.thumb&&!post.textOnly).map(post=>post.thumb as string)
+  const KEVIN_SHOTS = ['/maquette-v5/shoot-cafe.jpg','/maquette-v5/shoot-veste.jpg','/maquette-v5/shoot-librairie.jpg','/maquette-v5/shoot-atelier.jpg']
+  const shots = own.length >= 4 ? own.slice(0,4) : KEVIN_SHOTS
+  const photo = profile?.photo || own[0] || '/founders/kevin-ig.jpg'
+  const name = profile?.name || 'Kevin Dufraisse'
+  // Kevin, 22 décembre 2026 : « c'est mal synchro ». Le visuel reste jusqu'au moment où le curseur le dépose, et la case
+  // se remplit pile à ce moment-là, avec les ventes qu'il rapporte.
+  const [landedStep, setLanded] = useState(-1)
+  useEffect(() => {
+    if (!play || still || step > 3) return
+    const t = setTimeout(() => setLanded(step), 1000)
+    return () => clearTimeout(t)
+  }, [step, play, still])
+  const placed = still ? 4 : Math.min(4, step + (landedStep === step && step < 4 ? 1 : 0))
+  const weekly = still || step >= 4
+  const current = SALES_FORMATS[Math.min(3, step)]
+  const gone = landedStep === step && !weekly
+  const SALES_AT = [4, 11, 19, 28, 37]
+  const PRICE = 1500
+  const sales = SALES_AT[placed]
   return <div className="absolute inset-0 overflow-hidden bg-[#101114] px-3 pt-11 text-white">
-    <div className="mb-3 flex items-center justify-between">
-      <b className="text-[17px] tracking-tight">Posts de vente</b>
-      <span className="text-[11px] text-neutral-400">Simulation</span>
+    <div className="flex items-center gap-2">
+      <img alt="" src={photo} className="h-9 w-7 rounded-md object-cover object-[50%_30%]"/>
+      <div className="min-w-0 flex-1 leading-tight"><b className="block text-[14px] tracking-tight">Ton post qui a vendu</b><span className="text-[11px] text-[#7ee08a]">4 ventes · 6 000 €</span></div>
     </div>
-    <motion.div initial={false} animate={{height:repeat?159:300}} transition={{duration:.48,ease}} className="relative overflow-hidden rounded-2xl bg-white text-black">
-      <div className="flex items-center gap-2 px-3 pt-3">
-        <img alt="" src={profile?.photo||'/founders/marc.jpg'} className="size-8 rounded-full object-cover"/>
-        <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-[13px] font-bold">{profile?.name||'Marc Dufraisse'}</p><p className="text-[10px] text-neutral-500">Mardi · 9 h</p></div>
-        <NetDot n="linkedin" size={23}/>
-      </div>
-      <p className="p-3 text-[14px] font-semibold leading-tight">Prépare tes 30 prochains posts en 2 h. Viens à mon atelier.</p>
-      {!repeat&&<img alt="" src={photo} className="h-[190px] w-full object-cover object-[50%_33%]"/>}
-      <div className={'absolute inset-x-0 bottom-0 flex items-center justify-between px-3 text-white '+(repeat?'bg-[#103352] py-2':'bg-gradient-to-t from-black/95 to-transparent pb-3 pt-9')}>
-        <span className="text-sm font-bold">Atelier · 150 €</span>
-        <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0a66c2]">Réserver</span>
-      </div>
-    </motion.div>
-    <div className="mt-3 flex items-center justify-between px-1">
-      <div><p className="text-[11px] text-neutral-400">Ventes via ce post</p><p className="text-[14px] font-bold">{step?'4 inscriptions':'Lien suivi'}</p></div>
-      <motion.div initial={false} animate={{scale:step===1&&!still?[1,1.14,1]:1}} className="text-[29px] font-extrabold tracking-tight text-empire">
-        {step?<><Num to={600} run={step===1&&!still} ms={800}/> €</>:'…'}
-      </motion.div>
+    <p className="mt-3 text-[11px] font-semibold text-neutral-400">{weekly?'Tous les formats sont programmés':'Empire le décline en '+({story:'story',reel:'reel',carrousel:'carrousel',linkedin:'post LinkedIn'} as Record<string,string>)[current.key]}</p>
+    <div className="relative mt-1.5 flex h-[196px] items-center justify-center overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_40%,rgba(218,252,104,0.10),rgba(255,255,255,0.03)_70%)] ring-1 ring-white/10">
+      {!weekly&&<motion.span key={'tag'+current.key} initial={still?false:{opacity:0,x:-8}} animate={{opacity:1,x:0}} className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[9.5px] font-semibold"><NetDot n={current.key==='linkedin'?'linkedin':'instagram'} size={12}/>{({story:'Story · lundi',reel:'Reel · mardi',carrousel:'Carrousel · jeudi',linkedin:'Post LinkedIn · vendredi'} as Record<string,string>)[current.key]}</motion.span>}
+      <AnimatePresence mode="wait">
+        {!weekly&&!gone&&<motion.div key={current.key} className="mt-5 h-[162px]" initial={still?false:{opacity:0,y:20,scale:.9}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:90,scale:.2}} transition={{duration:.3}}>
+          <SalesPreview kind={current.key} photo={shots[Math.min(3, step)]} avatar={photo} name={name}/>
+        </motion.div>}
+        {weekly&&<motion.div key="done" initial={still?false:{opacity:0,scale:.8}} animate={{opacity:1,scale:1}} className="flex flex-col items-center gap-2 text-center">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-empire text-black"><Check size={22} strokeWidth={3}/></span>
+          <b className="text-[15px]">4 formats, chaque semaine</b><span className="text-[11px] text-neutral-400">Tu n’as rien à reprogrammer.</span>
+        </motion.div>}
+      </AnimatePresence>
     </div>
-    <div className={'relative mt-3 flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold '+(repeat?'bg-white/10 text-empire':'bg-empire text-black')}>
-      {repeat?<Check size={16}/>:<Repeat size={16}/>}{repeat?'Tous les mardis à 9 h':'Republier chaque semaine'}
-      {play&&step===2&&<Gesture left x="73%" y="52%" at={1.5} agent="marie"/>}
+    <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] text-neutral-400">
+      {['L','M','M','J','V','S','D'].map((d,i)=><b key={i} className="font-semibold">{d}</b>)}
+      {Array.from({length:14},(_,i)=>{
+        const col=i%7, row=Math.floor(i/7)
+        const f=SALES_FORMATS.findIndex(x=>x.day===col)
+        const fmt=f>=0?SALES_FORMATS[f]:null
+        const on=fmt&&(row===0?placed>f:weekly)
+        return <div key={i} className={'relative rounded-lg bg-white/[0.06] pt-1 '+(row?'h-[64px]':'h-[64px]')}>
+          <span className="block text-[9px]">{i+1}</span>
+          {on&&fmt&&<motion.div initial={still?false:row===0?{y:-40,scale:.4,opacity:0}:{opacity:0,scale:.8}} animate={{y:0,scale:1,opacity:1}} transition={row===0?{type:'spring',stiffness:320,damping:20}:{delay:.15+f*.12,duration:.3}}><SalesThumb kind={fmt.key} photo={shots[f]}/></motion.div>}
+          {play&&!still&&row===0&&fmt&&step===f&&<Gesture agent={(['marie','theo','ines','hugo'] as const)[f]} carry={shots[f]} from={[138-(col*40+20),-150]} x={16} y={30} at={1} left={col>3} label={fmt.label}/>}
+          {on&&fmt&&row===0&&placed===f+1&&!weekly&&!still&&<motion.span key={'pop'+f} initial={{opacity:0,y:4,scale:.6}} animate={{opacity:[0,1,1,0],y:[4,-14,-18,-22],scale:1}} transition={{duration:1.4,times:[0,.15,.7,1]}} className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-empire px-1.5 py-0.5 text-[9px] font-bold text-black">+{SALES_AT[f+1]-SALES_AT[f]} ventes</motion.span>}
+        </div>})}
     </div>
-    {repeat&&<div className="mt-2">
-      {['Mardi prochain','Dans 2 semaines','Dans 3 semaines'].map((day,i)=>
-        <motion.div key={day} initial={still?false:{opacity:0,y:-12}} animate={{opacity:1,y:0}} transition={{delay:.36+i*.38,duration:.32,ease}}
-          className="flex h-[49px] items-center gap-2 border-b border-white/10 text-xs">
-          <div className="relative mr-1"><img src={photo} className="size-8 rounded-md object-cover" alt=""/><span className="absolute -bottom-1 -right-1"><NetDot n="linkedin" size={14}/></span></div>
-          <b>{day}</b><span className="ml-auto text-empire">Programmé</span>
-        </motion.div>)}
-    </div>}
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="rounded-xl bg-white/[0.06] px-3 py-2"><p className="text-[10px] text-neutral-400">Ventes ce mois</p><p className="text-[20px] font-extrabold tabular-nums"><Num key={'v'+placed} to={sales} from={SALES_AT[Math.max(0,placed-1)]} run={!still&&placed>0} ms={600}/></p></div>
+      <div className="rounded-xl bg-empire/15 px-3 py-2 ring-1 ring-empire/30"><p className="text-[10px] text-neutral-300">Chiffre d’affaires</p><p className="text-[20px] font-extrabold tabular-nums text-empire"><Num key={'c'+placed} to={sales*PRICE} from={SALES_AT[Math.max(0,placed-1)]*PRICE} run={!still&&placed>0} ms={700}/> €</p></div>
+    </div>
   </div>
 }
 export function SalesEndFrame() { return <Stage p={P_KEYWORD} still /> }

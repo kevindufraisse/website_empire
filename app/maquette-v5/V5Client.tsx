@@ -295,7 +295,7 @@ function ConnectedCard({ account, profile, loading, onChange, onMore, onSee, see
             {loading
               ? <><span className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-empire border-t-transparent" /><span>On lit ton compte{SHOW_SECONDS ? <> · <span className="text-empire"><LeftText until={loadCtx.until} on={loading} /></span></> : '…'}</span></>
               : profile
-                ? <><motion.span initial={party && !still ? { scale: 0, rotate: -90 } : false} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 14, delay: 0.15 }} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-empire"><Check className="h-3 w-3 text-black" strokeWidth={3.5} /></motion.span><span className="font-semibold text-empire">Connecté</span><span className="truncate">· @{profile.handle}{profile.followers ? ` · ${fmtViews(profile.followers)} abonnés` : ''}</span></>
+                ? <><motion.span initial={party && !still ? { scale: 0, rotate: -90 } : false} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 14, delay: 0.15 }} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-empire"><Check className="h-3 w-3 text-black" strokeWidth={3.5} /></motion.span><span className="font-semibold text-empire">Connecté</span><span className="truncate">· @{profile.handle}{profile.followers ? ` · ${fmtViews(profile.followers)} abonné${profile.followers > 1 ? 's' : ''}` : ''}</span></>
                 : <span className="truncate">@{account.handle} · compte illisible</span>}
           </p>
         </div>

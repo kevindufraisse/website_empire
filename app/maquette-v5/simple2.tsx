@@ -560,7 +560,7 @@ export function TrialScene({ play, onDone }: SceneProps) {
 /* Shooting IA                                                         */
 /* ------------------------------------------------------------------ */
 
-export const D_SHOOT = [700, 2400, 2800, 1400]
+export const D_SHOOT = [700, 2400, 2800, 3600]
 const SHOT_RECTS = [
   { left: 12, top: 56, width: 262, height: 200 },
   { left: 12, top: 264, width: 127, height: 190 },
