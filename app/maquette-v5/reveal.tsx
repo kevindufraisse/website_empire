@@ -13,7 +13,7 @@ import { ArrowDown, ArrowRight, Check, Loader2, Smartphone, UserRound } from 'lu
 import { usePreview } from './previewSlots'
 import { Modal } from './gates'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { SELLS, clearPrefillEmail, contextOffer, giftStart, offerById, prefillEmail, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
+import { SELLS, clearPrefillEmail, contextOffer, giftStart, markAccountCreated, markAccountOlder, offerById, prefillEmail, saveEmail, savedEmail, type ActionKey, type OfferId } from './offers'
 import { WowList, useWowCards, useWowSnapshot, type ContentIdea } from './wow'
 import { PersonaPhone, type RemakeMode, type Visual } from './persona'
 import { type FilmAsk } from './film'
@@ -730,8 +730,11 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
       .then((analysis) => fetch('/api/maquette/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.trim(), handle: a.handle, analysis, adviceConsent }) }))
       .then((r) => r.json())
       .then((j: { url?: string; exists?: boolean; login?: string }) => {
-        if (j.url) { window.location.href = j.url; return }
+        // Ce lien n'arrive que pour un compte créé à l'instant : ses 48 heures partent d'ici.
+        if (j.url) { markAccountCreated(email.trim().toLowerCase()); window.location.href = j.url; return }
         // La route protégée réutilise la session active ou demande une vraie connexion.
+        // Compte que le site n'a pas vu naître : on ne sait pas de quand il date, le site ne promet plus les 7 jours.
+        if (j.exists) markAccountOlder(email.trim().toLowerCase())
         if (j.exists) { window.location.assign('https://app.empire-internet.com/'); return }
         setState('done')
       })

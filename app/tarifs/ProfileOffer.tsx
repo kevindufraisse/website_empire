@@ -2,6 +2,7 @@
 
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { offerById } from '../maquette-v5/offers'
+import { TRIAL_OVER, useTrialState } from '../maquette-v5/gates'
 import type { Focus, Plan } from '../maquette-v5/profilePlan'
 import type { Profile } from '../maquette-v5/profile'
 
@@ -33,6 +34,9 @@ export function ProfileOffer({
   const focus = plan.primary!
   const base = offerById('idees')
   const target = offerById(focus.offer)
+  // Passé 48 heures après son email, 49 € ouvre Idées en vues seule.
+  const trial = useTrialState()
+  const gone = trial !== 'ouverte'
   const title =
     focus.key === 'repeat'
       ? 'Ton meilleur post a reçu ' + plan.metrics.top.toLocaleString('fr-FR') + ' ' + plan.metrics.unit + '.'
@@ -53,7 +57,9 @@ export function ProfileOffer({
       </div>
       <div>
         <p className="mb-3 text-sm text-neutral-200">
-          Tout Empire pendant 7 jours, puis {base.name} à {base.price} €/mois. Sans engagement.
+          {gone
+            ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}${base.name} : ${base.price} €/mois. Sans engagement.`
+            : `Tout Empire pendant 7 jours, puis ${base.name} à ${base.price} €/mois. Sans engagement.`}
         </p>
         <button
           type="button"
@@ -75,7 +81,9 @@ export function ProfileOffer({
         >
           {target.id === 'idees'
             ? 'Voir ce qui est inclus'
-            : 'Pour garder cette fonction après 7 jours · ' + target.name}{' '}
+            : gone
+              ? 'Cette fonction est incluse dans ' + target.name
+              : 'Pour garder cette fonction après 7 jours · ' + target.name}{' '}
           <ArrowRight size={13} />
         </a>
       </div>

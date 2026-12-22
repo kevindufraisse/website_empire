@@ -117,8 +117,8 @@ export function contextOffer(p?: ContextInput | null): OfferContext {
  * restent enregistrés sur l'appareil, et ne repartent jamais à zéro.
  */
 export const GIFTS = {
-  vues: { title: '7 jours de message automatique aux abonnés', days: 14, lead: 'Offert pour' },
-  clients: { title: 'Une vidéo Loom privée, faite pour ton compte', days: 7, lead: 'En bonus pour' },
+  vues: { title: '7 jours de message automatique aux abonnés', days: 14, lead: 'En bonus :' },
+  clients: { title: 'Une vidéo Loom privée, faite pour ton compte', days: 7, lead: 'En bonus :' },
 } as const
 export type GiftOffer = keyof typeof GIFTS
 
@@ -157,7 +157,56 @@ export function savedEmail(): string {
   try { return localStorage.getItem(EMAIL_KEY) || '' } catch { return '' }
 }
 export function saveEmail(e: string) {
+  markEmailSeen(e)
   try { localStorage.setItem(EMAIL_KEY, e) } catch { /* l'email vaut pour cette visite */ }
+}
+
+/**
+ * Les 48 heures de « tout Empire pendant 7 jours » (la même durée que l'app : src/lib/trialOffer.ts, OFFER_HOURS).
+ * Le compte naît quand il donne son email à l'analyse. Le site garde deux heures, email par email, jamais remises à zéro :
+ * celle de la première saisie, puis celle où le serveur a confirmé la création du compte (elle seule permet de dire que
+ * l'offre est finie). Aucune question au serveur : une route qui répond sur un email dirait à n'importe qui si un compte
+ * existe. Au paiement, c'est le serveur qui décide avec la vraie date du compte.
+ */
+export const OFFER_HOURS = 48
+const EMAIL_AT_KEY = 'empire_v5_email_at'
+const ACCOUNT_AT_KEY = 'empire_v5_account_at'
+/** L'âge du compte n'est pas connu : email gardé avant ce changement, ou compte déjà existant. */
+const AGE_UNKNOWN = 0
+function readDates(key: string): Record<string, number> {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || '{}')
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+  } catch { return {} }
+}
+function setDate(key: string, e: string, at: number) {
+  try { localStorage.setItem(key, JSON.stringify({ ...readDates(key), [e]: at })) } catch { /* sans date, l'offre n'est plus promise */ }
+}
+const createdAt = (e: string) => Number(readDates(ACCOUNT_AT_KEY)[e]) || 0
+function markEmailSeen(e: string) {
+  if (Object.prototype.hasOwnProperty.call(readDates(EMAIL_AT_KEY), e)) return
+  // Déjà gardé sans date : on ne sait pas depuis quand, on ne repart donc pas pour 48 heures.
+  setDate(EMAIL_AT_KEY, e, savedEmail() === e ? AGE_UNKNOWN : Date.now())
+}
+/** Le serveur vient de créer son compte : ses 48 heures partent d'ici, une seule fois. */
+export function markAccountCreated(e: string) {
+  if (!createdAt(e)) setDate(ACCOUNT_AT_KEY, e, Date.now())
+}
+/** Son compte existait déjà. Sauf si le site l'a vu naître, son âge n'est pas connu, même après un premier essai en panne. */
+export function markAccountOlder(e: string) {
+  if (!createdAt(e)) setDate(EMAIL_AT_KEY, e, AGE_UNKNOWN)
+}
+
+/** `ouverte` : 49 € ouvre tout Empire 7 jours. `finie` : 48 heures passées depuis la création du compte. `inconnue` : on ne sait pas, donc on ne promet rien et on n'annonce pas de fin. */
+export type TrialState = 'ouverte' | 'finie' | 'inconnue'
+export function trialState(now = Date.now()): TrialState {
+  const e = savedEmail()
+  if (!e) return 'ouverte'
+  const open = (at: number) => now - at < OFFER_HOURS * 3_600_000
+  const created = createdAt(e)
+  if (created) return open(created) ? 'ouverte' : 'finie'
+  const seen = Number(readDates(EMAIL_AT_KEY)[e]) || AGE_UNKNOWN
+  return seen && open(seen) ? 'ouverte' : 'inconnue'
 }
 
 /**

@@ -7,6 +7,7 @@ import { Diagnostic, ExitOpportunity, ProfileScope, usePlan } from './profileAdv
 import { useInsight } from './profile'
 import { PROOFS } from './wow'
 import { offerById, seasonOfferName } from './offers'
+import { TRIAL_OVER, useTrialState } from './gates'
 import { ConversionPreview, type PreviewOfferProps } from './previewSlots'
 
 function Testimonial({ chapter }: { chapter: number }) {
@@ -58,6 +59,9 @@ export function FirstMonth({ pay, paying, error, handle, ask, inline, demo }: Pr
   const plan = focus && offerById(focus.offer)
   const link = focus ? '#tarif-'+focus.offer : '#comparatif'
   const base = offerById('idees')
+  // Le même texte que TrialGate une fois les 48 heures passées. Les profils fictifs (demo) gardent l'offre ouverte.
+  const trial = useTrialState()
+  const gone = !demo && trial !== 'ouverte'
   return (
     <div data-offer-preview className="grid gap-2 max-[380px]:-mx-2 max-[380px]:-mt-1 sm:gap-4 md:grid-cols-[1.14fr_1fr] md:gap-7">
       <div className="min-w-0">
@@ -68,20 +72,21 @@ export function FirstMonth({ pay, paying, error, handle, ask, inline, demo }: Pr
       </div>
       <div className="min-w-0 border-t border-white/10 pt-3 md:border-l md:border-t-0 md:pl-7 md:pt-1">
         <div className="flex flex-row-reverse items-center justify-between gap-2 md:flex-col md:items-start">
-          <p className="text-right text-[11px] font-semibold uppercase tracking-widest text-empire md:text-left md:text-xs">{seasonOfferName()}</p>
+          <p className="text-right text-[11px] font-semibold uppercase tracking-widest text-empire md:text-left md:text-xs">{gone ? base.name : seasonOfferName()}</p>
           <div className="flex shrink-0 items-baseline gap-1.5">
             <strong className="text-3xl font-semibold leading-none tracking-[-0.055em] md:text-5xl">{base.price} €</strong><span className="text-sm text-neutral-300 md:text-base">/ mois</span>
           </div>
         </div>
+        {gone && trial === 'finie' && <p className="mt-2 text-[13px] leading-snug text-neutral-400">{TRIAL_OVER}</p>}
         {ask?.label && <p className="mt-2 text-sm text-empire">Pour {ask.label}</p>}
         <dl className="my-3 space-y-2 text-[13px] leading-snug max-[360px]:my-2 max-[360px]:leading-tight md:my-6 md:space-y-5 md:text-[15px]">
           <div>
             <dt className="flex items-center gap-2 font-semibold"><Check size={16} className="text-empire"/>Aujourd’hui · {base.price} € pour le premier mois</dt>
-            <dd className="ml-6 mt-0.5 text-neutral-300">{focus ? <>Tout Empire pendant 7 jours. <b className="text-empire">{focus.feature}.</b></> : 'Toutes les fonctions pendant 7 jours, y compris les 7 réseaux et les messages automatiques.'}</dd>
+            <dd className="ml-6 mt-0.5 text-neutral-300">{gone ? base.name+' s’ouvre dès le paiement.' : focus ? <>Tout Empire pendant 7 jours. <b className="text-empire">{focus.feature}.</b></> : 'Toutes les fonctions pendant 7 jours, y compris les 7 réseaux et les messages automatiques.'}</dd>
           </div>
           <div>
-            <dt className="flex items-center gap-2 font-semibold"><Check size={16} className="text-empire"/>Jour 8 · aucun nouveau débit</dt>
-            <dd className="ml-6 mt-0.5 text-neutral-300">{plan && plan.id!=='idees' ? <>Tu gardes {base.name} sur 1 réseau. Pour continuer avec cette fonction, {plan.name} coûte {plan.firstMonth ? plan.firstMonth+' € le premier mois, puis ' : ''}{plan.price} €/mois.</> : <>Tu gardes {base.name} pour créer tes Reels et publier sur 1 réseau.</>}</dd>
+            <dt className="flex items-center gap-2 font-semibold"><Check size={16} className="text-empire"/>{gone ? 'Ensuite · '+base.price+' €/mois si tu continues' : 'Jour 8 · aucun nouveau débit'}</dt>
+            <dd className="ml-6 mt-0.5 text-neutral-300">{plan && plan.id!=='idees' ? gone ? <>« {focus.feature} » est inclus dans {plan.name}, à {plan.firstMonth ? plan.firstMonth+' € le premier mois, puis ' : ''}{plan.price} €/mois.</> : <>Tu gardes {base.name} sur 1 réseau. Pour continuer avec cette fonction, {plan.name} coûte {plan.firstMonth ? plan.firstMonth+' € le premier mois, puis ' : ''}{plan.price} €/mois.</> : gone ? <>Tu crées tes Reels et tu publies sur 1 réseau.</> : <>Tu gardes {base.name} pour créer tes Reels et publier sur 1 réseau.</>}</dd>
           </div>
         </dl>
         <button type="button" disabled={paying} onClick={pay}

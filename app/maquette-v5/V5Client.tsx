@@ -19,9 +19,9 @@ import { usePreview } from './previewSlots'
 import { MonthlyEstimate, Savings } from './savings'
 import { StateProvider, useEmpire } from '../maquette-v2/state'
 import { NetIcon, type Net } from '../maquette-v2/ui'
-import { OfferGate, TrialGate, PLANS5, type Plan5Id, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
+import { OfferGate, TrialGate, useTrialState, PLANS5, type Plan5Id, WELCOME_FIRST_MONTH, WELCOME_OFFER_MS, type WelcomeOffer, euro } from './gates'
 
-/** Un seul prix sur le site : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € » (Kevin, 16 décembre 2026). false remet la grille des 3 offres. */
+/** Un seul prix sur le site : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € » (Kevin, 16 décembre 2026). Passé 48 heures, 49 € ouvre Idées en vues seule (useTrialState). false remet la grille des 3 offres. */
 const SINGLE_PRICE = true
 import { FilmSheet, type FilmAsk } from './film'
 import { ACTION_FEATURE, contextOffer, maxOffer, offerById, savedEmail, seasonOfferName, type ActionKey, type OfferId } from './offers'
@@ -228,7 +228,7 @@ function useCountdown(until: number | null) {
 }
 
 /**
- * L'offre qui apparaît dès que son compte est lu : le premier mois de Growth à prix réduit, 15 minutes.
+ * L'offre qui apparaissait dès que son compte est lu (plus affichée) : le premier mois de Vues en abonnés à prix réduit, 15 minutes.
  * Le compte à rebours fini, elle ne disparaît pas : elle repasse au prix normal, le bouton reste.
  */
 function WelcomeOfferCard({ offer, onTake }: { offer: WelcomeOffer; onTake: () => void }) {
@@ -239,8 +239,8 @@ function WelcomeOfferCard({ offer, onTake }: { offer: WelcomeOffer; onTake: () =
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease, delay: 0.15 }} className="mt-3 flex w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-white/15 bg-[#101012] p-3 pl-4 text-left">
       <p className="min-w-0 flex-1 text-[15px] text-neutral-200">
         {live
-          ? <>Tout débloquer : ton 1er mois de <b className="text-white">{growth.name}</b> à <b className="text-white">{offer.firstMonth} €</b> <span className="text-neutral-500 line-through">{growth.price} €</span></>
-          : <>Tout débloquer avec <b className="text-white">{growth.name}</b> · <b className="text-white">{growth.price} €</b>/mois, sans engagement</>}
+          ? <>Ton premier mois de <b className="text-white">{growth.name}</b> à <b className="text-white">{offer.firstMonth} €</b> <span className="text-neutral-500 line-through">{growth.price} €</span></>
+          : <><b className="text-white">{growth.name}</b> · <b className="text-white">{growth.price} €</b>/mois, sans engagement</>}
       </p>
       {live && <span className="rounded-md bg-white/[0.06] px-2 py-1 font-mono text-sm tabular-nums text-neutral-300">{text}</span>}
       <button type="button" onClick={onTake} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-2.5 font-semibold text-black transition hover:brightness-110 sm:w-auto">{live ? 'Prendre l’offre' : 'Commencer'} <ArrowRight className="h-4 w-4" /></button>
@@ -594,13 +594,13 @@ function HeroSub() {
 }
 
 type AccountApi = {
-  account: Account | null; profile: Profile | null; profileLoading: boolean; offer?: WelcomeOffer | null; onTakeOffer?: () => void
+  account: Account | null; profile: Profile | null; profileLoading: boolean; offer?: WelcomeOffer | null; trialGone?: boolean; onTakeOffer?: () => void
   onGo: (a: Account | null) => void; onChange: () => void; onMore: () => void; onSee: () => void
   scan?: Scan | null; comp?: CompetitorsState
   tagline?: string; onMonth: () => void; onReady: (ready: boolean) => void
 }
 
-function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onReady, tagline, onMonth }: AccountApi) {
+function Hero({ trialGone, account, profile, profileLoading, offer, onTakeOffer, onGo, onChange, onMore, onSee, scan, comp, onReady, tagline, onMonth }: AccountApi) {
   return (
     <section className="px-4 pb-14 pt-6 text-center sm:px-6 sm:pt-12 md:pb-20 md:pt-20">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
@@ -611,7 +611,7 @@ function Hero({ account, profile, profileLoading, offer, onTakeOffer, onGo, onCh
           {account ? <ConnectedCard account={account} profile={profile} loading={profileLoading} onChange={onChange} onMore={onMore} onSee={onSee} /> : <><AddAccountArrow /><AccountField onGo={onGo} /><ReelWall /></>}
           {onTakeOffer && <button type="button" onClick={onTakeOffer} suppressHydrationWarning
             className="mt-4 inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl border border-empire/35 bg-empire/[.08] px-4 text-sm font-semibold text-empire transition hover:bg-empire/15 active:scale-[.98]">
-            <span>{seasonOfferName()} · Découvrir</span><ArrowRight size={16} />
+            <span>{trialGone ? offerById('idees').name : seasonOfferName()} · Découvrir</span><ArrowRight size={16} />
           </button>}
           {/* Ce qu'Empire trouve sur son compte, en direct, puis son mois. */}
           {account && (profile || profileLoading) && <LiveReveal key={account.net + account.handle} onReady={onReady} profile={profile} loading={profileLoading} tagline={tagline} onMonth={onMonth} onSee={onSee} />}
@@ -1142,7 +1142,7 @@ function Prices({ onPick }: { onPick: (plan: Plan5Id) => void }) {
         <h2 className={`${display} text-balance text-center text-4xl sm:text-5xl lg:text-6xl`}>
           <span className="block">Tu choisis ton rythme.</span><span className="block text-empire">Le prix suit.</span>
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-center text-neutral-400">Tu vois tout ici, tu lances avec une formule. Sans engagement, satisfait ou remboursé.</p>
+        <p className="mx-auto mt-5 max-w-xl text-center text-neutral-400">Tu vois tout ici, tu lances avec une formule. Sans engagement.</p>
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {PLANS5.map((p) => {
             const hot = 'featured' in p && p.featured
@@ -1294,12 +1294,14 @@ function Shell() {
   // L'offre de bienvenue s'ouvre la première fois qu'un compte est lu sur cet appareil, et ne se rouvre jamais pour ce compte.
   const [offer, setOffer] = useState<WelcomeOffer | null>(null)
   const [seasonOpen, setSeasonOpen] = useState(false)
+  // Passé 48 heures après son email, le bouton d'en-tête ne parle plus de l'offre du moment.
+  const trialGone = useTrialState() !== 'ouverte'
   const openOffer = (handle: string) => {
     const k = `empire_v5_offer_${handle.toLowerCase()}`
     let until = 0
     try { until = Number(localStorage.getItem(k)) || 0 } catch { /* stockage refusé */ }
     if (!until) { until = Date.now() + WELCOME_OFFER_MS; try { localStorage.setItem(k, String(until)) } catch { /* l'offre vaut pour cette visite */ } }
-    setOffer(until > Date.now() ? { plan: 'growth', firstMonth: WELCOME_FIRST_MONTH, until } : null)
+    setOffer(until > Date.now() ? { plan: 'starter', firstMonth: WELCOME_FIRST_MONTH, until } : null)
   }
   const see = () => document.getElementById('scene')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
   // Sans compte (« je n'ai pas encore de compte ») : le scan tourne sur le compte de Kevin, dit tel quel.
@@ -1463,7 +1465,7 @@ function Shell() {
     return l ? { usage: l.usage, phone: <FeatureVisual line={l} scale={0.56} /> } : null
   }
   const acc: AccountApi = {
-    account, profile, profileLoading, offer, onTakeOffer: paid ? undefined : takeOffer, onGo: go, onChange: change,
+    account, profile, profileLoading, offer, trialGone, onTakeOffer: paid ? undefined : takeOffer, onGo: go, onChange: change,
     onMore: paid ? openApp : takeOffer, onSee: see, scan, comp: compValue, tagline: quick.value?.tagline || quick.value?.niche,
     onReady: setReady, onMonth: requestAnalysis,
   }
@@ -1506,7 +1508,8 @@ function Shell() {
                 </a>
                 <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
                 <button type="button" onClick={takeOffer} suppressHydrationWarning className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-empire px-3 text-sm font-bold text-black transition hover:brightness-110 active:scale-[.98] sm:px-4">
-                  {preview ? `Démarrer · ${offerById('idees').price} €/mois` : seasonOfferName()}
+                  {/* Sur téléphone, le prix ferait sortir le bouton de l'écran : il est dans la fenêtre. */}
+                  {preview || trialGone ? <>Démarrer <span className="hidden sm:inline">· {offerById('idees').price} €/mois</span></> : seasonOfferName()}
                 </button>
               </>}
           </div>
@@ -1538,7 +1541,7 @@ function Shell() {
         {unlock && (() => {
           const ctx = contextOffer(profile)
           const rec = unlock.offer ?? (unlock.action ? maxOffer(ACTION_FEATURE[unlock.action].offer, ctx.offer) : ctx.offer)
-          if (SINGLE_PRICE) return <TrialGate key="unlock" ask={{ label: unlock.label }} handle={profile?.handle ?? account?.handle} email={savedEmail()} take={unlock.take} onClose={() => setUnlock(null)} />
+          if (SINGLE_PRICE) return <TrialGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} handle={profile?.handle ?? account?.handle} email={savedEmail()} take={unlock.take} onClose={() => setUnlock(null)} />
           return <OfferGate key="unlock" ask={{ label: unlock.label }} action={unlock.action} recommended={rec} why={rec === ctx.offer ? ctx.why : undefined} handle={profile?.handle ?? account?.handle} email={savedEmail()} take={unlock.take} onClose={() => setUnlock(null)} />
         })()}
       </AnimatePresence>

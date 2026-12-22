@@ -13,7 +13,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Gift, Loader2, Lock, Video, X } from 'lucide-react'
 import { TRIAL_URL } from '@/lib/startTrial'
 import { withAmplitudeDeviceId } from '@/lib/amplitude'
-import { ACTION_FEATURE, CHANGES, GIFTS, OFFERS, actionIn, seasonOfferName, fmtLeft, giftDeadline, offerById, type ActionKey, type ClientsTier, type GiftOffer, type OfferId } from './offers'
+import { ACTION_FEATURE, CHANGES, GIFTS, OFFERS, actionIn, seasonOfferName, fmtLeft, giftDeadline, offerById, trialState, type ActionKey, type ClientsTier, type GiftOffer, type OfferId, type TrialState } from './offers'
 
 const ease = [0.22, 1, 0.36, 1] as const
 const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
@@ -22,16 +22,17 @@ const display = 'font-semibold tracking-[-0.045em] leading-[1.04]'
  * Les formules d'Empire telles qu'elles sont vendues aujourd'hui (/join/empire), outils seuls, sans engagement.
  * Kevin, 11 décembre 2026 : « on garde le pricing actuel », et dès qu'on clique, on arrive sur le paiement direct.
  * Volumes : les crédits du mois divisés par le coût d'un post (85), jamais additionnés entre formats.
+ * Grille plus affichée (un seul prix, puis les 3 offres d'offers.ts) : noms et prix viennent d'offers.ts, les crédits de l'app.
  */
 export const PLANS5 = [
-  { id: 'starter', name: 'Starter', price: 199, tag: 'Pour commencer', rhythm: 'Tous les 2 jours', volume: 25, items: ['2 200 crédits par mois', 'Jusqu’à 25 posts ou 11 reels', 'Tous les outils d’Empire', 'Tes 7 réseaux connectés'] },
-  { id: 'growth', name: 'Growth', price: 499, tag: 'Le plus choisi', rhythm: 'Tous les jours', volume: 77, featured: true, items: ['6 600 crédits par mois', 'Jusqu’à 77 posts ou 33 reels', 'Tous les outils d’Empire', 'Le live du lundi et la communauté'] },
-  { id: 'scale', name: 'Scale', price: 799, tag: 'Pour vendre chaque jour', rhythm: '2 fois par jour', volume: 141, items: ['12 000 crédits par mois', 'Jusqu’à 141 posts ou 61 reels', 'Tous les outils d’Empire', 'Onboarding 1-1 offert'] },
+  { id: 'starter', name: offerById('vues').name, price: offerById('vues').price, firstMonth: offerById('vues').firstMonth, tag: 'Pour commencer', rhythm: 'Tous les 2 jours', volume: 41, items: ['3 500 crédits par mois', 'Jusqu’à 41 posts ou 17 reels', 'Tout Idées en vues inclus', 'Tes 7 réseaux connectés'] },
+  { id: 'growth', name: offerById('clients').name, price: 499, tag: 'Pour vendre', rhythm: 'Tous les jours', volume: 77, featured: true, items: ['6 600 crédits par mois', 'Jusqu’à 77 posts ou 33 reels', 'Tout Vues en abonnés inclus', 'Le live du lundi et la communauté'] },
+  { id: 'scale', name: offerById('clients').name, price: 799, tag: 'Pour vendre chaque jour', rhythm: '2 fois par jour', volume: 141, items: ['12 000 crédits par mois', 'Jusqu’à 141 posts ou 61 reels', 'Tout Vues en abonnés inclus', 'Des liens suivis illimités'] },
 ] as const
 /** Le paiement direct de l'app : la formule choisie, prélevée tout de suite, le compte se crée après. */
 export const payUrl = (id: string) => `https://app.empire-internet.com/join/empire?plan=${id}&period=monthly`
 export const PAYG_URL = 'https://app.empire-internet.com/join/empire?plan=payg'
-/** Offre exclusive de l'accueil : -50 % les 2 premiers mois sur chaque formule (mensuel). */
+/** Ancienne offre de l'accueil (-50 % les 2 premiers mois) : fermée, plus aucun écran ne l'affiche (api/maquette/pay). */
 export const SITE_OFFER = { percentOff: 50, months: 2 }
 export const halfPrice = (n: number) => Math.round(n * (100 - SITE_OFFER.percentOff)) / 100
 export const euroCents = (n: number) => (Number.isInteger(n) ? `${n} €` : `${n.toFixed(2).replace('.', ',')} €`).replace(/ (?=€)/, '\u00a0')
@@ -114,7 +115,8 @@ export function SignupGate({ ask, onClose }: { ask: Ask | null; onClose: () => v
 /** L'offre de bienvenue : le premier mois d'une formule à prix réduit, jusqu'à une heure donnée. Ouverte une seule fois par compte. */
 export type WelcomeOffer = { plan: Plan5Id; firstMonth: number; until: number }
 export const WELCOME_OFFER_MS = 15 * 60 * 1000
-export const WELCOME_FIRST_MONTH = 99
+/** Le premier mois réduit n'existe que sur Vues en abonnés. */
+export const WELCOME_FIRST_MONTH = offerById('vues').firstMonth!
 
 export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { ask: Ask | null; initial?: Plan5Id; offer?: WelcomeOffer | null; onClose: () => void; onPaid: (plan: Plan5Id) => void }) {
   const [id, setId] = useState<Plan5Id>(initial)
@@ -122,7 +124,9 @@ export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { as
   void offer
   const live = null as WelcomeOffer | null
   const p = PLANS5.find((x) => x.id === id)!
-  const today = halfPrice(p.price)
+  // Le vrai prix du premier mois : la réduction de 50 % n'existe plus.
+  const firstPrice = (x: (typeof PLANS5)[number]) => ('firstMonth' in x && x.firstMonth) || x.price
+  const today = firstPrice(p)
   const [paying, setPaying] = useState(false)
   const [err, setErr] = useState('')
   const pay = async () => { setPaying(true); setErr(''); const e = await startSiteCheckout(id); if (e) { setErr(e); setPaying(false) } }
@@ -130,7 +134,6 @@ export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { as
     <Modal onClose={onClose} wide>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.16),transparent_70%)]" />
       <div className="relative">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-empire px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-black">Offre exclusive · -50 % les 2 premiers mois</span>
         <div className="mt-3"><Eyebrow>Ta formule</Eyebrow></div>
         <h2 className={`${display} mt-2 text-2xl sm:text-[2rem]`}>{ask ? <><span className="text-empire">{ask.label}</span> est prêt.<br className="hidden sm:block" /> Choisis ton rythme.</> : 'Choisis ton rythme.'}</h2>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -148,10 +151,10 @@ export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { as
                 </span>
                 <span className={`relative mt-1 w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${'featured' in x && x.featured ? 'bg-empire text-black' : 'bg-white/[0.06] text-neutral-400'}`}>{x.tag}</span>
                 <span className={`relative mt-3 flex items-baseline gap-1.5 ${display} text-[2rem] tabular-nums`}>
-                  {euroCents(halfPrice(x.price))}
-                  <span className="text-base font-normal text-neutral-500 line-through">{x.price} €</span>
+                  {euroCents(firstPrice(x))}
+                  {firstPrice(x) !== x.price && <span className="text-base font-normal text-neutral-500 line-through">{x.price} €</span>}
                 </span>
-                <span className="relative text-xs text-neutral-400">par mois les 2 premiers mois, puis {x.price} €</span>
+                <span className="relative text-xs text-neutral-400">{firstPrice(x) !== x.price ? `le premier mois, puis ${x.price} € par mois` : 'par mois'}</span>
               </motion.button>
             )
           })}
@@ -172,7 +175,6 @@ export function PayGate({ ask, initial = 'growth', offer = null, onClose }: { as
         {err && <p className="mt-2 text-center text-sm text-red-400">{err}</p>}
         <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-neutral-500">
           <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Sans engagement</span>
-          <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Satisfait ou remboursé</span>
           <span className="flex items-center gap-1"><Check className="h-3 w-3" /> Paiement sécurisé par Stripe</span>
         </p>
       </div>
@@ -187,7 +189,7 @@ export function LaunchedSheet({ ask, onClose }: { ask: Ask | null; plan?: Plan5I
     <Modal onClose={onClose}>
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-empire"><Check className="h-6 w-6 text-black" strokeWidth={3} /></span>
       <h2 className={`${display} mt-4 text-2xl sm:text-3xl`}>C’est lancé{ask?.handle ? <> sur <span className="text-empire">@{ask.handle}</span></> : null}.</h2>
-      <p className="mt-3 text-sm text-neutral-400">{ask?.label ?? 'Ta fonctionnalité'} t’attend dans ton Empire. Le reste de la page est à toi : chaque bouton lance pour de vrai.</p>
+      <p className="mt-3 text-sm text-neutral-400">{ask?.label ?? 'Ta fonctionnalité'} t’attend dans ton Empire. Tu peux aussi continuer à regarder la page.</p>
       <a href="https://app.empire-internet.com/" className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-4 py-3 font-semibold text-black hover:brightness-110">Ouvrir mon Empire <ArrowRight className="h-4 w-4" /></a>
       <button type="button" onClick={onClose} className="mt-2 w-full rounded-xl px-4 py-3 text-sm text-neutral-400 hover:text-white">Continuer sur la page</button>
     </Modal>
@@ -238,11 +240,17 @@ export function BetaGate({ onClose }: { onClose: () => void }) {
  * Un seul prix (Kevin, 16 décembre 2026) : « Tout Empire pendant 7 jours, 49 € au lieu de 499 € ». Pas de grille de plans.
  * Ensuite il reste sur Idées en vues à 49 €/mois. Le paiement passe par l'offre Idées en vues existante, à 49 € dès le
  * premier mois (siteOffersV2, côté app).
+ * Passé 48 heures après son email, 49 € ouvre Idées en vues seule : la fenêtre ne parle plus des 7 jours, et si l'action
+ * cliquée est dans une autre offre, elle le dit avant qu'il paie.
  */
-export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | null; handle?: string | null; email?: string; take?: string; onClose: () => void }) {
+export function TrialGate({ ask, action, handle, email, take, onClose }: { ask: Ask | null; action?: ActionKey; handle?: string | null; email?: string; take?: string; onClose: () => void }) {
   const preview = usePreview()
   const [paying, setPaying] = useState(false)
   const [err, setErr] = useState('')
+  const trial = useTrialState()
+  const gone = trial !== 'ouverte'
+  const base = offerById('idees')
+  const need = action ? offerById(ACTION_FEATURE[action].offer) : base
   const pay = async () => {
     setPaying(true); setErr('')
     const e = await startOfferCheckout({ offer: 'idees', email, handle, take })
@@ -260,11 +268,13 @@ export function TrialGate({ ask, handle, email, take, onClose }: { ask: Ask | nu
         <Eyebrow>{ask ? <>Pour {ask.label}</> : 'Ton Empire est prêt'}</Eyebrow>
         <div className="offer-glow mt-4">
           <div className="bg-[#0f1114] p-5 sm:p-6">
-            <p className="mb-2 inline-flex rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black">{seasonOfferName()}</p>
-            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">Tout Empire pendant 7 jours</p>
-            <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.6rem] font-extrabold leading-none tracking-[-0.04em] text-white">49 €</span><s className="text-lg text-neutral-500">499 €</s></p>
+            {!gone && <p className="mb-2 inline-flex rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black">{seasonOfferName()}</p>}
+            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">{gone ? base.name : 'Tout Empire pendant 7 jours'}</p>
+            <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.6rem] font-extrabold leading-none tracking-[-0.04em] text-white">49 €</span>{gone ? <span className="text-lg text-neutral-400">/mois</span> : <s className="text-lg text-neutral-500">499 €</s>}</p>
+            {trial === 'finie' && <p className="mt-2 text-[13px] text-neutral-400">{TRIAL_OVER}</p>}
+            {gone && need.id !== 'idees' && <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-[13px] leading-snug text-neutral-200">Cette fonction est incluse dans {need.name}. <a href={`/tarifs#tarif-${need.id}`} className="font-semibold text-empire underline underline-offset-4">Voir l’offre {need.name}</a></p>}
             <ul className="mt-4 grid gap-2 text-[14px] text-neutral-200">
-              {['Tout ce que tu as vu dans ton analyse, débloqué tout de suite', 'Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus', 'Sans engagement, résiliable quand tu veux'].map((x) => (
+              {(gone ? TRIAL_OVER_POINTS : ['Tout ce que tu as vu dans ton analyse, débloqué tout de suite', 'Ensuite tu restes sur Idées en vues à 49 €/mois, ou tu passes au-dessus', 'Sans engagement, résiliable quand tu veux']).map((x) => (
                 <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-empire" />{x}</li>
               ))}
             </ul>
@@ -317,6 +327,27 @@ export async function startOfferCheckout(c: Checkout): Promise<string | null> {
   } catch {
     return 'Paiement indisponible, réessaie dans un instant'
   }
+}
+/** Les mots de l'app quand les 48 heures sont passées (empire-tracking, TrialPricing.tsx). */
+export const TRIAL_OVER = 'Ton offre est terminée : l’essai de tout Empire n’est plus inclus.'
+const TRIAL_OVER_POINTS = ['Tu vois ce qui marche dans ta niche et tu crées tes premiers reels', 'Tu changes d’offre quand tu veux', 'Sans engagement, résiliable quand tu veux']
+/**
+ * L'offre des 7 jours est-elle encore ouverte pour lui ? Lue après le montage seulement : le serveur ne connaît pas
+ * son navigateur, et le premier rendu doit être le même des deux côtés. Relue chaque minute, quand il revient sur
+ * l'onglet et quand un autre onglet a gardé son email.
+ */
+export function useTrialState(): TrialState {
+  const [state, setState] = useState<TrialState>('ouverte')
+  useEffect(() => {
+    const read = () => setState(trialState())
+    read()
+    const t = setInterval(read, 60_000)
+    window.addEventListener('storage', read)
+    window.addEventListener('pageshow', read)
+    window.addEventListener('focus', read)
+    return () => { clearInterval(t); window.removeEventListener('storage', read); window.removeEventListener('pageshow', read); window.removeEventListener('focus', read) }
+  }, [])
+  return state
 }
 function useNow() {
   const [now, setNow] = useState(() => Date.now())
