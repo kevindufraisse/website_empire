@@ -115,14 +115,15 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   const query=topic==='Business'||topic==='Exemples de reels'?'entrepreneur':topic
   const tt=useTikTok(query,play)
   const posts=useLinkedInViral([query==='entrepreneur'?'entrepreneuriat':query],play)
-  const post=posts.find(p=>p.image)||posts.find(p=>p.text.includes('«'))||posts[0]||samples[0]
+  const post=(profile&&(posts.find(p=>p.image)||posts.find(p=>p.text.includes('«'))||posts[0]))||samples[0]
   // Un même jeu de résultats pendant toute la conversation, même si les réseaux répondent en décalé.
   const [snapshot,freeze] = useState<{items:Reel[]; query:string; post:typeof post}|null>(null)
   const still = useMotionPreference()
   // 0 tape la demande · 1 balaie · 2-4 coche · 5 répond · 6 tape « ajoute » · 7 monte dans Mes idées · 8 répond · 9 tape « suis » · 10 suit · 11 suivi
   const step = useSteps([2350,1650,640,560,560,2500,1350,1450,2150,1500,1150,2600],play,onDone)
   const phase = still ? 11 : play ? step : 0
-  const pool = distinctCreators([...reels,...tt,...(query==='entrepreneur'?[youtubeExample,...creators]:[])],profile?.handle)
+  // Kevin, 22 décembre 2026 : sans compte ajouté, ses propres images comme avant (les vignettes en direct ne s'affichaient pas toujours).
+  const pool = profile ? distinctCreators([...reels,...tt,...(query==='entrepreneur'?[youtubeExample,...creators]:[])],profile.handle) : distinctCreators([youtubeExample,...creators])
   const candidates = pool.length>=3 ? pool : distinctCreators([...pool,...creators],profile?.handle)
   const current = {items:candidates.slice(0,10),query,post}
   const choice = snapshot || current
@@ -165,7 +166,9 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
     <div className="ec-head">
       <span className="ec-logo">E</span>
       <span className="ec-title"><b>Empire</b><small>Recherche virale</small></span>
-      <span ref={pillRef} className="ec-ideas" data-has={added>0} data-bump={phase===8}><Layers3 size={13}/>Mes idées<i>{added}</i></span>
+      <span ref={pillRef} className="ec-ideas" data-has={added>0} data-bump={phase===8} style={{position:'relative'}}><Layers3 size={13}/>Mes idées<i>{added}</i>
+        {play&&!still&&phase===8&&<Gesture quick x="40%" y="60%" left at={.7} agent="marie" from={[-60,70]}/>}
+      </span>
     </div>
     <div className="ec-chat">
       {phase===0&&<div className="ec-empty">
@@ -209,7 +212,8 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
         </motion.div>}
         {phase>=10&&<motion.p layout="position" initial={still?false:{opacity:0,y:14,scale:.96}} animate={{opacity:1,y:0,scale:1}} transition={smooth} className="ec-me">{ask2}</motion.p>}
         {phase>=10&&creator&&<motion.div layout="position" initial={still?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={smooth} className="ec-follow" data-state={followState}>
-          <span className="ec-avatar">
+          <span className="ec-avatar" style={{position:'relative'}}>
+            {play&&!still&&phase===10&&<Gesture quick x="50%" y="55%" at={.45} agent="hugo" from={[70,-50]}/>}
             <img alt="" src={creator.authorPhoto||creator.thumb} onError={e=>{if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
             <svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27"/></svg>
             <i className="ec-ok"><Check size={13} strokeWidth={3.2}/></i>
@@ -224,7 +228,10 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
     </div>
     <div className="ec-compose" data-typing={!!draft}>
       <span className="ec-input">{draft?<>{draft}<i className="ec-caret"/></>:<span className="text-neutral-500">Demande à Empire…</span>}</span>
-      <span className="ec-send" data-hot={!!draft}><Send size={14}/></span>
+      <span className="ec-send" data-hot={!!draft} style={{position:'relative'}}><Send size={14}/>
+        {/* Kevin, 22 décembre 2026 : « plus de curseurs ». Un agent envoie chaque demande. */}
+        {play&&!still&&(phase===0||phase===6||phase===9)&&<Gesture key={'send'+phase} quick x="50%" y="50%" left at={phase===0?1.95:phase===6?1.02:1.28} agent={phase===0?'marc':phase===6?'sarah':'lea'} from={[-70,-60]}/>}
+      </span>
     </div>
     {fly.map(f=><motion.div key={f.key} className="ec-fly" initial={{left:f.x,top:f.y,width:f.w,height:f.h,opacity:1}}
       animate={{left:[f.x,(f.x+f.tx)/2-f.w*.3,f.tx-6],top:[f.y,Math.min(f.y,f.ty)+20,f.ty-8],width:[f.w,f.w*.6,12],height:[f.h,f.h*.6,16],opacity:[1,1,0]}}
@@ -232,37 +239,53 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   </div>
 }
 
+/**
+ * Réaction automatique (Kevin, 22 décembre 2026 : « sur mobile elles sont un peu carrées, bizarres », « le hook est vert
+ * alors que normalement il est blanc »). Chaque réaction a la forme d'un vrai reel : 9:16, ta tête sur le tiers du haut,
+ * la vidéo virale dessous, et l'accroche en pastille blanche à la jonction, comme le montage de l'app.
+ */
 export function ReactionShowcase({ play, onDone }: { play: boolean; onDone: () => void }) {
-  const phase = useSteps([1200,1150,3550,3200],play,onDone)
-  const reels = creators
+  const phase = useSteps([1300,1250,3600,3400],play,onDone)
+  const reels = creators.slice(0,10)
   const still = useMotionPreference()
   const profile=useProfile()
   const source = A + '/reaction-water'
+  const at = (i:number) => .5+(i%5)*.58+(i>=5?.18:0)
   return <Canvas title={phase===3?"10 réactions prêtes":"Réaction automatique"}>
-    <div className="relative mx-auto h-[254px] sm:h-[310px] [@media(max-height:710px)]:h-[200px]">
-      <motion.div initial={false} animate={phase ? {width:'32%',left:'34%',top:0} : {width:'94%',left:'3%',top:'15%'}} transition={smooth}
-        className="absolute z-10 aspect-video overflow-hidden rounded-xl bg-black shadow-md">
+    <div className="relative mx-auto h-[262px] sm:h-[318px] [@media(max-height:710px)]:h-[208px]">
+      <motion.div initial={false} animate={phase ? {width:'30%',left:'35%',top:0} : {width:'94%',left:'3%',top:'14%'}} transition={smooth}
+        className="absolute z-10 aspect-video overflow-hidden rounded-xl bg-black shadow-[0_10px_30px_-10px_#0008] ring-1 ring-black/10">
         {play && !still && phase!==3 ? <video autoPlay playsInline loop muted src={source+'.mp4'} poster={source+'.jpg'} className="h-full w-full object-cover"/> : <img alt="" src={source+'.jpg'} className="h-full w-full object-cover"/>}
+        {phase===1&&!still&&<motion.span initial={{x:'-120%'}} animate={{x:'220%'}} transition={{duration:.9,ease:'easeInOut'}} className="absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent"/>}
       </motion.div>
       {phase===0 && play && <Gesture x="55%" y="50%" at={1} label="Dupliquer"/>}
-      <div className="absolute inset-x-0 bottom-0 grid h-[73%] grid-cols-5 grid-rows-2 gap-1.5">
+      <div className="absolute inset-x-0 bottom-0 grid h-[70%] grid-cols-[repeat(5,auto)] grid-rows-2 justify-center gap-x-[7px] gap-y-1.5">
         {reels.map((reel,i)=><motion.div key={reel.url} initial={false}
-          animate={{y:phase?0:-35,opacity:phase?1:0,scale:phase?1:.7}}
-          transition={{...spring,delay:i*.05}} className="relative overflow-hidden rounded-lg bg-[#d7dace] shadow-sm">
-          <img alt="" fetchPriority="high" src={source+'.jpg'} className="h-[37%] w-full object-cover"/>
-          <motion.div initial={false} animate={{y:phase>=2?0:'100%'}} transition={{duration:.34,delay:.57+(i%5)*.62+(i>=5?.16:0),ease}} className="relative h-[63%]">
-            <LiveCover reel={reel} run={play&&!still&&phase===2&&i===0}/>
-          </motion.div>
+          animate={{y:phase?0:-60,opacity:phase?1:0,scale:phase?1:.5,rotate:phase?0:(i%2?6:-6)}}
+          transition={{...spring,delay:still?0:i*.045}}
+          className="relative h-full aspect-[9/16] overflow-hidden rounded-[7px] bg-[#1c1d20] shadow-[0_6px_14px_-6px_#0007] ring-1 ring-black/15">
+          <img alt="" fetchPriority="high" src={source+'.jpg'} className="h-1/3 w-full object-cover"/>
+          <div className="relative h-2/3 overflow-hidden bg-[#2a2b2f]">
+            <motion.div initial={false} animate={{y:phase>=2?0:'101%'}} transition={{duration:.36,delay:still?0:at(i),ease}} className="absolute inset-0">
+              <LiveCover reel={reel} run={play&&!still&&phase===2&&i===0}/>
+            </motion.div>
+          </div>
+          {phase>=2&&<motion.span initial={still?false:{scale:0,opacity:0}} animate={{scale:1,opacity:1}} transition={{...spring,delay:still?0:at(i)+.3}}
+            className="absolute left-1/2 top-1/3 h-[5px] w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow"/>}
+          {phase>=2&&!still&&<motion.span initial={{opacity:0}} animate={{opacity:[0,.9,0]}} transition={{duration:.5,delay:at(i)+.25}} className="absolute inset-0 ring-2 ring-inset ring-empire rounded-[7px]"/>}
         </motion.div>)}
-        {play && phase===2 && reels.map((reel,i)=><Gesture quick agent={i>=5?"theo":"marc"} carry={reel.thumb} from={[(2-i%5)*51,i<5?-90:-176]} key={i} x={(i%5*20+8)+'%'} y={i<5?'32%':'82%'} at={.57+(i%5)*.62+(i>=5?.16:0)} left={i%5>2}/>)}
+        {play && phase===2 && reels.map((reel,i)=><Gesture quick agent={i>=5?"theo":"marc"} carry={reel.thumb} from={[(2-i%5)*51,i<5?-90:-176]} key={i} x={(i%5*20+10)+'%'} y={i<5?'34%':'84%'} at={at(i)} left={i%5>2}/>)}
       </div>
     </div>
-    {phase===3 && <motion.div initial={still?false:{scale:.4,opacity:0}} animate={{scale:1,opacity:1}} transition={spring} className="absolute top-2 left-[calc(50%-80px)] z-20 h-[284px] w-[160px] sm:left-[calc(50%-95px)] sm:h-[338px] sm:w-[190px] [@media(max-height:710px)]:left-[calc(50%-63px)] [@media(max-height:710px)]:h-[224px] [@media(max-height:710px)]:w-[126px] overflow-hidden rounded-lg bg-black shadow-[0_0_0_300px_#0009]">
-      <video muted autoPlay playsInline loop src={play&&!still?source+'.mp4':undefined} poster={source+'.jpg'} className="h-[33%] w-full object-cover"/>
-      <div className="relative h-[67%]"><LiveCover reel={reels[0]} run={play&&!still}/></div>
-      <p className="absolute inset-x-1 top-[29%] rounded bg-empire px-1 py-1 text-center text-[12px] font-black leading-tight">Tu ferais pareil ?</p>
+    {phase===3 && <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center"><motion.div initial={still?false:{scale:.35,opacity:0,y:30}} animate={{scale:1,opacity:1,y:0}} transition={spring} className="relative h-[288px] aspect-[9/16] sm:h-[340px] [@media(max-height:710px)]:h-[226px] overflow-hidden rounded-xl bg-black shadow-[0_0_0_400px_#000a,0_20px_50px_#000]">
+      <video muted autoPlay playsInline loop src={play&&!still?source+'.mp4':undefined} poster={source+'.jpg'} className="h-1/3 w-full object-cover"/>
+      <div className="relative h-2/3"><LiveCover reel={reels[0]} run={play&&!still}/></div>
+      <div className="absolute inset-x-0 top-1/3 flex -translate-y-1/2 justify-center">
+        <motion.p initial={still?false:{scale:.6,opacity:0}} animate={{scale:1,opacity:1}} transition={{...spring,delay:still?0:.35}}
+          className="max-w-[88%] rounded-md bg-white px-2 py-[3px] text-center text-[12.5px] font-black leading-tight tracking-tight text-black shadow-[0_2px_8px_#0006] sm:text-[14px]">Tu ferais pareil ?</motion.p>
+      </div>
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black to-transparent px-2 pb-2 pt-6 text-white"><p className="truncate text-[11px] font-bold">@{profile?.handle||'kevindufraisse'}</p><p className="text-xs font-bold">▷ 128 400 vues</p></div>
-    </motion.div>}
+    </motion.div></div>}
     <p className={'relative mt-2 text-center text-sm font-bold '+(phase===3?'invisible':'')}>{['Ta prise originale','La même prise sur chaque reel','Empire ajoute les vidéos','10 réactions prêtes à publier'][phase]}</p>
   </Canvas>
 }

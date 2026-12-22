@@ -216,6 +216,8 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
       {/* La photo qui voyage d'une scène à l'autre */}
       <motion.div initial={false} animate={photo} transition={SPRING} className="absolute overflow-hidden bg-neutral-200">
         <MeMedia image i={0} poster={SHOTS3[0]} pos="50% 22%" />
+        {/* Kevin, 22 décembre 2026 : « je comprends pas la photo » sur le message de bienvenue. On dit ce que c'est. */}
+        <motion.span {...vis(p === 1, 0.6, { y: 8 })} className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"><NetDot n="instagram" size={14}/> Ton post Instagram</motion.span>
         <motion.div {...vis(wordOn, 0.3, {})} className="absolute inset-x-0 bottom-0 h-28" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)' }} />
         {/* Vente : un carrousel typographique, lisible d'un coup d'œil */}
         <motion.div {...vis(salesOn, 0.25, {})} className="absolute inset-0 flex flex-col bg-[#111] px-4 pb-3 pt-3 text-white">
@@ -367,9 +369,10 @@ function Stage({ p, still = false }: { p: number; still?: boolean }) {
       </motion.div>
       <motion.p {...vis(p >= 10 && p <= 12, 0.4)} className="absolute left-4 top-[248px] h-[80px] w-[254px] line-clamp-3 font-serif text-[22px] font-bold leading-[1.1] tracking-tight"><TypeOn text={title} mode={typ(10)} speed={28} delay={600} /></motion.p>
       <motion.div {...vis(p >= 10 && p <= 12, 0.9)} className="absolute inset-x-4 top-[334px] flex items-center gap-2"><Avatar name="toi" src={me.photo} fallback={ME} size={24} /><p className="truncate text-[11.5px] font-semibold">{me.name} <span className="font-normal text-neutral-500">· 3 min de lecture</span></p></motion.div>
-      {[100, 92, 96, 58].map((w, i) => (
-        <motion.span key={i} initial={false} animate={{ scaleX: p >= 11 && p <= 12 ? 1 : 0 }} transition={{ duration: 0.5, ease, delay: p >= 11 && p <= 12 ? 0.1 + i * 0.12 : 0 }} style={{ top: 374 + i * 16, width: `${w * 2.54}px` }} className="absolute left-4 h-[7px] origin-left rounded-full bg-neutral-200" />
-      ))}
+      {/* Kevin, 22 décembre 2026 : des barres grises ne montrent pas qu'Empire écrit. Le texte de la newsletter s'écrit pour de vrai. */}
+      <motion.p {...vis(p >= 11 && p <= 12, 0.05)} className="absolute left-4 top-[366px] h-[76px] w-[254px] font-serif text-[11.5px] leading-[1.45] text-neutral-700">
+        <TypeOn text="Mon reel a fait 128 400 vues. En 30 secondes, je n’ai pas pu tout dire : voici la suite, et ce que tu peux en faire dès cette semaine." mode={typ(11)} speed={14} delay={150} />
+      </motion.p>
       <motion.div {...vis(p >= 11 && p <= 12, 0.6)} className="absolute left-4 top-[448px] flex h-[42px] w-[254px] items-center justify-center rounded-lg bg-[#ff6719] text-[13px] font-semibold text-white">Réserver un appel</motion.div>
       <motion.div {...vis(p === 12, 0.5, { scale: 0.4, y: 10 })} className="absolute right-5 top-[432px] z-10">
         <Boom on={boomRdv} className="rounded-full">
@@ -488,21 +491,25 @@ export function SalesScene({ play, onDone }: SceneProps) {
       <b className="text-[17px] tracking-tight">Posts de vente</b>
       <span className="text-[11px] text-neutral-400">Simulation</span>
     </div>
+    {/* Kevin, 22 décembre 2026 : « Atelier 150 €, c'est quoi ? », rendre ça plus clair. Trois temps, dits en clair. */}
+    <motion.p key={Math.min(step,2)} initial={still?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} className="-mt-1 mb-2 text-[12px] font-semibold text-empire">
+      {step===0?'1. Ton post qui vend ton offre est publié':step<3?'2. Il a vendu : Empire suit chaque achat':'3. Empire le republie chaque semaine'}
+    </motion.p>
     <motion.div initial={false} animate={{height:repeat?159:300}} transition={{duration:.48,ease}} className="relative overflow-hidden rounded-2xl bg-white text-black">
       <div className="flex items-center gap-2 px-3 pt-3">
         <img alt="" src={profile?.photo||'/founders/marc.jpg'} className="size-8 rounded-full object-cover"/>
         <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-[13px] font-bold">{profile?.name||'Marc Dufraisse'}</p><p className="text-[10px] text-neutral-500">Mardi · 9 h</p></div>
         <NetDot n="linkedin" size={23}/>
       </div>
-      <p className="p-3 text-[14px] font-semibold leading-tight">Prépare tes 30 prochains posts en 2 h. Viens à mon atelier.</p>
+      <p className="p-3 text-[14px] font-semibold leading-tight">Mon accompagnement : en 1 h, on prépare ensemble tes 30 prochains posts.</p>
       {!repeat&&<img alt="" src={photo} className="h-[190px] w-full object-cover object-[50%_33%]"/>}
       <div className={'absolute inset-x-0 bottom-0 flex items-center justify-between px-3 text-white '+(repeat?'bg-[#103352] py-2':'bg-gradient-to-t from-black/95 to-transparent pb-3 pt-9')}>
-        <span className="text-sm font-bold">Atelier · 150 €</span>
-        <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0a66c2]">Réserver</span>
+        <span className="text-sm font-bold">Ton offre · 150 €</span>
+        <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0a66c2]">Acheter</span>
       </div>
     </motion.div>
     <div className="mt-3 flex items-center justify-between px-1">
-      <div><p className="text-[11px] text-neutral-400">Ventes via ce post</p><p className="text-[14px] font-bold">{step?'4 inscriptions':'Lien suivi'}</p></div>
+      <div><p className="text-[11px] text-neutral-400">Ventes via ce post</p><p className="text-[14px] font-bold">{step?'4 ventes × 150 €':'Lien suivi'}</p></div>
       <motion.div initial={false} animate={{scale:step===1&&!still?[1,1.14,1]:1}} className="text-[29px] font-extrabold tracking-tight text-empire">
         {step?<><Num to={600} run={step===1&&!still} ms={800}/> €</>:'…'}
       </motion.div>
