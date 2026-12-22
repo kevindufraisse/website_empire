@@ -252,7 +252,7 @@ export function CloneEndFrame() {
 }
 
 /** Clone : ton reel file vers le haut, un autre reel arrive, Empire le balaie et te met dedans. */
-export const D_CLONE = [1440, 1350, 2450]
+export const D_CLONE = [1440, 680, 2450]
 export function CloneScene({ play, onDone }: SceneProps) {
   const s = useSteps(D_CLONE, play, onDone)
   const profile = useProfile()
@@ -266,16 +266,8 @@ export function CloneScene({ play, onDone }: SceneProps) {
         <motion.div initial={false} animate={{ y: swiped ? -508 : 0 }} transition={SWIPE} className="absolute inset-0">{!swiped && <><MineVid /><MineBadge /></>}</motion.div>
         <motion.div initial={false} animate={{ y: swiped ? 0 : 508 }} transition={SWIPE} className="absolute inset-0">
           <Vid src={`${A}/clone-api-avant.mp4`} poster={`${A}/clone-api-avant.jpg`} />
-          {/* Kevin, 22 décembre 2026 : la bascule était une coupe. Un balayage descend sur le reel et te pose dedans, ligne par ligne. */}
-          <motion.div initial={false} animate={{clipPath:s?'inset(0% 0% 0% 0%)':'inset(0% 0% 100% 0%)'}} transition={{duration:s===1?1.05:0,ease:[.45,0,.25,1]}} className="absolute inset-0"><CloneVid/></motion.div>
-          {s===1&&<>
-            <motion.div initial={{top:'-2%'}} animate={{top:'101%'}} transition={{duration:1.05,ease:[.45,0,.25,1]}} className="pointer-events-none absolute inset-x-0 z-10 h-0">
-              <span className="absolute inset-x-0 -top-10 h-10 bg-gradient-to-b from-transparent to-empire/35"/>
-              <span className="absolute inset-x-0 -top-[1px] h-[2px] bg-empire shadow-[0_0_14px_3px_#dafc68]"/>
-              {[12,30,47,63,81].map((x,k)=><motion.i key={x} initial={{y:0,opacity:0}} animate={{y:[-2,-14-k*3],opacity:[0,1,0]}} transition={{duration:.5,repeat:2,delay:k*.07}} style={{left:x+'%'}} className="absolute -top-1 block h-[3px] w-[3px] rounded-full bg-empire"/>)}
-            </motion.div>
-            <motion.div initial={{opacity:0}} animate={{opacity:[0,.35,0]}} transition={{duration:1.1}} className="pointer-events-none absolute inset-0 z-[9] bg-[linear-gradient(transparent_95%,#dafc6822_95%),linear-gradient(90deg,transparent_95%,#dafc6822_95%)] bg-[length:14px_14px]"/>
-          </>}
+          <motion.div initial={false} animate={{clipPath:s?'circle(125% at 29% 33%)':'circle(0% at 29% 33%)'}} transition={{duration:.38,ease:'easeOut'}} className="absolute inset-0"><CloneVid/></motion.div>
+          {s===1&&<motion.span initial={{scale:.6,opacity:1}} animate={{scale:3,opacity:0}} transition={{duration:.48}} className="absolute left-[37px] top-[120px] size-24 rounded-full border-4 border-empire"/>}
           {swiped && s === 0 && <Detect box={[30, 104, 104, 134]} label="Visage détecté" delay={0.5} tone="white" />}
           <Fade on={s === 2 && !detectOff} className="absolute inset-0">{s === 2 && <Detect box={[24, 96, 104, 142]} label="Ton visage" delay={0.2} />}</Fade>
 
@@ -302,6 +294,7 @@ export function CloneScene({ play, onDone }: SceneProps) {
       <Fade on={s === 1} className={`${STRIP} justify-center text-center text-[11.5px] text-white/65`}>Ton visage et ta voix remplacent les siens.</Fade>
       <Fade on={s === 2} className={`${STRIP} justify-center text-center text-[11.5px] text-white/65`}>{CLONE_END_TEXT}</Fade>
       {play && s === 0 && <Gesture from={[138,294]} carry={profile?.photo||KEVIN} x={82} y={198} at={1.37} label="Ton visage"/>}
+      <Flash on={s===1} />
     </div>
   )
 }
