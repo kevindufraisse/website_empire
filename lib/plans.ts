@@ -147,8 +147,8 @@ export const FREELANCE_SOURCES: { name: string; href: string; fr: string; en: st
   {
     name: 'Le Cut',
     href: 'https://www.lecut.fr/blog/tarifs-monteur-video-freelance',
-    fr: 'tarifs monteur vidéo freelance, mai–juin 2026 : reel simple 50 à 120 €',
-    en: 'freelance video editor rates, May–June 2026: simple reel €50 to €120',
+    fr: 'tarifs monteur vidéo freelance, mai et juin 2026 : reel simple 50 à 120 €',
+    en: 'freelance video editor rates, May and June 2026: simple reel €50 to €120',
   },
   {
     name: 'Copylinker',
