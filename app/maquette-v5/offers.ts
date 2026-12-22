@@ -70,7 +70,7 @@ export const offerById = (id: OfferId) => OFFERS.find((o) => o.id === id)!
 
 /** Chaque action de la page d'accueil ouvre l'offre qui la contient. */
 export const ACTION_OFFER: Record<string, OfferId> = {
-  copy: 'idees', clone: 'idees', watch: 'idees', formats: 'idees',
+  copy: 'idees', clone: 'idees', image: 'idees', watch: 'idees', formats: 'idees',
   nets: 'vues', repost: 'vues', trial: 'vues', shoot: 'vues', link: 'vues', mcp: 'vues',
   welcome: 'clients', sales: 'clients', keyword: 'clients', mail: 'clients', long: 'clients',
 }
