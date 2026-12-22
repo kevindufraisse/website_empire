@@ -44,8 +44,8 @@ function Count({ to }: { to: number }) {
 function Stats({ likes, comments, shares, views }: { likes: number; comments: number; shares?: number; views?: number }) {
   return (
     <div className="px-4 pt-5">
-      {views !== undefined && <p className="flex items-center gap-2 text-[46px] font-bold leading-[1.1] tracking-tight tabular-nums"><Eye size={36} /><Count to={views} /><span className="text-[19px] font-semibold text-white/70">vues</span></p>}
-      <p className="flex items-center gap-2 text-[46px] font-bold leading-[1.1] tracking-tight tabular-nums"><Heart size={36} className="fill-[#ff3040] text-[#ff3040]" /><Count to={likes} /><span className="text-[19px] font-semibold text-white/70">likes</span></p>
+      {views !== undefined && <p className="flex items-center gap-2 whitespace-nowrap text-[40px] font-bold leading-[1.1] tracking-tight tabular-nums"><Eye size={32} /><Count to={views} /><span className="text-[19px] font-semibold text-white/70">vues</span></p>}
+      <p className="flex items-center gap-2 whitespace-nowrap text-[40px] font-bold leading-[1.1] tracking-tight tabular-nums"><Heart size={32} className="fill-[#ff3040] text-[#ff3040]" /><Count to={likes} /><span className="text-[19px] font-semibold text-white/70">likes</span></p>
       <p className="mt-2 flex gap-5 text-[18px] tabular-nums text-white/70">
         <span className="flex items-center gap-1.5"><MessageCircle size={19} />{fr(comments)}</span>
         {shares !== undefined && <span className="flex items-center gap-1.5"><Send size={19} />{fr(shares)}</span>}
