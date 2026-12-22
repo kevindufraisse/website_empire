@@ -189,7 +189,7 @@ function GuessCreators({ p, still }: { p: Progress; still?: boolean }) {
 function Composition({ kind, p, still = false, preview = false }: { kind: number; p: Progress; still?: boolean; preview?: boolean }) {
   const question = useTransform(p, v => TOPIC.slice(0, Math.floor(clamp((v - .425) / .02) * TOPIC.length)))
   return <div className={`${s.composition} ${s[`composition${kind}`]}`}>
-    <PreviewVideo src="/demo/kevin-speaking-v11.mp4" poster={FACE} label="Kevin en vidéo — illustration du format" className={s.cameraFace} still={preview}/>
+    <PreviewVideo src="/demo/kevin-speaking-v11.mp4" poster={FACE} label="Kevin en vidéo, illustration du format" className={s.cameraFace} still={preview}/>
     {kind === 0 && <><div className={s.reactionClip}><ReelArtwork/></div><span className={s.reactionVoice}><Mic size={11}/>Votre réaction</span></>}
     {kind === 1 && <TierList p={p} still={still}/>}
     {kind === 2 && <div className={s.questionSticker}><small>Pose-moi une question</small>{still ? <b>{TOPIC}</b> : <motion.b>{question}</motion.b>}</div>}

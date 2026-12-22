@@ -61,7 +61,7 @@ export function ProfileOffer({
           onClick={pay}
           className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 text-base font-bold text-black hover:brightness-110 disabled:opacity-70"
         >
-          Commencer pour {base.price} €{' '}
+          Débloquer pour {base.price} €{' '}
           {busy ? <Loader2 size={17} className="animate-spin" /> : <ArrowRight size={17} />}
         </button>
         {error && (

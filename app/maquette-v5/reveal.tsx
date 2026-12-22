@@ -154,7 +154,7 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee, onReady 
             ) : <span>{profile.followers ? <><CountUp to={profile.followers} /> abonnés</> : `@${profile.handle}`}</span>}
         </Row>
         <Row i={1} state={st(whatDone, readDone)} title="Ce que tu fais">
-          {what && whatDone ? <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{what}</motion.span> : whatDone ? <span className="text-neutral-400">Pas assez clair dans tes posts</span> : readDone ? <span className="text-neutral-400">Empire comprend ce que tu vends…</span> : <span>En attente</span>}
+          {what && whatDone ? <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{what}</motion.span> : whatDone ? <span className="text-neutral-400">Tes posts ne disent pas encore de quoi tu parles</span> : readDone ? <span className="text-neutral-400">Empire comprend ce que tu vends…</span> : <span>En attente</span>}
         </Row>
         <Row i={2} state={st(compDone, whatDone)} title="Ceux qui percent dans ta niche">
           {comp.list.length && compDone ? <CompetitorFaces list={comp.list} />

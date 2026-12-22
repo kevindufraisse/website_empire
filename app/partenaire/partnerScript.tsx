@@ -25,7 +25,7 @@ export const PARTNER_SECTIONS: TextSection[] = [
       <>
         <P>
           Il existe une application liée à l’intelligence artificielle qui permet à des gens comme
-          toi de se reconvertir et de gagner <B>1 000 à 4 000 € par mois</B> depuis chez eux — sans
+          toi de se reconvertir et de gagner <B>1 000 à 4 000 € par mois</B> depuis chez eux, sans
           compétence technique, sans quitter leur job actuel. Ce n’est pas du trading, pas de
           l’e-commerce, pas de la crypto, pas de l’immobilier. Et si c’était une arnaque, les plus
           grands créateurs et chefs d’entreprise de France ne feraient pas appel à nous au
@@ -41,13 +41,13 @@ export const PARTNER_SECTIONS: TextSection[] = [
       <>
         <P>
           Bill Gates, Elon Musk, Jeff Bezos et Mark Zuckerberg investissent des milliards dans
-          l’IA — Bill Gates parle de la plus grosse révolution technologique depuis les années 80.
+          l’IA. Bill Gates parle de la plus grosse révolution technologique depuis les années 80.
           Le marché du contenu, lui, devrait dépasser <B>480 milliards de dollars d’ici 2027</B> :
           même la publicité ne croît pas aussi vite.
         </P>
         <P>
           L’autre face de la pièce : selon Goldman Sachs, l’IA pourrait remplacer{' '}
-          <B>300 millions d’emplois d’ici 5 ans</B> — finance, santé, commerce, banque, assurance,
+          <B>300 millions d’emplois d’ici 5 ans</B> : finance, santé, commerce, banque, assurance,
           bureautique. Tu peux subir la vague, ou prendre une longueur d’avance en la maîtrisant.
         </P>
       </>
@@ -83,7 +83,7 @@ export const PARTNER_SECTIONS: TextSection[] = [
           Moi, c’est Kevin. J’étais en échec scolaire, dernier de ma classe, bloqué dans des boîtes
           où des patrons dictaient mes journées. Tout a basculé quand j’ai trouvé des systèmes pour
           faire le travail plus vite et moins cher que tout le monde : quand des agences
-          facturaient un site <B>25 000 €</B>, je le livrais à <B>3 000 €</B> avec mon système — et
+          facturaient un site <B>25 000 €</B>, je le livrais à <B>3 000 €</B> avec mon système, et
           les clients étaient ravis. J’ai ensuite rejoint The Family, le plus grand accélérateur de
           start-up d’Europe, pour enseigner ces techniques. Aujourd’hui, des multimillionnaires et
           des boîtes comme Walaxy s’appuient sur mes systèmes, et contrairement à la majorité des
@@ -107,7 +107,7 @@ export const PARTNER_SECTIONS: TextSection[] = [
         <P>
           Exemple réel : Walid, CEO de Success Group, voulait lancer un logiciel sans équipe pour
           communiquer. J’ai cadré son message, le système a généré ses contenus. Un seul contenu
-          lui a rapporté <B>plus de 12 000 € de ventes</B> — et moi, <B>3 500 €</B> pour une
+          lui a rapporté <B>plus de 12 000 € de ventes</B>, et moi, <B>3 500 €</B> pour une
           mission gérée depuis le Brésil, les pieds dans l’eau. Les dirigeants paient pour ça parce
           qu’un contenu régulier leur rapporte des dizaines de milliers d’euros sans un centime de
           publicité.
@@ -123,13 +123,13 @@ export const PARTNER_SECTIONS: TextSection[] = [
         <P>
           Des content opérateurs qui débutent prennent <B>500 € par mois</B> par client ; d’autres
           montent vite à <B>1 000 €</B>. Avec seulement <B>3 clients réguliers à 500 €</B>, tu
-          touches <B>1 500 € par mois</B> pour environ <B>12 heures de travail dans le mois</B> —
+          touches <B>1 500 € par mois</B> pour environ <B>12 heures de travail dans le mois</B>,
           depuis chez toi ou en voyage.
         </P>
         <P>
           Assez de clients pour tout le monde ? Il existe <B>plus de 20 millions d’entreprises
           francophones</B>. Si seulement 1 % veut se faire accompagner, ça fait{' '}
-          <B>200 000 clients potentiels</B> — et il t’en faut deux ou trois. En face, l’offre est
+          <B>200 000 clients potentiels</B>, et il t’en faut deux ou trois. En face, l’offre est
           quasi inexistante : des concurrents facturent <B>20 000 €</B> ce qu’on livre pour 500 €,
           en mieux.
         </P>
@@ -151,7 +151,7 @@ export const PARTNER_SECTIONS: TextSection[] = [
       <>
         <P>
           <B>1. La machine de production.</B> Un accès complet à Empire, qui produit les contenus à
-          ta place en moins de 5 minutes — même si tu n’as jamais écrit ni monté une vidéo. Plus de{' '}
+          ta place en moins de 5 minutes, même si tu n’as jamais écrit ni monté une vidéo. Plus de{' '}
           <B>350 formats et frameworks viraux</B>, tirés de publications qui cumulent{' '}
           <B>plus de 80 millions de vues</B>. Tu reçois <B>4 000 crédits dès le premier mois</B>{' '}
           pour ta propre visibilité, et ta page consultant pour encaisser depuis la plateforme.
@@ -184,7 +184,7 @@ export const PARTNER_SECTIONS: TextSection[] = [
         </P>
         <P>
           <B>Voie 2 : tu essaies seul.</B> Des dizaines de tutos YouTube plus tard, tu seras plus
-          perdu qu’au départ — sans l’outil qui produit à ta place, sans les missions de la
+          perdu qu’au départ : sans l’outil qui produit à ta place, sans les missions de la
           communauté, sans accompagnement. Un de nos membres a passé un an et demi comme ça, sans
           signer un seul client, avant de comprendre qu’il lui manquait juste un cadre et l’outil.
         </P>
@@ -205,7 +205,7 @@ export const PARTNER_SECTIONS: TextSection[] = [
         <P>
           Le programme n’est pas fait pour tout le monde : il faut être prêt à investir une heure
           par jour pendant 21 jours. Les frais d’inscription sont clairs : <B>entre 500 et 700 €</B>{' '}
-          selon le jour où tu prends ta place dans la semaine — <B>500 € du lundi au
+          selon le jour où tu prends ta place dans la semaine : <B>500 € du lundi au
           jeudi</B>, 600 € le vendredi et le samedi, 700 € le dimanche, et retour à 500 € le
           lundi. Paiement unique, accès à vie.
         </P>
@@ -217,7 +217,7 @@ export const PARTNER_SECTIONS: TextSection[] = [
           mois.
         </P>
         <P>
-          Le bootcamp, semaine par semaine : <B>semaine 1</B>, tu ne pars pas d’une page blanche —
+          Le bootcamp, semaine par semaine : <B>semaine 1</B>, tu ne pars pas d’une page blanche :
           des posts prêts dans ton calendrier, des scripts de vente rédigés mot pour mot, tes
           premiers prospects connectés à ton agenda. <B>Semaine 2</B>, tu maîtrises les hooks et
           l’adaptation d’un même message sur 7 réseaux. <B>Semaine 3</B>, tu mènes l’entretien

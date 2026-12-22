@@ -86,7 +86,7 @@ export function FirstMonth({ pay, paying, error, handle, ask, inline, demo }: Pr
         </dl>
         <button type="button" disabled={paying} onClick={pay}
           className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-empire px-2 text-base font-bold text-black transition hover:brightness-110 disabled:opacity-70">
-          {paying ? <Loader2 className="size-4 animate-spin"/> : null} {demo ? 'Revenir au diagnostic' : 'Commencer pour '+base.price+' €'} <ArrowRight size={17} />
+          {paying ? <Loader2 className="size-4 animate-spin"/> : null} {demo ? 'Revenir au diagnostic' : 'Débloquer pour '+base.price+' €'} <ArrowRight size={17} />
         </button>
         {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
         <p className="mt-2 text-center text-xs leading-snug text-neutral-300 md:mt-3 md:text-[13px]">Renouvellement à {base.price} €/mois. <br className="hidden md:block"/>Résiliable à tout moment.</p>

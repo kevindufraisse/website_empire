@@ -25,6 +25,11 @@ export const PLAN_LABELS: Record<PlanId, { fr: string; en: string }> = {
   scale: { fr: 'Empire Club · ×2', en: 'Empire Club · ×2' },
 }
 
+// L'entrée d'Empire depuis le 16 décembre 2026 : Idées en vues, 49 € par mois, sans engagement
+// (`app/maquette-v5/offers.ts`). C'est le prix « à partir de » des pages Agence et Partenaires.
+// Les PLANS ci-dessous sont l'ancienne grille (Starter, Growth, Scale), gardée pour l'ancienne page /tarifs.
+export const ENTRY_PRICE = 49
+
 export const PLANS: Plan[] = [
   {
     id: 'starter',
@@ -213,7 +218,7 @@ export const PAYG_RECHARGE = { euros: 25, credits: 200 }
 export const PAYG_PACKS = [
   { id: 'payg_25', euros: 25, credits: 200 },
   { id: 'payg_50', euros: 50, credits: 420 },
-  { id: 'payg_100', euros: 100, credits: 900 },
+  { id: 'payg_100', euros: 100, credits: 990 },
 ] as const
 
 // Équipe : de 2 à 20 places sur /join/empire (`seats`) ; au-delà, l'offre

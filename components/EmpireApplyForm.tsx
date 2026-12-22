@@ -41,10 +41,10 @@ const INTENTS = [
 
 const TEAM_SIZES = [
   { value: 'solo', fr: 'Moi uniquement', en: 'Just me' },
-  { value: '2-5', fr: '2 à 5 personnes', en: '2–5 people' },
-  { value: '6-10', fr: '6 à 10 personnes', en: '6–10 people' },
-  { value: '11-19', fr: '11 à 19 personnes', en: '11–19 people' },
-  { value: '20-30', fr: '20 à 30 personnes', en: '20–30 people' },
+  { value: '2-5', fr: '2 à 5 personnes', en: '2 to 5 people' },
+  { value: '6-10', fr: '6 à 10 personnes', en: '6 to 10 people' },
+  { value: '11-19', fr: '11 à 19 personnes', en: '11 to 19 people' },
+  { value: '20-30', fr: '20 à 30 personnes', en: '20 to 30 people' },
   { value: '30-plus', fr: 'Plus de 30 personnes', en: 'More than 30 people' },
 ] as const
 

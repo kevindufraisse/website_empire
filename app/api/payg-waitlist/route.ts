@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
 // ── PAYG credit packs (single source of truth, server-side) ──────────────────
-// Mirror this in app/pay-as-you-go/PaygClient.tsx (PAYG_TIERS).
-// "credits: -1" means unlimited (Empire Illimité tier).
+// Alignés sur lib/plans.ts (Starter 3 500, Growth 6 600, Scale 12 000). L'offre « illimitée » à 999 € n'est plus vendue.
+// Aucune page du site n'appelle plus cette route (vérifié le 22 décembre 2026) : les valeurs servent à la waitlist
+// Supabase, au webhook et à la notification WhatsApp si un ancien formulaire envoie encore un packId.
 const TIER_PACKS: Record<string, { price: number; credits: number }> = {
   starter: { price: 199, credits: 3500 },
-  growth: { price: 499, credits: 6000 },
-  scale: { price: 799, credits: 10400 },
-  illimite: { price: 999, credits: -1 },
+  growth: { price: 499, credits: 6600 },
+  scale: { price: 799, credits: 12000 },
 }
 
 const ALLOWED_PLATFORMS = new Set([
@@ -164,13 +164,11 @@ export async function POST(req: NextRequest) {
     const wahaUrl = process.env.WAHA_API_URL
     const wahaSession = process.env.WAHA_SESSION || 'default'
     const notifyPhone = process.env.NOTIFY_PHONE_NUMBER
-    // Notify on every Growth+ pack OR Illimité (these are real intent leads).
+    // Notify on every Growth+ pack (these are real intent leads). L'offre illimitée n'existe plus.
     const isHotLead = isUnlimited || estimatedMonthlyPrice >= 499
 
     if (wahaUrl && notifyPhone && isHotLead) {
-      const header = isUnlimited
-        ? `🚀 PAYG → ILLIMITÉ (999€/mois · a vu Cal)`
-        : `🔥 PAYG ${packId.toUpperCase()} (${estimatedMonthlyPrice}€/mois · ${creditsPerMonth} crédits)`
+      const header = `🔥 PAYG ${packId.toUpperCase()} (${estimatedMonthlyPrice}€/mois · ${creditsPerMonth} crédits)`
       const message =
         `${header}\n\n` +
         `👤 ${firstName}\n` +

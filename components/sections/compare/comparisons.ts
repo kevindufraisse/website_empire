@@ -15,7 +15,7 @@ export const EMPIRE_TERMS: Record<FormulaTermId, string> = {
   time:
     '20 minutes à 1 heure par semaine : tu filmes (aussi depuis l’app iPhone) ou tu dictes ; on écrit, on monte, on sous-titre et on publie.',
   cost:
-    '199 à 799 €/mois selon ton rythme (tous les 2 jours à 2 fois par jour), ou à la consommation dès 25 €. Une équipe monteur + rédacteur + community manager coûte 5 000 €+/mois.',
+    'À partir de 49 € par mois, sans engagement. Une équipe monteur + rédacteur + community manager coûte 5 000 €+/mois.',
   visibility:
     'Liens trackés du reel au rendez-vous et à la vente (Tally, Cal.com, Systeme.io). Un setter IA répond à tes DM Instagram. Sur Instagram, ton lien devient un mot-clé à commenter. Commentaires et DM de tous tes réseaux dans une seule boîte. API et webhooks pour tes outils (Make, n8n…).',
 }
@@ -93,5 +93,5 @@ export const TOOL_STACK = {
     'le suivi des leads jusqu’au rendez-vous',
     'le setter IA Instagram',
   ],
-  empire: 'Empire couvre tout ça : dès 199 €/mois, ou à la consommation dès 25 €.',
+  empire: 'Empire couvre tout ça : à partir de 49 € par mois, sans engagement.',
 }

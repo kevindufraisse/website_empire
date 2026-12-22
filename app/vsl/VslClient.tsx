@@ -58,7 +58,7 @@ const WHAT_YOU_GET = [
 const FAQ = [
   {
     trial: true,
-    q: 'L\u2019essai est vraiment gratuit ?',
+    q: 'L\u2019essai est gratuit ?',
     a: 'Oui. Tu as 7 jours et 500 crédits pour créer tes premiers contenus. Si tu arrêtes avant, tu ne paies rien. L\u2019abonnement Growth (499 €/mois) démarre au 8e jour, ou plus tôt si tu utilises plus que tes 500 crédits : tu paies seulement quand tu veux aller au-delà.',
   },
   {
@@ -590,7 +590,7 @@ export default function VslClient() {
       <ExitFormatsPopup
         open={popupOpen}
         accent="empire"
-        title="Pas le temps de regarder la vidéo en entier ?"
+        title="Tu n’as pas le temps de regarder la vidéo en entier ?"
         subtitle="La même formule, dans le format qui te va."
         readTitle={`Lire la version texte (${READ_MINUTES} min)`}
         readSub="Le script complet, scannable : titres, chiffres, mêmes offres."
@@ -622,14 +622,14 @@ export default function VslClient() {
           eventPrefix="vsl_text"
           accent="empire"
           heading="La vidéo, en page écrite"
-          intro={`Les mêmes idées, les mêmes chiffres, les mêmes offres — environ ${READ_MINUTES} minutes de lecture. Ta position est retenue : tu reprends où tu t’es arrêté.`}
+          intro={`Les mêmes idées, les mêmes chiffres, les mêmes offres, environ ${READ_MINUTES} minutes de lecture. Ta position est retenue : tu reprends où tu t’es arrêté.`}
           renderCta={(location) => <Ctas location={location} />}
         />
       )}
 
       <section className="relative py-12 md:py-16">
         <div className="container max-w-5xl mx-auto px-4">
-          <h2 className="text-center text-2xl md:text-3xl font-bold mb-2">{TRIAL_ENDED ? 'Ce qu’Empire fait pour toi' : 'Ce que tu testes pendant 7 jours'}</h2>
+          <h2 className="text-center text-2xl md:text-3xl font-bold mb-2">{TRIAL_ENDED ? 'Des sujets prêts, des formats qui font des vues, une publication suivie jusqu’à la vente' : 'Ce que tu testes pendant 7 jours'}</h2>
           <p className="text-center text-neutral-400 mb-8">La formule de la vidéo, appliquée pour toi</p>
           <div className="grid gap-4 md:grid-cols-3">
             {WHAT_YOU_GET.map((item, i) => (

@@ -90,7 +90,7 @@ export default function HiringSection() {
                         {hiring.salesCloser?.type || 'Freelance - Remote'}
                       </span>
                       <span className="px-4 py-2 rounded-lg bg-white/10 text-white font-semibold text-sm">
-                        {hiring.salesCloser?.compensation || '8k–20k€/mois'}
+                        {hiring.salesCloser?.compensation || '8 000 à 20 000 €/mois'}
                       </span>
                     </div>
                   </div>
@@ -127,7 +127,7 @@ export default function HiringSection() {
                     ))}
                   </ul>
                   <p className="text-empire font-semibold mt-4">
-                    {hiring.salesCloser?.trajectory || 'Trajectoire : Head of Sales en 6–12 mois.'}
+                    {hiring.salesCloser?.trajectory || 'Trajectoire : Head of Sales en 6 à 12 mois.'}
                   </p>
                 </div>
 
@@ -163,7 +163,7 @@ export default function HiringSection() {
                     ))}
                   </div>
                   <p className="text-empire font-bold mt-6 text-lg">
-                    {hiring.salesCloser?.motivation || 'Tu veux littéralement : Gagner plus en 12 mois qu\'en 3 ans dans une autre boîte.'}
+                    {hiring.salesCloser?.motivation || 'Tu veux gagner plus en 12 mois qu\'en 3 ans dans une autre boîte.'}
                   </p>
                 </div>
 
@@ -176,18 +176,18 @@ export default function HiringSection() {
                   <div className="space-y-4">
                     <div>
                       <p className="text-neutral-300 mb-2">
-                        <strong className="text-white">{hiring.salesCloser?.fixed || 'Fixe possible'}</strong> : 1 000–2 000€/mois
+                        <strong className="text-white">{hiring.salesCloser?.fixed || 'Fixe possible'}</strong> : 1 000 à 2 000 €/mois
                       </p>
                     </div>
                     <div>
                       <p className="text-white font-semibold mb-2">{hiring.salesCloser?.variable || 'Variable'}:</p>
                       <ul className="space-y-1 text-neutral-300 ml-4">
                         <li>• 10% sur l'offre principale</li>
-                        <li>• 15–20% sur les offres premium</li>
+                        <li>• 15 à 20 % sur les offres premium</li>
                         <li>• Bonus illimités</li>
                       </ul>
                       <p className="text-empire font-semibold mt-2">
-                        {hiring.salesCloser?.currentPerformers || 'Performers actuels : 8 000–20 000€/mois'}
+                        {hiring.salesCloser?.currentPerformers || 'Performers actuels : 8 000 à 20 000 €/mois'}
                       </p>
                     </div>
                     <div className="mt-4 p-4 rounded-xl bg-empire/10 border border-empire/30">
@@ -290,7 +290,7 @@ export default function HiringSection() {
                         {hiring.customerSuccess?.type || 'CDI ou freelance longue durée - Remote'}
                       </span>
                       <span className="px-4 py-2 rounded-lg bg-white/10 text-white font-semibold text-sm">
-                        {hiring.customerSuccess?.compensation || '1 000 – 2 000€/mois + bonus upsells'}
+                        {hiring.customerSuccess?.compensation || '1 000 à 2 000 €/mois + bonus upsells'}
                       </span>
                     </div>
                   </div>
@@ -407,7 +407,7 @@ export default function HiringSection() {
                 <div className="mb-8">
                   <h3 className="text-xl font-bold mb-4 text-empire flex items-center gap-2">
                     <Users size={24} />
-                    {hiring.customerSuccess?.profileTitle || 'Profil recherché (réaliste pour 1 000–2 000€/mois)'}
+                    {hiring.customerSuccess?.profileTitle || 'Profil recherché (pour 1 000 à 2 000 €/mois)'}
                   </h3>
                   <div className="grid md:grid-cols-2 gap-3">
                     {hiring.customerSuccess?.requirements?.map((req: string, idx: number) => (
@@ -433,7 +433,7 @@ export default function HiringSection() {
                     ))}
                   </div>
                   <p className="text-neutral-300 mt-4 italic">
-                    {hiring.customerSuccess?.note || 'Pas besoin d\'être experte : formation full interne.'}
+                    {hiring.customerSuccess?.note || 'Aucune expertise demandée au départ : formation full interne.'}
                   </p>
                 </div>
 
@@ -445,10 +445,10 @@ export default function HiringSection() {
                   </h3>
                   <div className="space-y-3 text-neutral-300">
                     <p>
-                      <strong className="text-white">{hiring.customerSuccess?.base || 'Base'}</strong> : 1 000 – 2 000€/mois
+                      <strong className="text-white">{hiring.customerSuccess?.base || 'Base'}</strong> : 1 000 à 2 000 €/mois
                     </p>
                     <p>
-                      <strong className="text-white">{hiring.customerSuccess?.bonus || 'Bonus upsells'}</strong> : 5–10%
+                      <strong className="text-white">{hiring.customerSuccess?.bonus || 'Bonus upsells'}</strong> : 5 à 10 %
                     </p>
                     <p>
                       <strong className="text-white">{hiring.customerSuccess?.access || 'Accès gratuit'}</strong> à Empire Internet
@@ -457,7 +457,7 @@ export default function HiringSection() {
                       <strong className="text-white">{hiring.customerSuccess?.evolutive || 'Évolutif'}</strong> après 6 mois
                     </p>
                     <p className="text-empire font-semibold mt-4">
-                      {hiring.customerSuccess?.total || 'Avec les upsells, le total peut monter à 1 500 – 3 000€/mois.'}
+                      {hiring.customerSuccess?.total || 'Avec les upsells, le total peut monter à 1 500 à 3 000 €/mois.'}
                     </p>
                   </div>
                 </div>
@@ -492,7 +492,7 @@ export default function HiringSection() {
                     ))}
                   </div>
                   <p className="text-empire font-bold text-lg">
-                    {hiring.customerSuccess?.whyKeyCta || 'Tu récupères 10–15 heures/semaine. Tu peux te concentrer sur YouTube, scaling, produit et vision.'}
+                    {hiring.customerSuccess?.whyKeyCta || 'Tu récupères 10 à 15 heures par semaine. Tu peux te concentrer sur YouTube, scaling, produit et vision.'}
                   </p>
                 </div>
 

@@ -61,7 +61,7 @@ export const OFFERS: readonly Offer[] = [
 
 /** Ce qui existe dans les 3 offres mais change de l'une à l'autre (la bande « Ce qui change »). */
 export const CHANGES: readonly { label: string; desc: string; values: readonly [string, string, string] }[] = [
-  { label: 'Montage livré en', desc: 'Ta vidéo prête à publier', values: ['1 à 3 h', 'moins d’1 h', 'instantané'] },
+  { label: 'Montage livré en', desc: 'Ta vidéo prête à publier', values: ['1 à 3 heures', 'moins d’une heure', 'instantané'] },
   { label: 'Publication automatique', desc: 'Instagram, TikTok, YouTube et plus', values: ['1 réseau', '7 réseaux', '7 réseaux'] },
   { label: 'Liens suivis', desc: 'Sache quel post te rapporte des clients', values: ['Non', '1 lien', 'illimités'] },
 ]
@@ -99,7 +99,7 @@ type ContextInput = { net?: string; followers?: number | null; bio?: string; pos
  * et la raison en une phrase, tirée de ses chiffres et d'une ligne de l'offre.
  */
 export function contextOffer(p?: ContextInput | null): OfferContext {
-  if (!p || p.example) return { offer: 'vues', why: 'Idées en vues publie sur 1 réseau. Vues en abonnés publie sur 7, et ton montage arrive en moins d’1 h.' }
+  if (!p || p.example) return { offer: 'vues', why: 'Idées en vues publie sur 1 réseau. Vues en abonnés publie sur 7, et ton montage arrive en moins d’une heure.' }
   const f = p.followers ?? 0
   const posts = p.posts ?? []
   const best = posts.reduce((m, x) => Math.max(m, x.views || 0), 0)
@@ -138,13 +138,18 @@ export function giftStart(handle: string): number {
 }
 export const giftDeadline = (handle: string, offer: GiftOffer) => giftStart(handle) + GIFTS[offer].days * 86_400_000
 
-/** « 13 j 23 h », « 5 h 12 min », rendu jusqu'à la fin exacte. */
+/** « 13 jours 23 heures », « 5 heures 12 minutes », « 12 minutes », rendu jusqu'à la fin exacte. Mots entiers, jamais « j » ni « h ». */
 export function fmtLeft(ms: number): string {
   if (ms <= 0) return 'terminé'
   const d = Math.floor(ms / 86_400_000)
   const h = Math.floor((ms % 86_400_000) / 3_600_000)
   const m = Math.floor((ms % 3_600_000) / 60_000)
-  return d > 0 ? `${d} j ${h} h` : `${h} h ${String(m).padStart(2, '0')} min`
+  const days = `${d} ${d > 1 ? 'jours' : 'jour'}`
+  const hours = `${h} ${h > 1 ? 'heures' : 'heure'}`
+  const minutes = `${m} ${m > 1 ? 'minutes' : 'minute'}`
+  if (d > 0) return h > 0 ? `${days} ${hours}` : days
+  if (h > 0) return m > 0 ? `${hours} ${minutes}` : hours
+  return minutes
 }
 
 const EMAIL_KEY = 'empire_v5_email'

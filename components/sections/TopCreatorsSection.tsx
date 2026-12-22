@@ -57,8 +57,8 @@ export default function TopCreatorsSection({
           </h2>
           <p className="mt-2.5 text-sm sm:text-base text-neutral-400 max-w-2xl mx-auto">
             {fr
-              ? "Pas des noms qu'on a payés — des créateurs qui utilisent Empire au quotidien."
-              : 'Not names we paid — creators who use Empire every day.'}
+              ? "Des créateurs qui utilisent Empire au quotidien, aucun n'a été payé pour en parler."
+              : 'Creators who use Empire every day, none of them paid to say so.'}
           </p>
         </div>
 

@@ -11,6 +11,12 @@ export const runtime = 'nodejs'
 export const maxDuration = 30
 
 const EMPIRE_API = (process.env.EMPIRE_API_URL || 'https://empire-tracking.onrender.com').replace(/\/$/, '')
+/**
+ * Chemin fermé (22 décembre 2026) : `plan` sans `offer` ouvrait encore l'offre site50 (anciens packs, coupon moins 50 %),
+ * que plus aucune page n'appelle (PayGate de gates.tsx n'est rendu nulle part). Il répond 410 ; les 3 offres
+ * (`offer`) continuent de passer. Passer ce drapeau à false remet l'ancien chemin, gardé tel quel dessous.
+ */
+const ROUTE_FERMEE: boolean = true
 const PLANS = new Set(['starter', 'growth', 'scale'])
 const OFFERS_V2 = new Set(['idees', 'vues', 'clients'])
 /**
@@ -37,6 +43,7 @@ export async function POST(req: NextRequest) {
   const offer = String(body.offer || '').toLowerCase()
   const plan = String(body.plan || '').toLowerCase()
   const v2 = OFFERS_V2.has(offer)
+  if (!v2 && ROUTE_FERMEE) return NextResponse.json({ error: "Cette page de paiement n'existe plus. Les offres sont sur /tarifs." }, { status: 410 })
   if (!v2 && !PLANS.has(plan)) return NextResponse.json({ error: 'Formule inconnue' }, { status: 400 })
   const payload = v2
     ? { offer: 'site_v2', plan: offer, tier: offer === 'clients' && Number(body.tier) === 799 ? 799 : undefined, period: 'monthly', email: clean(body.email, 200) || undefined, handle: clean(body.handle, 60) || undefined, gift: body.gift === true, loom: body.loom === true, take: typeof body.take === 'string' && /^[A-Za-z0-9_-]{22,40}$/.test(body.take) ? body.take : undefined }

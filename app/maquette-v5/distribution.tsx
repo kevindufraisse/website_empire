@@ -69,7 +69,7 @@ export function Distribution({ play, onDone, kind }: SceneProps & {kind:'nets'|'
     </div> : trial ? <div className="grid grid-cols-2 gap-1.5">
       {attempts.map((v,i)=><div key={i} className="relative flex h-[76px] items-center gap-2 rounded-xl bg-white p-1.5 shadow-sm">
         <motion.img initial={false} animate={{opacity:n>i?1:.28,scale:n>i?1:.9}} src={'/maquette-v5/'+['t-lego','t-gta','t-lisnard','clone-api','t-pompes','t-35ans','t-melty','t-squeezie','faq-face','tier-face'][i]+'.jpg'} alt="" className="h-full w-10 rounded-lg object-cover"/>
-        <div><p className="text-[11px] text-neutral-500">Essai {i+1}</p><p className="text-xs font-bold">{n>i?number(v):'—'}</p><p className="text-[10px]">vues</p></div>
+        <div><p className="text-[11px] text-neutral-500">Essai {i+1}</p><p className="text-xs font-bold">{n>i?number(v):'…'}</p><p className="text-[10px]">vues</p></div>
         {play && n===i && <Gesture agent="theo" carry={reel} x={45} y={35} at={i ? .34 : .62}/>}
       </div>)}
     </div> : <>

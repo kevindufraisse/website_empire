@@ -8,7 +8,7 @@ import { ArrowDown, ArrowRight, Check } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { trackAmplitude } from '@/lib/amplitude'
 import { partnerPayHref } from '@/lib/partner-festival-pricing'
-import { getPlan } from '@/lib/plans'
+import { ENTRY_PRICE } from '@/lib/plans'
 import { usePartnerFestivalPricing } from '@/hooks/usePartnerFestivalPricing'
 import { postitJoinUrl } from '@/lib/postit'
 import { WebinarJamBar, WebinarJamButton } from '@/components/WebinarJamRegister'
@@ -472,7 +472,7 @@ export default function PartnerProgramPage() {
   const fr = lang === 'fr'
   const t = (frText: string, enText: string) => (fr ? frText : enText)
   const festival = usePartnerFestivalPricing()
-  const clientStarterPrice = getPlan('starter').price
+  const clientStarterPrice = ENTRY_PRICE
   const audience: Audience = 'reconversion'
   const [level, setLevel] = useState<Level>('debutant')
   const [hours, setHours] = useState(12)
@@ -511,7 +511,7 @@ export default function PartnerProgramPage() {
         },
         {
           q: 'Combien paie mon client ?',
-          a: 'Exemple : ton client paie 699 € par mois, 500 € pour toi et 199 € pour Empire. Tu fixes ton prix, ta part arrive directement sur ton compte.',
+          a: `Exemple : ton client te paie 500 € par mois pour ton accompagnement, en plus de son abonnement Empire, à partir de ${clientStarterPrice} € par mois. Tu fixes ton prix, ta part arrive directement sur ton compte.`,
         },
       ]
     : [
@@ -541,7 +541,7 @@ export default function PartnerProgramPage() {
         },
         {
           q: 'How much does my client pay?',
-          a: 'Example: your client pays €699 a month, €500 for you and €199 for Empire. You set your price, and your share goes straight to your account.',
+          a: `Example: your client pays you €500 a month for your support, on top of their Empire subscription, from €${clientStarterPrice} a month. You set your price, and your share goes straight to your account.`,
         },
       ]
 
@@ -597,8 +597,8 @@ export default function PartnerProgramPage() {
             <div className="mx-auto mt-6 max-w-xl space-y-3 text-[17px] leading-relaxed text-neutral-400">
               <p>
                 {t(
-                  'Plus personne ne paie pour un site aujourd’hui. Mais un dirigeant paie chaque mois la personne qui l’oblige à publier : exemple, 699 € par mois, dont 500 € pour elle.',
-                  'Nobody pays for a website anymore. But a business owner pays, every month, the person who makes them publish: for example €699 a month, €500 of which is theirs.',
+                  'Plus personne ne paie pour un site aujourd’hui. Mais un dirigeant paie chaque mois la personne qui l’oblige à publier : exemple, 500 € par mois pour elle, en plus de son abonnement Empire.',
+                  'Nobody pays for a website anymore. But a business owner pays, every month, the person who makes them publish: for example €500 a month for them, on top of their Empire subscription.',
                 )}
               </p>
               <p className="font-medium text-white">
@@ -1156,7 +1156,7 @@ export default function PartnerProgramPage() {
             'Ces frais d’inscription, c’est comme dans une école : ils paient le bootcamp, les 4 000 crédits et le temps que j’y mets. Je travaille sur Empire depuis un an et demi.',
             'This registration fee is like at a school: it pays for the bootcamp, the 4,000 credits and the time I put in. I’ve been building Empire for a year and a half.',
           )}
-          <span className="text-[13px] text-neutral-500"> — Kevin</span>
+          <span className="text-[13px] text-neutral-500"> Kevin</span>
         </p>
 
         <div className="mt-8">
@@ -1198,7 +1198,7 @@ export default function PartnerProgramPage() {
         {/* Le filet : les portes ouvertes, gratuites. `#portes-ouvertes` est la
             cible des boutons quand WebinarJam est coupé. */}
         <div id="portes-ouvertes" className="mt-16 scroll-mt-28 border-t border-white/[0.08] pt-12">
-          <SectionLabel>{t('Pas encore prêt ?', 'Not ready yet?')}</SectionLabel>
+          <SectionLabel>{t('Tu hésites encore ?', 'Not ready yet?')}</SectionLabel>
           <h3 className="mt-4 text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
             {t('Viens voir le parcours, étape par étape. C’est gratuit.', 'Come and see the workflow, step by step. It’s free.')}
           </h3>

@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Loader2, Lock, Play, X } from 'lucide-react'
-import { CHANGES, OFFERS, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
+import { CHANGES, OFFERS, savedEmail, seasonOfferName, type ClientsTier, type OfferId } from '../maquette-v5/offers'
 import { OfferPrice, startOfferCheckout } from '../maquette-v5/gates'
 import { PROOFS } from '../maquette-v5/wow'
 import { Phone, type SceneProps } from '../maquette-v5/phone'
@@ -193,7 +193,8 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
   const pay = async (id: OfferId, from: OfferId | 'essai') => {
     setPaying(from); setErr(null)
     trackAmplitude(from === 'essai' ? 'tarifs_trial_clicked' : 'tarifs_offer_clicked', { offer: id, tier: id === 'clients' ? tier : undefined })
-    const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined })
+    // Son email et son compte partent avec le paiement, comme dans le tunnel (gates.tsx, TrialGate et OfferGate).
+    const e = await startOfferCheckout({ offer: id, tier: id === 'clients' ? tier : undefined, email: savedEmail() || undefined, handle: profile?.handle || undefined })
     if (e) { setErr({ id: from, msg: e }); setPaying(null) }
   }
 
@@ -227,7 +228,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
             <div className="sm:w-64">
               <button type="button" onClick={() => pay('idees', 'essai')} disabled={!!paying}
                 className="offer-shine offer-pulse inline-flex w-full items-center justify-center gap-2 rounded-xl bg-empire px-5 py-3.5 text-[15px] font-extrabold text-black transition hover:brightness-110 disabled:opacity-70">
-                {paying === 'essai' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Tester Empire pour 49 € <ArrowRight className="h-4 w-4" />
+                {paying === 'essai' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Débloquer pour 49 € <ArrowRight className="h-4 w-4" />
               </button>
               {err?.id === 'essai' && <p className="mt-2 text-center text-[13px] text-red-400">{err.msg}</p>}
             </div>

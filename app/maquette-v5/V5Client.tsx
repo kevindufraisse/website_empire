@@ -100,7 +100,7 @@ const TABS: Tab[] = [
       { id: 'clone', gain: 'Publie un reel sans allumer ta caméra', cta: 'Cloner un reel', label: 'Clone vidéo IA', icon: Sparkles, a: 'Envoie un reel et une photo de toi.', b: 'Il ressort avec ton visage et ta voix, sans que tu allumes la caméra.', usage: 'Tu colles le lien d’un reel. Il ressort avec ton visage et ta voix, sans allumer la caméra.', result: 'Aucune caméra allumée', durations: D_CLONE, Scene: CloneScene },
       { id: 'autoreact', gain: 'Filme-toi une fois, sois sur toutes les vidéos virales d’Internet', cta: 'Automatiser mes réactions', label: 'Réaction automatique', icon: RotateCw, a: 'Empire réutilise ta prise au-dessus de chaque reel.', b: 'Empire pose cette prise enregistrée sur chaque vidéo virale que tu choisis, sans refilmer.', usage: 'Tu filmes une seule prise de 2 minutes en regardant ton téléphone. Ensuite, chaque vidéo virale que tu envoies à Empire devient une réaction : ta tête en haut, la vidéo en bas, montée toute seule et rangée dans ton calendrier. Inclus dans Vues en abonnés.', result: 'Une prise, toutes les vidéos', durations: D_AUTOREAC_HOME, Scene: AutoReactHomeScene },
       { id: 'formats', gain: 'Une idée, quatre Reels', cta: 'Décliner mon idée', label: 'Formats qui percent', icon: LayoutGrid, a: 'Empire reprend le sujet d’un Reel viral et le décline en FAQ, tier list, « pour ou contre » et post illustré.', b: 'Tu parles 20 secondes, Empire monte.', usage: 'Empire prend ton idée, ou ton post qui a le plus marché, et la met dans les formats qui font le plus de vues sur Internet. Tu choisis, tu parles 20 secondes par format, Empire monte et publie.', result: '4 formats viraux, zéro montage', tool: 'formats', payload: { id: 'reaction' }, durations: D_FORMATS, Scene: FormatsScene },
-      { id: 'long', gain: 'Fais-toi interviewer par l’IA', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu préfères un autre format long ? Notre équipe s’occupe du montage et découpe les meilleurs moments.', b: 'Montage et découpage inclus : une vingtaine de contenus, prêts dans ton calendrier.', usage: 'L’IA te pose les questions. Tu peux aussi envoyer une vidéo déjà tournée, une tier list, une réaction ou un cours. Une vraie personne, ta monteuse, découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
+      { id: 'long', gain: 'Fais-toi interviewer par l’IA', cta: 'Envoyer une vidéo en montage', label: 'Studio vidéo longue', icon: Film, a: 'Tu préfères un autre format long ? Notre équipe s’occupe du montage et découpe les meilleurs moments.', b: 'Montage et découpage inclus : une vingtaine de contenus, prêts dans ton calendrier.', usage: 'L’IA te pose les questions. Tu peux aussi envoyer une vidéo déjà tournée, une tier list, une réaction ou un cours. Ta monteuse découpe tes reels ; un rédacteur écrit tes posts LinkedIn et ta newsletter ; une relectrice vérifie tout. Tout arrive dans ton calendrier, il ne reste qu’à valider.', result: '19 contenus, faits par des humains', durations: D_LONG, Scene: LongScene },
       { id: 'mcp', gain: 'Pilote Empire en une phrase, depuis Claude', cta: 'Prendre Empire MCP', label: 'Empire MCP', icon: Bot, a: 'Tu parles à Claude, il pilote Empire.', b: 'Écrire un post, le programmer, voir tes leads : une phrase suffit.', usage: 'Tu connectes Empire à Claude une fois (connecteur MCP). Ensuite tu lui écris comme à un assistant : « écris un post sur mon dernier reel et programme-le demain 8 h », « combien de leads cette semaine ? ». Claude le fait dans ton compte Empire, et te demande ton accord avant de publier.', result: '1 phrase, 1 post programmé', durations: D_MCP, Scene: McpScene },
     ],
   },
@@ -1142,7 +1142,7 @@ function Prices({ onPick }: { onPick: (plan: Plan5Id) => void }) {
         <h2 className={`${display} text-balance text-center text-4xl sm:text-5xl lg:text-6xl`}>
           <span className="block">Tu choisis ton rythme.</span><span className="block text-empire">Le prix suit.</span>
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-center text-neutral-400">Pas de plan gratuit : tu vois tout ici, tu lances avec une formule. Sans engagement, satisfait ou remboursé.</p>
+        <p className="mx-auto mt-5 max-w-xl text-center text-neutral-400">Tu vois tout ici, tu lances avec une formule. Sans engagement, satisfait ou remboursé.</p>
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {PLANS5.map((p) => {
             const hot = 'featured' in p && p.featured
@@ -1279,6 +1279,16 @@ function Shell() {
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('take')
     if (t && /^[A-Za-z0-9_-]{22,40}$/.test(t)) setFilm({ takeId: t })
+  }, [])
+  // Revenu de Stripe sans payer (`/?canceled=1&offer=…`, siteOffersV2 côté app) : un mot, et l'URL redevient propre.
+  const [canceled, setCanceled] = useState(false)
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('canceled') !== '1') return
+    url.searchParams.delete('canceled')
+    url.searchParams.delete('offer')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    setCanceled(true)
   }, [])
 
   // L'offre de bienvenue s'ouvre la première fois qu'un compte est lu sur cet appareil, et ne se rouvre jamais pour ce compte.
@@ -1503,6 +1513,14 @@ function Shell() {
         </nav>
       </header>
 
+      {canceled && (
+        <div role="status" className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-3 pt-2">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-white/15 bg-[#161619] py-1.5 pl-4 pr-1.5 text-sm text-white shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+            <span>Paiement annulé. Rien n’a été prélevé.</span>
+            <button type="button" onClick={() => setCanceled(false)} aria-label="Fermer" className="grid h-9 w-9 place-items-center rounded-full text-neutral-300 hover:bg-white/10 hover:text-white"><X size={16} /></button>
+          </div>
+        </div>
+      )}
       <div id="top" />
       <Hero {...acc} />
       <div className="px-4 pb-12 sm:px-6 md:pb-16"><Rise className="mx-auto max-w-5xl"><FeaturedInSection variant="monochrome" /></Rise></div>

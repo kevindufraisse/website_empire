@@ -20,7 +20,7 @@ const COPILOT_RESULTS = [
     stat: '1 h de parole',
     unit: 'par semaine',
     context: 'de temps investi',
-    detail: 'Au lieu de 10–15 h de rédaction/montage',
+    detail: 'Au lieu de 10 à 15 heures de rédaction et de montage',
   },
   {
     stat: '32 000€',

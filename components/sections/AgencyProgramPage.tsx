@@ -7,7 +7,7 @@ import Script from 'next/script'
 import { Check } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { trackAmplitude } from '@/lib/amplitude'
-import { getPlan } from '@/lib/plans'
+import { ENTRY_PRICE } from '@/lib/plans'
 import { usePartnerFestivalPricing } from '@/hooks/usePartnerFestivalPricing'
 import { partnerPayHref } from '@/lib/partner-festival-pricing'
 import FeaturedInSection from '@/components/FeaturedInSection'
@@ -27,7 +27,7 @@ export default function AgencyProgramPage() {
   const { lang } = useLanguage()
   const fr = lang === 'fr'
   const festival = usePartnerFestivalPricing()
-  const clientStarterPrice = getPlan('starter').price
+  const clientStarterPrice = ENTRY_PRICE
   const [clients, setClients] = useState(5)
   const [fee, setFee] = useState(1000)
 
@@ -43,7 +43,7 @@ export default function AgencyProgramPage() {
     ? [
         {
           q: 'Mes clients doivent-ils acheter leur propre abonnement Empire ?',
-          a: `Oui. Chaque client possède son espace et ses crédits de production, à partir de ${clientStarterPrice} € par mois. Cet abonnement est facturé séparément de tes honoraires d’accompagnement.`,
+          a: `Oui. Chaque client possède son espace Empire, à partir de ${clientStarterPrice} € par mois, sans engagement. Cet abonnement est facturé séparément de tes honoraires d’accompagnement.`,
         },
         {
           q: 'Dois-je recruter un copywriter ou un monteur ?',
@@ -55,7 +55,7 @@ export default function AgencyProgramPage() {
         },
         {
           q: 'Les 4 heures par mois et les honoraires sont-ils garantis ?',
-          a: 'Non. Ce sont des repères indicatifs une fois le système maîtrisé. Le temps et les honoraires réels dépendent de ton offre, de ton équipe et de chaque mission.',
+          a: 'Non. Ce sont des repères indicatifs une fois le système maîtrisé. Le temps et les honoraires dépendent de ton offre, de ton équipe et de chaque mission.',
         },
         {
           q: 'Empire fournit-il des clients à mon agence ?',
@@ -304,7 +304,7 @@ export default function AgencyProgramPage() {
                       ]
                   ).map((line) => (
                     <li key={line} className="flex gap-2">
-                      <span aria-hidden className="text-neutral-700">—</span>
+                      <span aria-hidden className="text-neutral-700">·</span>
                       {line}
                     </li>
                   ))}
@@ -497,8 +497,8 @@ export default function AgencyProgramPage() {
 
               <p className="text-[12px] leading-relaxed text-neutral-600">
                 {fr
-                  ? `Base indicative : ${HOURS_PER_CLIENT} h par mois et par client une fois le système maîtrisé. Chaque client paie séparément son abonnement Empire, à partir de ${clientStarterPrice} € / mois. Les clients et revenus ne sont pas garantis.`
-                  : `Indicative base: ${HOURS_PER_CLIENT} hours per client per month once fluent. Each client separately pays for Empire, starting at €${clientStarterPrice} / month. Clients and revenue are not guaranteed.`}
+                  ? `Base indicative : ${HOURS_PER_CLIENT} h par mois et par client une fois le système maîtrisé. Chaque client paie séparément son abonnement Empire, à partir de ${clientStarterPrice} € par mois. Les clients et revenus ne sont pas garantis.`
+                  : `Indicative base: ${HOURS_PER_CLIENT} hours per client per month once fluent. Each client separately pays for Empire, starting at €${clientStarterPrice} a month. Clients and revenue are not guaranteed.`}
               </p>
             </div>
           </div>
@@ -592,7 +592,7 @@ export default function AgencyProgramPage() {
               <ul className="mt-4 space-y-3">
                 {(fr
                   ? [
-                      'Démonstration réelle du parcours client.',
+                      'Démonstration du parcours client.',
                       'Répartition précise entre ton agence et Empire.',
                       'Temps, crédits, honoraires et abonnement client.',
                       'Pour tes questions, réponds à l’email de confirmation.',

@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 
+/**
+ * Route fermée (22 décembre 2026) : elle vendait encore les anciens packs Starter, Growth, Scale par sièges.
+ * Plus aucune page du site ne l'appelle ; les 3 offres passent par /api/maquette/pay.
+ * Elle répond 410. Passer ce drapeau à false remet l'ancien code, gardé tel quel dessous.
+ */
+const ROUTE_FERMEE: boolean = true
+
 // Pay-first enterprise flow: the visitor configures seats + plan + billing on the
 // marketing site and goes straight to Stripe. After signup the app claims the
 // session via claim-marketing-enterprise-checkout, which creates the org.
@@ -63,6 +70,9 @@ async function ensureVolumeCoupon(
 }
 
 export async function POST(request: Request) {
+  if (ROUTE_FERMEE) {
+    return NextResponse.json({ error: "Cette page de paiement n'existe plus. Les offres sont sur /tarifs." }, { status: 410 })
+  }
   try {
     const stripeKey = process.env.STRIPE_SECRET_KEY
     if (!stripeKey) {

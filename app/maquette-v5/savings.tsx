@@ -3,6 +3,8 @@
 import { createContext, useContext, useState, useRef, type ReactNode } from 'react'
 import { Clock3, Info, X } from 'lucide-react'
 
+/** Pas de crédits sur le site (Kevin) : la colonne et le total en crédits ne sont plus rendus, le calcul reste. */
+const SHOW_CREDITS = false
 const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR')
 const duration = (m: number) => m < 60 ? m+' min' : Math.floor(m/60)+' h'+(m%60 ? ' '+String(m%60).padStart(2,'0') : '')
 const Defaults = { minutes: 4, hourly: 30, watch: 30 }
@@ -87,13 +89,13 @@ export function Savings({ ids }: { ids: string[] }) {
           </div>
         </>}
         <table className="w-full text-xs tabular-nums">
-          <thead><tr className="text-neutral-400"><th className="text-left">Tâche × volume</th><th>Min/u</th><th>€</th><th>Crédits</th></tr></thead>
+          <thead><tr className="text-neutral-400"><th className="text-left">Tâche × volume</th><th>Min/u</th><th>€</th>{SHOW_CREDITS && <th>Crédits</th>}</tr></thead>
           <tbody>{rows.map(r=><tr key={r.label} className="border-t border-white/10 text-center">
-            <td className="py-2 pr-1 text-left">{r.label} × {r.count}</td><td>{r.time}</td><td>{r.price?fmt(r.price):'–'}</td><td>{r.credits?fmt(r.credits):'–'}</td>
+            <td className="py-2 pr-1 text-left">{r.label} × {r.count}</td><td>{r.time}</td><td>{r.price?fmt(r.price):''}</td>{SHOW_CREDITS && <td>{r.credits?fmt(r.credits):''}</td>}
           </tr>)}</tbody>
         </table>
-        <p className="mt-4 text-sm font-bold">{fmt(credits)} crédits Empire estimés</p>
-        <p className="mt-2 text-xs leading-relaxed text-neutral-400">Veille sur 30 jours, avec une recherche par jour. Un tiret indique un coût non évalué. Montage à 50 €, post LinkedIn à 90 € et newsletter à 80 €. Le tarif horaire couvre uniquement la diffusion. Crédits selon l’offre, hors options.</p>
+        {SHOW_CREDITS && <p className="mt-4 text-sm font-bold">{fmt(credits)} crédits Empire estimés</p>}
+        <p className="mt-2 text-xs leading-relaxed text-neutral-400">Veille sur 30 jours, avec une recherche par jour. Une case vide indique un coût non évalué. Montage à 50 €, post LinkedIn à 90 € et newsletter à 80 €. Le tarif horaire couvre uniquement la diffusion.{SHOW_CREDITS && ' Crédits selon l’offre, hors options.'}</p>
       </div>
     </dialog>
   </>

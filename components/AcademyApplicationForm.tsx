@@ -990,8 +990,8 @@ export default function AcademyApplicationForm() {
                 <div className="space-y-2">
                   {[
                     { value: '0-400', label: fr ? 'Moins de 400€' : 'Less than €400', sub: '' },
-                    { value: '400-1000', label: '400€ – 1 000€', sub: '' },
-                    { value: '1000-2000', label: '1 000€ – 2 000€', sub: '' },
+                    { value: '400-1000', label: '400 € à 1 000 €', sub: '' },
+                    { value: '1000-2000', label: '1 000 € à 2 000 €', sub: '' },
                     { value: '2000+', label: fr ? 'Plus de 2 000€' : 'More than €2,000', sub: fr ? 'Tu vises un résultat sérieux' : "You're aiming for serious results" },
                   ].map(opt => (
                     <OptionCard
@@ -1017,7 +1017,7 @@ export default function AcademyApplicationForm() {
                 </h2>
                 <p className="text-sm text-neutral-400">
                   {fr
-                    ? "Pas besoin d'expérience - on veut juste savoir où tu en es."
+                    ? "Aucune expérience demandée : on veut juste savoir où tu en es."
                     : "No experience needed - we just want to know where you stand."}
                 </p>
               </div>
@@ -1028,7 +1028,7 @@ export default function AcademyApplicationForm() {
                 <div className="space-y-2">
                   {[
                     { value: 'non', label: fr ? 'Non, jamais' : 'No, never', sub: fr ? "C'est exactement le profil qu'on prend" : "That's exactly the profile we accept" },
-                    { value: 'oui_sans_preuve', label: fr ? 'Oui, un peu' : 'Yes, a little', sub: fr ? 'Quelques posts ou vidéos, sans vraie stratégie' : 'A few posts or videos, no real strategy' },
+                    { value: 'oui_sans_preuve', label: fr ? 'Oui, un peu' : 'Yes, a little', sub: fr ? 'Quelques posts ou vidéos, sans stratégie' : 'A few posts or videos, no strategy' },
                     { value: 'oui_preuve', label: fr ? 'Oui, régulièrement' : 'Yes, regularly', sub: fr ? "J'ai des résultats à montrer" : 'I have results to show' },
                   ].map(opt => (
                     <OptionCard

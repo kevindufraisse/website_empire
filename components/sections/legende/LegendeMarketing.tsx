@@ -27,7 +27,7 @@ const copy = {
   fr: {
     badge: 'Le studio de personal branding des dirigeants influents',
     title: ['Devenez une légende.', 'Et soyez payé pour ça.'],
-    intro: 'Travaillez avec les meilleurs content strategists francophones — et bientôt du monde. Kevin Dufraisse, #55 à l’influence LinkedIn en France, et des stratèges qui font au minimum 1 M de vues par mois.',
+    intro: 'Travaillez avec les meilleurs content strategists francophones, et bientôt du monde. Kevin Dufraisse, #55 à l’influence LinkedIn en France, et des stratèges qui font au minimum 1 M de vues par mois.',
     places: `${PLACES_LEFT} places restantes sur ${PLACES_TOTAL} avec Kevin`,
     // Les trois objections, de la plus fréquente à la moins fréquente : le temps, la caméra, ce que ça rapporte.
     objections: ['L’offre qui rentabilise votre visibilité, selon votre objectif : vendre, recruter, être visible. Ce que les agences de contenu ne font pas.', 'Une heure par semaine : votre iPhone et vos écouteurs.', 'Les contacts de chaque post, récupérés pour vous.'],
@@ -58,7 +58,7 @@ const copy = {
     plansNote: 'Même prestation pour tous : l’accompagnement se fait avec Kevin tant qu’il reste des places, sinon avec un Head of Content formé par lui.',
     plans: [
       { name: 'L’accompagnement 1-to-1', tagline: 'Nous faisons tout pour vous', price: '', per: '', note: 'Sur candidature · 12 mois', featured: `${PLACES_LEFT} places restantes sur ${PLACES_TOTAL} avec Kevin`,
-        items: ['Une interview par semaine, 1 h maximum — avec Kevin tant qu’il reste des places, sinon avec un Head of Content formé par lui', 'Vos sujets préparés chaque semaine à partir de votre marché et de vos concurrents', 'Posts LinkedIn, reels, vidéos YouTube longues et newsletter, écrits et montés par l’équipe', 'Publication chaque jour sur 7 réseaux, et vos meilleurs posts republiés', 'Liens suivis et réponses automatiques en DM Instagram pour récupérer vos contacts', 'Votre offre et votre tunnel de vente retravaillés', 'L’app Empire au complet et le live du lundi'], cta: 'Candidater', href: 'kevin' },
+        items: ['Une interview par semaine, 1 heure maximum, avec Kevin tant qu’il reste des places, sinon avec un Head of Content formé par lui', 'Vos sujets préparés chaque semaine à partir de votre marché et de vos concurrents', 'Posts LinkedIn, reels, vidéos YouTube longues et newsletter, écrits et montés par l’équipe', 'Publication chaque jour sur 7 réseaux, et vos meilleurs posts republiés', 'Liens suivis et réponses automatiques en DM Instagram pour récupérer vos contacts', 'Votre offre et votre tunnel de vente retravaillés', 'L’app Empire au complet et le live du lundi'], cta: 'Candidater', href: 'kevin' },
     ] as Plan[],
     clientsLabel: 'Ils nous ont confié leur image',
     selectTitle: `${PLACES_TOTAL} places par an avec Kevin. Nous refusons la plupart des candidatures.`,
@@ -69,7 +69,7 @@ const copy = {
   en: {
     badge: 'The personal branding studio for influential leaders',
     title: ['Become a legend.', 'And get paid for it.'],
-    intro: 'Work with the best French-speaking content strategists — and soon the world’s. Kevin Dufraisse, ranked #55 for LinkedIn influence in France, and strategists doing at least 1M views a month.',
+    intro: 'Work with the best French-speaking content strategists, and soon the world’s. Kevin Dufraisse, ranked #55 for LinkedIn influence in France, and strategists doing at least 1M views a month.',
     places: `${PLACES_LEFT} of ${PLACES_TOTAL} spots left with Kevin`,
     objections: ['The offer that makes your visibility pay, built for your goal: selling, recruiting, being seen. What content agencies don’t do.', 'One hour a week: your iPhone and your earbuds.', 'The contacts from every post, captured for you.'],
     apply: 'Apply · 2 min', seePrices: 'See the offer', advisory: 'Or book an advisory session with Kevin first',
@@ -99,7 +99,7 @@ const copy = {
     plansNote: 'Same service for everyone: you work with Kevin while spots remain, otherwise with a Head of Content he trained.',
     plans: [
       { name: 'The 1-to-1 program', tagline: 'We do everything for you', price: '', per: '', note: 'By application · 12 months', featured: `${PLACES_LEFT} spots left out of ${PLACES_TOTAL} with Kevin`,
-        items: ['One interview a week, 1 hour max — with Kevin while spots remain, otherwise with a Head of Content he trained', 'Your topics prepared every week from your market and competitors', 'LinkedIn posts, reels, long YouTube videos and newsletter, written and edited by the team', 'Published every day on 7 networks, your best posts republished', 'Tracked links and automatic Instagram DM replies to capture your contacts', 'Your offer and sales funnel reworked', 'The full Empire app and the Monday live'], cta: 'Apply', href: 'kevin' },
+        items: ['One interview a week, 1 hour max, with Kevin while spots remain, otherwise with a Head of Content he trained', 'Your topics prepared every week from your market and competitors', 'LinkedIn posts, reels, long YouTube videos and newsletter, written and edited by the team', 'Published every day on 7 networks, your best posts republished', 'Tracked links and automatic Instagram DM replies to capture your contacts', 'Your offer and sales funnel reworked', 'The full Empire app and the Monday live'], cta: 'Apply', href: 'kevin' },
     ] as Plan[],
     clientsLabel: 'They trusted us with their image',
     selectTitle: `${PLACES_TOTAL} spots a year with Kevin. We turn down most applications.`,

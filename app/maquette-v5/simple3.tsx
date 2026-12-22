@@ -504,7 +504,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
     <div className="mt-3 flex items-center justify-between px-1">
       <div><p className="text-[11px] text-neutral-400">Ventes via ce post</p><p className="text-[14px] font-bold">{step?'4 inscriptions':'Lien suivi'}</p></div>
       <motion.div initial={false} animate={{scale:step===1&&!still?[1,1.14,1]:1}} className="text-[29px] font-extrabold tracking-tight text-empire">
-        {step?<><Num to={600} run={step===1&&!still} ms={800}/> €</>:'—'}
+        {step?<><Num to={600} run={step===1&&!still} ms={800}/> €</>:'…'}
       </motion.div>
     </div>
     <div className={'relative mt-3 flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold '+(repeat?'bg-white/10 text-empire':'bg-empire text-black')}>

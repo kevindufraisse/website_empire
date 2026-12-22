@@ -82,7 +82,7 @@ export default function AcademyWhyViralitySection() {
           <p className="text-sm leading-relaxed text-neutral-300 md:text-base">
             {fr
               ? "Le marché de la creator economy est estimé à 313 Md$ en 2026 (Goldman Sachs). MrBeast recrute un Head of Viral Marketing. Les postes se paient entre 200K et 400K$/an. Le chiffre n'est pas le pitch - c'est la preuve que le métier existe déjà."
-              : "The creator economy is estimated at $313B in 2026 (Goldman Sachs). MrBeast is hiring a Head of Viral Marketing. Roles pay $200K–$400K/year. The number isn't the pitch - it's proof the job already exists."}
+              : "The creator economy is estimated at $313B in 2026 (Goldman Sachs). MrBeast is hiring a Head of Viral Marketing. Roles pay $200K to $400K/year. The number isn't the pitch - it's proof the job already exists."}
           </p>
         </div>
       </div>

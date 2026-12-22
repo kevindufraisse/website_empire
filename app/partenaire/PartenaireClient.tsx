@@ -177,7 +177,7 @@ export default function PartenaireClient() {
       <ExitFormatsPopup
         open={popupOpen}
         accent="academy"
-        title="Pas le temps de regarder les 22 minutes ?"
+        title="Tu n’as pas le temps de regarder les 22 minutes ?"
         subtitle="Le métier de partenaire, dans le format qui te va."
         readTitle={`Lire la version texte (${PARTNER_READ_MINUTES} min)`}
         readSub="Le script complet, scannable : le métier, les chiffres, le programme."
@@ -194,7 +194,7 @@ export default function PartenaireClient() {
           eventPrefix="partner_vsl_text"
           accent="academy"
           heading="La vidéo, en page écrite"
-          intro={`Les mêmes chiffres, les mêmes témoignages, le même programme — environ ${PARTNER_READ_MINUTES} minutes de lecture. Ta position est retenue : tu reprends où tu t’es arrêté.`}
+          intro={`Les mêmes chiffres, les mêmes témoignages, le même programme, environ ${PARTNER_READ_MINUTES} minutes de lecture. Ta position est retenue : tu reprends où tu t’es arrêté.`}
           renderCta={renderOpenHouseCta}
         />
       )}

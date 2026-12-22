@@ -520,7 +520,7 @@ export default function HeroBeforeAfter({ fr }: { fr: boolean }) {
                     className={`group/cell relative ${hideOnMobile} flex-col items-center justify-center overflow-hidden rounded-md border border-dashed border-white/[0.06] bg-white/[0.01] p-1`}
                   >
                     <span className="text-[12px] text-zinc-800 opacity-0 transition-opacity duration-200 group-data-[revealed=1]/cell:opacity-100">
-                      –
+                      ·
                     </span>
                   </div>
                 )

@@ -104,7 +104,7 @@ function ThankYouContent() {
             </p>
             <LoomEmbed
               id={videoId}
-              title={fromWaitlist ? 'Empire - le système' : (fr ? 'Bienvenue — prépare ton rendez-vous' : 'Welcome — prepare for your appointment')}
+              title={fromWaitlist ? 'Empire - le système' : (fr ? 'Bienvenue : prépare ton rendez-vous' : 'Welcome: prepare for your appointment')}
             />
             <div className="text-center mt-2">
               <a
