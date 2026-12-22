@@ -480,7 +480,7 @@ export function WelcomeEndFrame() { return <Stage p={P_SALES} still /> }
 
 // Kevin, 22 décembre 2026 : « j'ai pas compris les posts de vente, mieux un calendrier, et montrer qu'on peut mettre des
 // stories, des reels, des carrousels ». Le post qui a vendu est posé chaque semaine, dans chaque format, par un curseur.
-export const D_SALES = [1900, 1900, 1900, 1900, 3000]
+export const D_SALES = [1550, 1550, 1550, 1550, 3200]
 const SALES_FORMATS = [
   { key: 'story', label: 'Story', day: 0, Icon: CircleDot },
   { key: 'reel', label: 'Reel', day: 1, Icon: Film },
@@ -526,9 +526,20 @@ export function SalesScene({ play, onDone }: SceneProps) {
   const shots = own.length >= 4 ? own.slice(0,4) : KEVIN_SHOTS
   const photo = profile?.photo || own[0] || '/founders/kevin-ig.jpg'
   const name = profile?.name || 'Kevin Dufraisse'
-  const placed = still ? 4 : Math.min(4, step)
+  // Kevin, 22 décembre 2026 : « c'est mal synchro ». Le visuel reste jusqu'au moment où le curseur le dépose, et la case
+  // se remplit pile à ce moment-là, avec les ventes qu'il rapporte.
+  const [landedStep, setLanded] = useState(-1)
+  useEffect(() => {
+    if (!play || still || step > 3) return
+    const t = setTimeout(() => setLanded(step), 1000)
+    return () => clearTimeout(t)
+  }, [step, play, still])
+  const placed = still ? 4 : Math.min(4, step + (landedStep === step && step < 4 ? 1 : 0))
   const weekly = still || step >= 4
   const current = SALES_FORMATS[Math.min(3, step)]
+  const gone = landedStep === step && !weekly
+  const SALES_AT = [4, 6, 9, 11, 14]
+  const sales = SALES_AT[placed]
   return <div className="absolute inset-0 overflow-hidden bg-[#101114] px-3 pt-11 text-white">
     <div className="flex items-center gap-2">
       <img alt="" src={photo} className="h-9 w-7 rounded-md object-cover object-[50%_30%]"/>
@@ -538,7 +549,7 @@ export function SalesScene({ play, onDone }: SceneProps) {
     <div className="relative mt-1.5 flex h-[196px] items-center justify-center overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_40%,rgba(218,252,104,0.10),rgba(255,255,255,0.03)_70%)] ring-1 ring-white/10">
       {!weekly&&<motion.span key={'tag'+current.key} initial={still?false:{opacity:0,x:-8}} animate={{opacity:1,x:0}} className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[9.5px] font-semibold"><NetDot n={current.key==='linkedin'?'linkedin':'instagram'} size={12}/>{({story:'Story · lundi',reel:'Reel · mardi',carrousel:'Carrousel · jeudi',linkedin:'Post LinkedIn · vendredi'} as Record<string,string>)[current.key]}</motion.span>}
       <AnimatePresence mode="wait">
-        {!weekly&&<motion.div key={current.key} className="mt-5 h-[162px]" initial={still?false:{opacity:0,y:20,scale:.9}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:60,scale:.3}} transition={{duration:.35}}>
+        {!weekly&&!gone&&<motion.div key={current.key} className="mt-5 h-[162px]" initial={still?false:{opacity:0,y:20,scale:.9}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:90,scale:.2}} transition={{duration:.3}}>
           <SalesPreview kind={current.key} photo={shots[Math.min(3, step)]} avatar={photo} name={name}/>
         </motion.div>}
         {weekly&&<motion.div key="done" initial={still?false:{opacity:0,scale:.8}} animate={{opacity:1,scale:1}} className="flex flex-col items-center gap-2 text-center">
@@ -557,11 +568,13 @@ export function SalesScene({ play, onDone }: SceneProps) {
         return <div key={i} className={'relative rounded-lg bg-white/[0.06] pt-1 '+(row?'h-[64px]':'h-[64px]')}>
           <span className="block text-[9px]">{i+1}</span>
           {on&&fmt&&<motion.div initial={still?false:row===0?{y:-40,scale:.4,opacity:0}:{opacity:0,scale:.8}} animate={{y:0,scale:1,opacity:1}} transition={row===0?{type:'spring',stiffness:320,damping:20}:{delay:.15+f*.12,duration:.3}}><SalesThumb kind={fmt.key} photo={shots[f]}/></motion.div>}
-          {play&&!still&&row===0&&fmt&&step===f&&<Gesture agent={(['marie','theo','ines','hugo'] as const)[f]} carry={shots[f]} from={[138-(col*40+20),-150]} x={16} y={30} at={1.05} left={col>3} label={fmt.label}/>}
+          {play&&!still&&row===0&&fmt&&step===f&&<Gesture agent={(['marie','theo','ines','hugo'] as const)[f]} carry={shots[f]} from={[138-(col*40+20),-150]} x={16} y={30} at={1} left={col>3} label={fmt.label}/>}
+          {on&&fmt&&row===0&&placed===f+1&&!weekly&&!still&&<motion.span key={'pop'+f} initial={{opacity:0,y:4,scale:.6}} animate={{opacity:[0,1,1,0],y:[4,-14,-18,-22],scale:1}} transition={{duration:1.4,times:[0,.15,.7,1]}} className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-empire px-1.5 py-0.5 text-[9px] font-bold text-black">+{SALES_AT[f+1]-SALES_AT[f]} ventes</motion.span>}
         </div>})}
     </div>
-    <div className="mt-2.5 flex flex-wrap gap-1.5">
-      {SALES_FORMATS.map((fmt,i)=><motion.span key={fmt.key} initial={false} animate={{opacity:placed>i?1:.35}} className={'flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold '+(placed>i?'bg-empire text-black':'bg-white/10 text-white')}><fmt.Icon size={11}/>{fmt.label}</motion.span>)}
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="rounded-xl bg-white/[0.06] px-3 py-2"><p className="text-[10px] text-neutral-400">Ventes ce mois</p><p className="text-[20px] font-extrabold tabular-nums"><Num key={'v'+placed} to={sales} from={SALES_AT[Math.max(0,placed-1)]} run={!still&&placed>0} ms={600}/></p></div>
+      <div className="rounded-xl bg-empire/15 px-3 py-2 ring-1 ring-empire/30"><p className="text-[10px] text-neutral-300">Chiffre d’affaires</p><p className="text-[20px] font-extrabold tabular-nums text-empire"><Num key={'c'+placed} to={sales*150} from={SALES_AT[Math.max(0,placed-1)]*150} run={!still&&placed>0} ms={700}/> €</p></div>
     </div>
   </div>
 }
