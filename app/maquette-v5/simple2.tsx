@@ -14,7 +14,7 @@ import type { Net } from '../maquette-v2/ui'
 import { NetDot } from './scenes2'
 import { Avatar, Img, KEVIN, SpeedCtx, Typed, card, ease, useAfter, useSeq, useSteps, type SceneProps } from './phone'
 import { useProfile } from './profile'
-import { BURST5, BURST_ORIGIN, BURST_W, Boom, Flash, SHOTS3, ShotsFrame, useClipHook } from './chain'
+import { BURST5, BURST_ORIGIN, BURST_W, Boom, Flash, SHOTS3, ShotsFrame } from './chain'
 import { MeMedia, useMine } from './mine'
 
 const A = '/maquette-v5'
@@ -186,15 +186,13 @@ const JOBS_CLIP = 1
 const ROW = { x: (BUBBLE.left + 286 - BUBBLE.right) / 2 - BURST_ORIGIN.left, y: BUBBLE.top + 10 + (THUMB.w * 16) / 9 / 2 - BURST_ORIGIN.top }
 
 /** Un clip de l'éclat qui devient une miniature propre : ses textes s'effacent quand il rapetisse. */
-function Clip({ b, i, small, hot = false }: { b: (typeof BURST5)[number]; i: number; small: boolean; hot?: boolean }) {
-  const hook = useClipHook(b, i)
-  const { filmed } = useMine()
+function Clip({ b, small, hot = false }: { b: (typeof BURST5)[number]; i: number; small: boolean; hot?: boolean }) {
   return (
     <div className={`relative aspect-[9/16] overflow-hidden rounded-lg bg-[#141414] shadow-[0_10px_24px_rgba(0,0,0,0.35)] transition-shadow duration-300 ${hot ? 'ring-[6px] ring-[#dafc68]' : 'ring-1 ring-white/20'}`}>
-      <MeMedia i={i} src={b.vid} poster={b.img} />
+      <video src={b.vid} poster={b.img} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover" />
       <motion.div initial={false} animate={{ opacity: small ? 0 : 1 }} transition={{ duration: 0.25 }}>
-        <span className="absolute inset-x-1 top-[12%] rounded-[4px] bg-white px-1 py-[2px] text-center text-[9px] md:text-[7.5px] font-bold leading-tight text-neutral-900">{hook}</span>
-        {!filmed && <span className="absolute inset-x-0.5 bottom-[16%] text-center text-[10px] md:text-[8.5px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">{b.sub[0]} <span className="text-[#dafc68]">{b.sub[1]}</span></span>}
+        <span className="absolute inset-x-1 top-[12%] rounded-[4px] bg-white px-1 py-[2px] text-center text-[9px] md:text-[7.5px] font-bold leading-tight text-neutral-900">{b.hook}</span>
+        <span className="absolute inset-x-0.5 bottom-[16%] text-center text-[10px] md:text-[8.5px] font-extrabold uppercase leading-tight text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">{b.sub[0]} <span className="text-[#dafc68]">{b.sub[1]}</span></span>
       </motion.div>
     </div>
   )
