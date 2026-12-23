@@ -5,8 +5,8 @@
 
 export type OfferId = 'idees' | 'vues' | 'clients'
 export type ClientsTier = 499 | 799
-/** Kevin, 23 décembre 2026 : l'offre à 799 € n'est plus proposée, la page Tarifs et la fenêtre des offres montrent 499 €. true remet le choix. */
-const MONTRER_799: boolean = false
+/** Kevin, 23 décembre 2026 : sur le site, le choix 499 / 799 € reste en haut de l'offre (l'app, elle, ne montre que 199 et 499 €). false le retire. */
+const MONTRER_799: boolean = true
 
 export type OfferRow = { label: string; desc: string }
 export type Offer = {
