@@ -79,10 +79,25 @@ export const PROFILE_KEY = 'empire_v5_profile'
  * recharger la page ou revenir ne relance rien. Une valeur vide n'est jamais gardée.
  */
 const STORE_PREFIX = 'empire_v5_cache:'
+/** Une analyse gardée sert une semaine : revenir sur le site ne relance rien et ne rejoue aucun chargement. */
+export const KEEP_MS = 7 * 24 * 3600 * 1000
+/**
+ * Les images d'Instagram, TikTok et LinkedIn portent leur date de fin dans leur adresse (1 à 4 jours après la lecture).
+ * Quand plus d'un quart ne s'ouvre plus, on relit ; avant, ça ne servirait à rien.
+ */
+export function mediaExpired(v: unknown, now = Date.now()): boolean {
+  let text = JSON.stringify(v ?? null)
+  for (let i = 0; i < 2; i++) text = text.replace(/%25/g, '%').replace(/%3D/gi, '=').replace(/%26/g, '&').replace(/%3F/gi, '?')
+  const ends = [
+    ...Array.from(text.matchAll(/[?&]oe=([0-9a-f]{8})(?![0-9a-f])/gi), (m) => parseInt(m[1], 16)),
+    ...Array.from(text.matchAll(/[?&](?:x-expires|e)=(\d{10})(?!\d)/g), (m) => Number(m[1])),
+  ]
+  return ends.length > 0 && ends.filter((t) => t * 1000 < now).length * 4 > ends.length
+}
 export function cacheGet<T>(key: string, maxAgeMs: number): T | null {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_PREFIX + key) || 'null') as { at: number; v: T } | null
-    return raw && Date.now() - raw.at < maxAgeMs ? raw.v : null
+    return raw && Date.now() - raw.at < maxAgeMs && !mediaExpired(raw.v) ? raw.v : null
   } catch {
     return null
   }
@@ -98,7 +113,6 @@ export function cacheSet<T>(key: string, v: T) {
     } catch { /* tant pis : la valeur vaut pour cette visite */ }
   }
 }
-const DAY = 24 * 3600 * 1000
 
 export function loadProfile(): Profile | null {
   try {
@@ -202,7 +216,7 @@ export async function fetchReel(url: string, signal?: AbortSignal): Promise<Reel
 /** Les reels du mois qui percent sur un sujet, les plus vus d'abord (12 au plus). Vide si rien. */
 export async function fetchViral(q: string, signal?: AbortSignal): Promise<Reel[]> {
   const key = `viral:${q.trim().toLowerCase()}`
-  const kept = cacheGet<Reel[]>(key, DAY / 2)
+  const kept = cacheGet<Reel[]>(key, KEEP_MS)
   if (kept?.length) return kept
   try {
     const r = await fetch(`/api/maquette/viral?q=${encodeURIComponent(q.trim())}`, { signal })
@@ -219,7 +233,7 @@ export async function fetchViral(q: string, signal?: AbortSignal): Promise<Reel[
 /** Plusieurs sujets en une seule requête (le navigateur garde ses connexions pour les images). */
 export async function fetchViralMany(qs: string[], signal?: AbortSignal): Promise<Reel[][]> {
   if (qs.length < 2) return Promise.all(qs.map((q) => fetchViral(q, signal)))
-  const kept = qs.map((q) => cacheGet<Reel[]>(`viral:${q.trim().toLowerCase()}`, DAY / 2))
+  const kept = qs.map((q) => cacheGet<Reel[]>(`viral:${q.trim().toLowerCase()}`, KEEP_MS))
   if (kept.every((x) => x?.length)) return kept as Reel[][]
   try {
     const r = await fetch(`/api/maquette/viral?${qs.map((q) => `q=${encodeURIComponent(q.trim())}`).join('&')}`, { signal })
@@ -285,11 +299,16 @@ export type InsightState = {
 /** L'analyse rapide : sa niche et ses recherches de concurrents, avant l'analyse complète. */
 export type QuickNiche = { niche: string; tagline?: string; audience?: string; competitorQueries: string[] }
 export async function fetchQuickNiche(net: ProfileNet, handle: string, signal?: AbortSignal): Promise<QuickNiche | null> {
+  const key = `niche:${net}:${handle.toLowerCase()}`
+  const kept = cacheGet<QuickNiche>(key, KEEP_MS)
+  if (kept?.competitorQueries?.length) return kept
   try {
     const r = await fetch(`/api/maquette/niche?net=${net}&handle=${encodeURIComponent(handle)}`, { signal })
     if (!r.ok) return null
     const j = (await r.json()) as { niche?: QuickNiche | null }
-    return j?.niche && Array.isArray(j.niche.competitorQueries) ? j.niche : null
+    if (!j?.niche || !Array.isArray(j.niche.competitorQueries)) return null
+    if (j.niche.competitorQueries.length) cacheSet(key, j.niche)
+    return j.niche
   } catch {
     return null
   }
@@ -297,7 +316,7 @@ export async function fetchQuickNiche(net: ProfileNet, handle: string, signal?: 
 
 export async function fetchInsight(net: ProfileNet, handle: string, postId: string | undefined, signal?: AbortSignal): Promise<{ insight: Insight | null; postId?: string }> {
   const key = `insight2:${net}:${handle.toLowerCase()}:${postId || ''}`
-  const kept = cacheGet<{ insight: Insight; postId?: string }>(key, DAY)
+  const kept = cacheGet<{ insight: Insight; postId?: string }>(key, KEEP_MS)
   if (kept?.insight) return kept
   try {
     const r = await fetch(`/api/maquette/insight?net=${net}&handle=${encodeURIComponent(handle)}${postId ? `&post=${encodeURIComponent(postId)}` : ''}`, { signal })
@@ -326,7 +345,7 @@ export type LinkedInViral = { url: string; text: string; likes: number; comments
 
 async function fetchLinkedInViral(q: string): Promise<LinkedInViral[]> {
   const key = `liviral:${q.trim().toLowerCase()}`
-  const kept = cacheGet<LinkedInViral[]>(key, DAY / 2)
+  const kept = cacheGet<LinkedInViral[]>(key, KEEP_MS)
   if (kept?.length) return kept
   try {
     const r = await fetch(`/api/maquette/linkedin-viral?q=${encodeURIComponent(q.trim())}`)
@@ -403,7 +422,7 @@ export function useNicheRemakes(url: string | null | undefined, niche: string): 
   useEffect(() => {
     if (!url) { setList([]); return }
     let alive = true
-    const kept = cacheGet<Remake[]>(`remakes:${key}`, DAY)
+    const kept = cacheGet<Remake[]>(`remakes:${key}`, KEEP_MS)
     if (kept?.length) { setList(kept); return }
     let pr = nicheRemakesMem.get(key)
     if (!pr) {
