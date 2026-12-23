@@ -28,7 +28,8 @@ const nextConfig = {
       },
       // Vieilles pages (Kevin, 23 décembre 2026 : « des trucs partout sur le site qui sont plus à jour »).
       // Le code reste dans app/ : retirer une ligne ici rouvre la page.
-      // /partenaire reste ouverte : 834 visiteurs en 30 jours (Amplitude), à décider avec Kevin.
+      // L'Academy se rejoint sur candidature (Kevin, 23 décembre 2026) : la vidéo annonçait « entre 500 et 700 € ». 834 visiteurs en 30 jours.
+      { source: '/partenaire', destination: '/academy', permanent: false },
       { source: '/order', destination: '/join-us', permanent: false },
       { source: '/decouverte', has: [{ type: 'query', key: 'offer', value: 'legende' }], destination: '/legende', permanent: false },
       { source: '/decouverte', destination: '/join-us', permanent: false },
