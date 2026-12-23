@@ -937,6 +937,8 @@ function FeaturePhone({ line, scale, active }: { line: Line; scale?: number; bet
   const onDone = () => {
     if (!playRef.current || still) return
     lastDone = line.id
+    // « Cloner une image » finit sur ton visage et y reste : rejouer remontrait l'inconnu flouté. Elle repart quand on y revient.
+    if (line.id === 'image') return
     if (replay.current !== null) window.clearTimeout(replay.current)
     replay.current = window.setTimeout(() => {
       replay.current = null
