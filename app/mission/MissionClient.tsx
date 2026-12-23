@@ -11,7 +11,8 @@ import TeamSection from './TeamSection'
  * Le classement est celui du certificat Favikon (public/community/kevin-favikon.webp) : 55ᵉ, pas « top 50 ».
  * Les vues : « plus de 100 millions, ça fait 4 ans que je travaille sur ça » (Kevin, 23 décembre 2026). Son chiffre :
  * son compte Empire n'en compte que 2,9 M, sur environ 90 jours et presque sans LinkedIn.
- * Les dessins (public/mission) reprennent le style BD de public/app-illustrations. Kevin : sa vraie photo d'un côté, la BD de l'autre.
+ * Les dessins (public/mission) reprennent le style BD de public/app-illustrations. Pour Kevin : son image Favikon, qui montre déjà ses
+ * deux classements (son choix, 23 décembre 2026). Le portrait mi-photo mi-BD est dans docs/archives.
  */
 const COPY = {
   fr: {
@@ -43,10 +44,8 @@ const COPY = {
     figures: [
       ['+ 3 M€', 'générés en ligne'],
       ['+ 100 M', 'de vues en 4 ans'],
-      ['N° 1', 'en France en growth et lead gen'],
-      ['55ᵉ', 'créateur LinkedIn en France'],
     ],
-    source: 'Voir le classement Favikon, février 2025',
+    ranking: 'Classement Favikon, février 2025 : Kevin Dufraisse, n° 1 en France en growth et lead gen, 55ᵉ créateur LinkedIn en France',
     analyze: 'Analyser mon compte',
     pricing: 'Voir les tarifs',
   },
@@ -77,10 +76,8 @@ const COPY = {
     figures: [
       ['€3M+', 'generated online'],
       ['100M+', 'views in 4 years'],
-      ['#1', 'in France for growth and lead gen'],
-      ['#55', 'LinkedIn creator in France'],
     ],
-    source: 'See the Favikon ranking, February 2025',
+    ranking: 'Favikon ranking, February 2025: Kevin Dufraisse, #1 in France for growth and lead gen, #55 LinkedIn creator in France',
     analyze: 'Analyze my account',
     pricing: 'See pricing',
   },
@@ -138,8 +135,8 @@ export default function MissionClient() {
         </section>
 
         <section className="mt-24 grid overflow-hidden rounded-3xl border border-white/10 bg-white/[0.02] md:mt-36 md:grid-cols-[0.8fr_1.2fr]">
-          <div className="relative aspect-square md:aspect-auto md:min-h-[440px]">
-            <Image src="/mission/kevin-bd.webp" alt="Kevin Dufraisse" fill sizes="(max-width: 768px) 100vw, 440px" className="object-cover" />
+          <div className="relative aspect-[1230/1482]">
+            <Image src="/mission/favikon.webp" alt={c.ranking} fill sizes="(max-width: 768px) 100vw, 440px" className="object-cover" />
           </div>
           <div className="flex flex-col justify-center p-6 md:p-12">
             <p className="text-pretty text-xl font-medium leading-snug md:text-2xl">{c.kevin}</p>
@@ -153,7 +150,6 @@ export default function MissionClient() {
                 </div>
               ))}
             </dl>
-            <a href="/community/kevin-favikon.webp" target="_blank" rel="noreferrer" className="mt-7 self-start text-[13px] text-neutral-400 underline underline-offset-4 hover:text-white">{c.source}</a>
           </div>
         </section>
 
