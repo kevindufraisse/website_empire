@@ -40,7 +40,7 @@ import { D_MCP, D_NETS, D_RECYCLE, D_SHOOT, D_TRIAL, McpScene, NetworksScene, Re
 import { NetDot } from './scenes2'
 import {
   type AutoCompetitor, type CompetitorsState, type Profile, CompetitorsProvider, EXAMPLE_COMPETITORS, EXAMPLE_PROFILE, NicheAsk, ProfileProvider,
-  fetchInsight, fetchProfile, fetchQuickNiche, warmProfile, findCompetitors, fmtViews, InsightProvider, loadProfile, needsNiche, saveProfile,
+  fetchInsight, fetchProfile, fetchQuickNiche, warmProfile, findCompetitors, fmtViews, InsightProvider, KEEP_MS, loadProfile, mediaExpired, needsNiche, saveProfile,
   type Insight, type InsightState, type QuickNiche, type Reel, useInsight, useCompetitors, useProfile,
 } from './profile'
 
@@ -1382,6 +1382,17 @@ function Shell() {
     const el = document.getElementById('scan-anchor')
     if (el && Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 0.6) el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
   })
+  /** Un profil gardé trop vieux (une semaine, ou images périmées) est relu en fond, sans rien effacer ni relancer à l'écran. */
+  const refreshKept = (p: Profile) => {
+    if (Date.now() - (p.fetchedAt || 0) < KEEP_MS && !mediaExpired(p)) return
+    const req = ++profileReq.current
+    fetchProfile(p.net, p.handle).then((np) => {
+      if (!np || req !== profileReq.current) return
+      saveProfile(np)
+      // Même `fetchedAt` à l'écran : c'est lui qui relance l'analyse et la recherche des concurrents.
+      setProfile({ ...np, fetchedAt: p.fetchedAt })
+    })
+  }
   // Le compte reste sur cet appareil : en revenant, la personne se retrouve reliée.
   useEffect(() => {
     const a = loadAccount()
@@ -1389,11 +1400,7 @@ function Shell() {
     const p = loadProfile()
     if (a && p && a.net === p.net && p.handle.toLowerCase() === a.handle.toLowerCase()) {
       setProfile(p); openOffer(a.handle)
-      // Un profil gardé depuis plus de 6 h est relu en fond : ses vues et ses posts ont bougé.
-      if (Date.now() - (p.fetchedAt || 0) > 6 * 3600 * 1000) {
-        const req = ++profileReq.current
-        fetchProfile(a.net, a.handle).then((np) => { if (np && req === profileReq.current) { setProfile(np); saveProfile(np) } })
-      }
+      refreshKept(p)
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const go = (a: Account | null, scroll = true) => {
@@ -1403,10 +1410,10 @@ function Shell() {
     try { if (a) localStorage.setItem(ACC_KEY, JSON.stringify(a)); else localStorage.removeItem(ACC_KEY) } catch { /* stockage refusé : le compte vaut pour cette visite */ }
     // On va lire son compte. Une réponse d'un @ précédent, arrivée en retard, est ignorée.
     const req = ++profileReq.current
-    // Le même compte, lu il y a moins de 6 h : on le reprend tel quel, sans relancer de recherche.
+    // Le même compte, déjà lu sur cet appareil : on le reprend tel quel, sans relancer de recherche.
     const kept = a ? loadProfile() : null
-    if (a && kept && kept.handle.toLowerCase() === a.handle.toLowerCase() && kept.net === a.net && Date.now() - (kept.fetchedAt || 0) < 6 * 3600 * 1000) {
-      setProfile(kept); setProfileLoading(false); openOffer(a.handle)
+    if (a && kept && kept.handle.toLowerCase() === a.handle.toLowerCase() && kept.net === a.net) {
+      setProfile(kept); setProfileLoading(false); openOffer(a.handle); refreshKept(kept)
       if (scroll) bringScan()
       return
     }

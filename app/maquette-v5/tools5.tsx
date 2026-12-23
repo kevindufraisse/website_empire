@@ -15,7 +15,7 @@ import { PLANS5, euro, type Ask, type Plan5Id } from './gates'
 import { ALL_NETS, NetIcon, type Net } from '../maquette-v2/ui'
 import {
   type AutoCompetitor, type Profile, type ProfileNet, type ProfilePost, type Reel,
-  EXAMPLE_COMPETITORS, EXAMPLE_PROFILE, NicheAsk, cacheGet, cacheSet, ladderFor, fmtStat, scoreFor, unitOf, usesReactions, captionedPosts, fetchProfile, fetchReel, fetchViral, fmtViews, realJob, shortCaption, slugOf, thresholdFor, useCompetitors, useInsight, useProfile, useViral,
+  EXAMPLE_COMPETITORS, EXAMPLE_PROFILE, KEEP_MS, NicheAsk, cacheGet, cacheSet, ladderFor, fmtStat, scoreFor, unitOf, usesReactions, captionedPosts, fetchProfile, fetchReel, fetchViral, fmtViews, realJob, shortCaption, slugOf, thresholdFor, useCompetitors, useInsight, useProfile, useViral,
 } from './profile'
 import { FORMAT_LIFTS, MEASURED, TITLE_EFFECTS, analyzeCaption, captionFeatures, estimateViews, fmtLift, median, roundNice, type Estimate, type FormatKey, type Reason } from './insight'
 
@@ -1416,7 +1416,7 @@ function useReelRemakes(url: string | null, niche: string) {
   useEffect(() => {
     if (!url) return
     let alive = true
-    const kept = cacheGet<AiRemake[]>(`remakes:${key}`, 24 * 3600 * 1000)
+    const kept = cacheGet<AiRemake[]>(`remakes:${key}`, KEEP_MS)
     if (kept?.length) { setSt({ key, list: kept, loading: false }); return }
     setSt({ key, list: [], loading: true })
     let pr = remakesMem.get(key)

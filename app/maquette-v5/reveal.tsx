@@ -119,15 +119,18 @@ export function LiveReveal({ profile, loading, tagline, onMonth, onSee, onReady 
   const what = (tagline || ins.value?.tagline || ins.value?.niche || comp.niche || '').trim()
   // Un profil déjà en cache se révèle rapidement. Le chargement réel garde la priorité.
   const still = useMotionPreference()
-  const [tick, setTick] = useState(0)
+  // Déjà là au premier affichage : il revient, on ne rejoue pas la lecture. Relu en fond : on ne la rejoue pas non plus.
+  const known = useRef(!!profile)
+  const [tick, setTick] = useState(profile ? 3 : 0)
+  const who = profile ? `${profile.net}:${profile.handle}` : ''
   useEffect(() => {
-    if (!profile) { setTick(0); return }
-    if (still) { setTick(3); return }
+    if (!who) { known.current = false; setTick(0); return }
+    if (still || known.current) { setTick(3); return }
     setTick(1)
     const second = setTimeout(() => setTick(2), 350)
     const third = setTimeout(() => setTick(3), 750)
     return () => { clearTimeout(second); clearTimeout(third) }
-  }, [profile, still])
+  }, [who, still])
   const readDone = !!profile && tick >= 1
   const whatDone = readDone && tick >= 2 && (!!what || (!ins.loading && !loading))
   const compDone = whatDone && tick >= 3 && !comp.loading
