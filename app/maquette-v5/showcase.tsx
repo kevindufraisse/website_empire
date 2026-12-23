@@ -91,6 +91,20 @@ function useReady(pool: Reel[], on: boolean) {
   return pool.filter(r => r.thumb && (r.thumb.startsWith(A) || ok[r.thumb]))
 }
 
+/** L'instant du clic dans chaque étape de sélection, en secondes. */
+const CLICK = .75
+
+/** Vrai `ms` après le début de l'étape `key` ; repart à faux à chaque étape. */
+function useAfter(on: boolean, ms: number, key: number) {
+  const [at, setAt] = useState(-1)
+  useEffect(() => {
+    if (!on) return
+    const t = setTimeout(() => setAt(key), ms)
+    return () => clearTimeout(t)
+  }, [on, ms, key])
+  return at === key
+}
+
 /**
  * La recherche virale (Kevin, 22 décembre 2026 : « sans le chat au début, juste les affiches des reels, ensuite ça se met
  * dans un chat et tu suis le compte », « il y a trop d'infos », « quand c'est pas une vidéo on comprend pas »).
@@ -103,7 +117,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   const tt=useTikTok(query,play)
   const still = useMotionPreference()
   // 0 les affiches arrivent · 1-3 coche · 4 les trois glissent dans le chat · 5 Empire répond · 6 on suit · 7 suivi
-  const step = useSteps([1500,680,620,900,1500,1500,1500,2800],play,onDone)
+  const step = useSteps([1300,1150,1000,1250,1500,1500,1700,2800],play,onDone)
   const phase = still ? 7 : play ? step : 0
   // Sans compte ajouté, les images enregistrées : les vignettes en direct ne s'affichaient pas toujours.
   const live = useReady(profile ? distinctCreators([...reels,...tt],profile.handle) : [], play)
@@ -121,6 +135,11 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   const creator = winners.find(r=>r.video)||first
   const compact = new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1})
   const chat = phase>=4
+  // La coche tombe quand le curseur clique, pas avant.
+  const clicked = useAfter(play&&phase>=1&&phase<=3,CLICK*1000,phase)
+  // Kevin, 23 décembre 2026 : « les curseurs sont pas assez visibles, ils se cachent entre les trucs ». Le curseur vivait dans
+  // l'affiche, qui coupait tout ce qui dépasse. Un seul curseur, au-dessus du mur, passe d'une affiche à la suivante.
+  const spot = (rank:number) => { const i=wall.indexOf(winners[rank]); return {x:i%4*25+.8+23.4*.5,y:Math.floor(i/4)*50+.8+48.4*.45} }
   // Dans le chat, les affiches prennent toute la place que les messages (212 px) leur laissent, au format d'un reel.
   const box=useRef<HTMLDivElement>(null)
   const [size,setSize]=useState({w:440,h:480})
@@ -129,7 +148,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
   const followed = phase>=7
   return <div ref={box} className="ec" data-step={phase}>
     {wall.map((reel,i)=>{
-      const rank=winners.indexOf(reel), kept=rank>=0, picked=kept&&phase>=rank+1
+      const rank=winners.indexOf(reel), kept=rank>=0, picked=kept&&(phase>rank+1||phase===rank+1&&(still||clicked))
       const inWall={left:i%4*25+.8+'%',top:Math.floor(i/4)*50+.8+'%',width:'23.4%',height:'48.4%'}
       const inChat={left:97-(3-rank)*posterW-(2-rank)*1.1+'%',top:'3%',width:posterW+'%',height:posterH/size.h*100+'%'}
       return <motion.div key={i} className={'ec-cell'+(picked?' is-picked':'')} initial={still?false:{opacity:0,scale:.86,...inWall}}
@@ -139,9 +158,13 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
         <span className="ec-net"><NetIcon n={reel.net}/></span>
         {picked&&<motion.span initial={still?false:{scale:0}} animate={{scale:1}} transition={spring} className="ec-tick"><Check size={12} strokeWidth={3}/></motion.span>}
         <b className="ec-views">{compact.format(reel.views)}<span> vues</span></b>
-        {play&&kept&&phase===rank+1&&<Gesture quick x="56%" y="52%" at={.42} left={i%4>=2} agent={(['theo','ines','marc'] as const)[rank]} from={[rank===0?-90:65,rank===1?80:-65]}/>}
       </motion.div>
     })}
+    {play&&!still&&phase>=1&&phase<=3&&(()=>{
+      const to=spot(phase-1), prev=phase>1?spot(phase-2):null
+      return <Gesture key={phase} big hold={!!prev} dur={.7} agent="ines" at={CLICK} x={to.x+'%'} y={to.y+'%'} left={to.x>60}
+        from={prev?[(prev.x-to.x)*size.w/100,(prev.y-to.y)*size.h/100]:[size.w*.2,size.h*.55]}/>
+    })()}
     {chat&&<div className="ec-talk">
       <motion.p initial={still?false:{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{...smooth,delay:still?0:.6}} className="ec-me">Ajoute-les à mes idées</motion.p>
       {phase>=5&&<motion.p initial={still?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={smooth} className="ec-bot"><span className="ec-logo">E</span>C’est fait. Tu veux suivre ce compte ?</motion.p>}
@@ -149,7 +172,7 @@ export function SearchShowcase({ play, onDone }: { play: boolean; onDone: () => 
         <img alt="" src={creator.authorPhoto||creator.thumb} onError={e=>{if(e.currentTarget.getAttribute('src')!==creator.thumb)e.currentTarget.src=creator.thumb}}/>
         <b>@{creator.author}</b>
         <span className="ec-btn" data-done={followed}>{followed?<><Check size={14} strokeWidth={3}/>Suivi</>:'Suivre'}
-          {play&&!still&&phase===6&&<Gesture x="50%" y="55%" at={1.3} left agent="hugo" from={[-90,-60]}/>}
+          {play&&!still&&phase===6&&<Gesture big x="50%" y="45%" at={1.2} left agent="ines" from={[-130,-110]}/>}
         </span>
       </motion.div>}
     </div>}

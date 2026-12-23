@@ -101,8 +101,8 @@
   border-radius: 16px;
   background: #26272b;
 }
-.ec-follow img { width: 42px; height: 42px; flex: none; border-radius: 50%; object-fit: cover; }
-.ec-follow b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.ec-follow > img { width: 42px; height: 42px; flex: none; border-radius: 50%; object-fit: cover; }
+.ec-follow > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .ec-btn {
   position: relative;
   display: inline-flex;
