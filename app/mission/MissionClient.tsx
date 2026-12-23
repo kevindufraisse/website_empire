@@ -9,8 +9,9 @@ import TeamSection from './TeamSection'
 /**
  * La mission, dictée par Kevin le 23 décembre 2026. The Family : ses mots de la page vidéo (vslScript.tsx).
  * Le classement est celui du certificat Favikon (public/community/kevin-favikon.webp) : 55ᵉ, pas « top 50 ».
- * Les vues : 2 912 196, comptées dans son compte Empire le 23 décembre 2026 sur ses 7 réseaux.
- * Les dessins (public/mission) reprennent le style BD de public/app-illustrations. Aucun ne montre une vraie personne.
+ * Les vues : « plus de 100 millions, ça fait 4 ans que je travaille sur ça » (Kevin, 23 décembre 2026). Son chiffre :
+ * son compte Empire n'en compte que 2,9 M, sur environ 90 jours et presque sans LinkedIn.
+ * Les dessins (public/mission) reprennent le style BD de public/app-illustrations. Kevin : sa vraie photo d'un côté, la BD de l'autre.
  */
 const COPY = {
   fr: {
@@ -41,7 +42,7 @@ const COPY = {
     kevin: 'Le contenu m’a permis de trouver ma liberté et de vendre mes produits. Je veux que tu puisses faire pareil.',
     figures: [
       ['+ 3 M€', 'générés en ligne'],
-      ['+ 2,9 M', 'de vues sur mes réseaux'],
+      ['+ 100 M', 'de vues en 4 ans'],
       ['N° 1', 'en France en growth et lead gen'],
       ['55ᵉ', 'créateur LinkedIn en France'],
     ],
@@ -75,7 +76,7 @@ const COPY = {
     kevin: 'Content let me find my freedom and sell my products. I want you to be able to do the same.',
     figures: [
       ['€3M+', 'generated online'],
-      ['2.9M+', 'views on my networks'],
+      ['100M+', 'views in 4 years'],
       ['#1', 'in France for growth and lead gen'],
       ['#55', 'LinkedIn creator in France'],
     ],
@@ -138,7 +139,7 @@ export default function MissionClient() {
 
         <section className="mt-24 grid overflow-hidden rounded-3xl border border-white/10 bg-white/[0.02] md:mt-36 md:grid-cols-[0.8fr_1.2fr]">
           <div className="relative aspect-square md:aspect-auto md:min-h-[440px]">
-            <Image src="/mission/kevin.webp" alt="Kevin Dufraisse" fill sizes="(max-width: 768px) 100vw, 440px" className="object-cover" />
+            <Image src="/mission/kevin-bd.webp" alt="Kevin Dufraisse" fill sizes="(max-width: 768px) 100vw, 440px" className="object-cover" />
           </div>
           <div className="flex flex-col justify-center p-6 md:p-12">
             <p className="text-pretty text-xl font-medium leading-snug md:text-2xl">{c.kevin}</p>
