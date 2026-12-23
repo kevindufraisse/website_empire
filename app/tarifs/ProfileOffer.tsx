@@ -56,6 +56,13 @@ export function ProfileOffer({
         <p className="mt-3 max-w-lg text-pretty leading-snug text-neutral-300">{benefits[focus.key]}</p>
       </div>
       <div>
+        {!gone && (
+          <p className="mb-2 flex flex-wrap items-baseline gap-x-2">
+            <b className="text-[2.2rem] font-bold leading-none">{base.price}&nbsp;€</b>
+            <s className="text-lg text-neutral-500">499&nbsp;€</s>
+            <span className="text-sm text-neutral-300">les 7 premiers jours</span>
+          </p>
+        )}
         <p className="mb-3 text-sm text-neutral-200">
           {gone
             ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}${base.name} : ${base.price}\u00a0€/mois. Sans engagement.${target.id !== 'idees' ? ` Cette fonction est incluse dans ${target.name}.` : ''}`

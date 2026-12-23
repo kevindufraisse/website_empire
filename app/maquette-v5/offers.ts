@@ -26,7 +26,7 @@ export const OFFERS: readonly Offer[] = [
     rows: [
       { label: 'Ce qui marche dans ta niche', desc: 'Repère les sujets qui attirent déjà des vues et garde les meilleurs pour tes prochains Reels.' },
       { label: 'Envoie tes idées à Empire', desc: 'Envoie un vocal, un lien ou une capture d’écran. Retrouve tout dans « Mes idées » au moment de filmer.' },
-      { label: 'Copier un reel viral', desc: 'Reprends le script et les coupes d’un Reel qui a marché pour gagner du temps au montage.' },
+      { label: 'Copier un reel viral', desc: 'Reprends le script et les coupes d’un Reel à 1 million de vues pour gagner du temps au montage.' },
       { label: 'Tes idées en formats viraux', desc: 'Teste une question, un classement ou un débat sans chercher un nouveau sujet.' },
       { label: 'Clone IA', desc: 'Apparais dans une vidéo sans avoir à refaire une prise.' },
     ],
@@ -227,7 +227,7 @@ export function clearPrefillEmail() {
 export const analysisHref = (account: string) => `/?compte=${encodeURIComponent(account.trim())}`
 
 /** Les actions de l'analyse : chacune est une ligne d'une offre (ou de la bande « Ce qui change »). */
-export type ActionKey = 'copy' | 'clone' | 'format' | 'reaction' | 'watch' | 'cascade' | 'repost' | 'trial' | 'nets' | 'welcome' | 'keyword' | 'sales' | 'mail' | 'long' | 'link' | 'shoot' | 'api'
+export type ActionKey = 'copy' | 'clone' | 'format' | 'reaction' | 'watch' | 'cascade' | 'repost' | 'trial' | 'nets' | 'welcome' | 'keyword' | 'sales' | 'mail' | 'long' | 'link' | 'shoot' | 'api' | 'search' | 'face'
 export const ACTION_FEATURE: Record<ActionKey, { offer: OfferId; row?: string; change?: string }> = {
   copy: { offer: 'idees', row: 'Copier un reel viral' },
   clone: { offer: 'idees', row: 'Clone IA' },
@@ -246,6 +246,8 @@ export const ACTION_FEATURE: Record<ActionKey, { offer: OfferId; row?: string; c
   link: { offer: 'vues', change: 'Liens suivis' },
   shoot: { offer: 'vues', row: 'Shooting photo IA' },
   api: { offer: 'vues', row: 'API Empire' },
+  search: { offer: 'idees', row: 'Ce qui marche dans ta niche' },
+  face: { offer: 'idees', row: 'Clone IA' },
 }
 /** L'outil ouvert sur la page d'accueil (son id), et l'action qu'il lance dans les offres. */
 const TOOL_ACTION: Record<string, ActionKey> = { formats: 'format', salesrepost: 'sales', mcp: 'api' }

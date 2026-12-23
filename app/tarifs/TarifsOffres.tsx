@@ -231,7 +231,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
             <div>
               {!gone && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-empire px-2.5 py-0.5 text-[11.5px] font-extrabold text-black">{season}</p>}
               <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-empire">{gone ? 'Idées en vues' : 'Tout Empire pendant 7 jours'}</p>
-              <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span><span className="text-sm text-neutral-300">{gone ? '/mois' : 'aujourd’hui'}</span></p>
+              <p className="mt-1 flex items-baseline gap-2"><span className="text-[2.4rem] font-extrabold leading-none tracking-[-0.04em]">49 €</span>{!gone && <s className="text-lg text-neutral-500">499&nbsp;€</s>}<span className="text-sm text-neutral-300">{gone ? '/mois' : 'les 7 premiers jours'}</span></p>
               <p className="mt-2 max-w-md text-[13px] text-neutral-400">{gone ? `${trial === 'finie' ? TRIAL_OVER + ' ' : ''}Tu passes à une offre au-dessus quand tu veux.` : 'Ensuite tu restes sur Idées en vues à 49\u00a0€/mois, ou tu passes au-dessus.'}</p>
             </div>
             <div className="sm:w-64">

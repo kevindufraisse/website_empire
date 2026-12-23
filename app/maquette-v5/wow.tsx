@@ -14,7 +14,7 @@ import { ownPosts } from './ownPosts'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useInView } from 'framer-motion'
-import { ArrowRight, Check, Lock, Repeat2, Smartphone, ThumbsUp } from 'lucide-react'
+import { ArrowRight, Check, Lock, Repeat2, Search, Smartphone, ThumbsUp } from 'lucide-react'
 import { fmtViews, nb, shortCaption, useBridge, useCompetitors, useInsight, useLinkedInViral, useNicheRemakes, type Profile, type ProfilePost, type Reel, type Remake } from './profile'
 import type { Visual } from './persona'
 import type { ActionKey } from './offers'
@@ -538,7 +538,7 @@ function WelcomeOut({ profile, on }: { profile: Profile; on: boolean }) {
         <span className="flex">{[0, 1, 2, 3].map((i) => <span key={i} style={{ marginLeft: i ? -8 : 0 }} className="h-6 w-6 rounded-full border-2 border-black bg-gradient-to-br from-neutral-600 to-neutral-800" />)}</span>
         Tes nouveaux abonnés
       </div>
-      {['Salut, merci pour l’abonnement !', 'Je t’envoie ma ressource gratuite ?'].map((t, i) => (
+      {['Salut, merci pour l’abonnement !', 'Je t’envoie mon guide ?'].map((t, i) => (
         <motion.p key={t} initial={false} animate={{ opacity: k > i ? 1 : 0, y: k > i ? 0 : 8 }} transition={{ duration: 0.3 }}
           className="mb-1.5 ml-auto w-fit max-w-[88%] rounded-[18px] rounded-br-[4px] bg-empire px-3 py-2 text-[13px] font-semibold leading-snug text-black">{t}</motion.p>
       ))}
@@ -696,7 +696,7 @@ function AutoOption() {
 /* ------------------------------------------------------------------ */
 
 type Btn = { label: string; action: ActionKey; film?: FilmAsk }
-type Card = { key: string; tag: string; title: ReactNode; sub?: string; src?: ReactNode; stage: (on: boolean) => ReactNode; btn: Btn; more?: Btn[]; wide?: boolean; est?: ReactNode; proof?: string }
+type Card = { key: string; tag: string; title: ReactNode; sub?: string; src?: ReactNode; stage: (on: boolean) => ReactNode; btn: Btn; more?: Btn[]; wide?: boolean; est?: ReactNode; proof?: string; folded?: boolean }
 
 /** Suivre un concurrent : gardé dans le navigateur, ajouté à sa Veille quand son compte Empire est créé. */
 const FOLLOW_KEY = 'empire_follow'
@@ -790,19 +790,72 @@ export function useWowSnapshot(profile: Profile, blocks: WowBlock[]) {
         niche: ins?.niche?.slice(0, 100),
       } : undefined,
       top: top ? { thumb: abs(top.thumb), views: top.views, video: abs(top.video), caption: top.caption || '', estimated: top.viewsEstimated, publishedAt: top.publishedAt, likes: top.likes ?? null, comments: top.comments ?? null, textOnly: !!top.textOnly } : null,
-      copy: remake ? { thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
+      copy: remake ? { url: remake.reel.url, thumb: abs(remake.reel.thumb), views: remake.reel.views, video: abs(remake.reel.video), author: remake.reel.author, authorPhoto: abs(remake.reel.authorPhoto), text: remakeText } : null,
       formats: (top && sourceId === top.id ? remakes : []).map((f) => ({ format: f.format, title: f.title, items: f.items.slice(0, 6), hook: f.hook || '' })),
       lipost: liViral[0] ? { url: liViral[0].url, text: liViral[0].text, likes: liViral[0].likes, comments: liViral[0].comments, author: liViral[0].author, authorPhoto: abs(liViral[0].authorPhoto), authorHeadline: liViral[0].authorHeadline, image: abs(liViral[0].image) } : null,
       highlights: ownPosts(profile).map(p=>({...p, thumb: abs(p.thumb)})),
       topic: topic ? { idee: topic.idee, mecanisme: topic.mecanisme, sujet: topic.sujet, titre: topic.titre } : null,
-      bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
-      nichefmt: nicheReel && nicheFmt && nicheReel.views >= 10000 ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
+      bridge: bridge ? { ...bridge.pont, others: bridge.others, reel: { url: bridge.reel.url, thumb: abs(bridge.reel.thumb), video: abs(bridge.reel.video), views: bridge.reel.views, author: bridge.reel.author || '' } } : null,
+      nichefmt: nicheReel && nicheFmt && nicheReel.views >= 10000 ? { format: nicheFmt.format, title: nicheFmt.title, items: nicheFmt.items.slice(0, 6), hook: nicheFmt.hook || '', reel: { url: nicheReel.url, thumb: abs(nicheReel.thumb), video: abs(nicheReel.video), views: nicheReel.views, author: nicheReel.author || '', authorPhoto: abs(nicheReel.authorPhoto) } } : null,
       reach: profile.net === 'linkedin' ? null : reachOf(profile),
       watch: ideas.length >= 2 ? ideas.map((c) => ({ handle: c.handle, photo: abs(c.photo), thumb: abs(c.best.thumb), views: c.best.views, video: abs(c.best.video), url: c.best.url, caption: (c.best.caption || '').slice(0, 300) })) : [],
       ideas: contentIdeas.length >= 2 ? contentIdeas.map((i) => ({ titre: i.titre, forme: i.forme, reel: { thumb: abs(i.reel.thumb), video: abs(i.reel.video), views: i.reel.views, author: i.reel.author || '', url: i.reel.url } })) : [],
       follow,
     }
   }
+}
+
+/** La recherche du Lab avec sa niche déjà écrite, et de vrais posts de son analyse. */
+function SubjectScene({ niche, posts }: { niche: string; posts: { thumb?: string | null; views: number }[] }) {
+  return (
+    <div className="w-[300px] max-w-full">
+      <p className="flex min-h-11 items-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-[14px]">
+        <Search className="h-4 w-4 shrink-0 text-empire" />
+        <span className={niche ? 'text-white' : 'text-neutral-500'}>{niche || 'Ton sujet'}</span>
+      </p>
+      {posts.length > 0 && (
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {posts.slice(0, 3).map((p, i) => (
+            <span key={i} className="relative block aspect-[9/14] overflow-hidden rounded-lg bg-neutral-900">
+              <Clip thumb={p.thumb} />
+              {p.views ? <span className="absolute bottom-1 left-1 whitespace-nowrap rounded-full bg-black/75 px-1.5 py-px text-[10px] font-semibold text-white">{fmtViews(p.views)} vues</span> : null}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** L'image d'origine et sa photo. Le résultat n'est pas montré : il n'existe pas encore. */
+function FaceScene({ image, photo, label = 'L’image' }: { image?: string | null; photo?: string | null; label?: string }) {
+  return (
+    <div className="flex items-end justify-center gap-4">
+      {image && (
+        <div className="grid justify-items-center gap-2">
+          <img src={image} alt="" className="h-[190px] w-[150px] rounded-xl object-cover" />
+          <p className="text-[12px] font-medium text-neutral-400">{label}</p>
+        </div>
+      )}
+      <div className="grid justify-items-center gap-2">
+        {photo && <img src={photo} alt="" className={`rounded-full object-cover ${image ? 'h-[104px] w-[104px]' : 'h-[150px] w-[150px]'}`} />}
+        <p className="text-[12px] font-medium text-empire">Ton visage</p>
+      </div>
+    </div>
+  )
+}
+
+/** Le commentaire, puis le message privé. Le mot est un exemple : il choisit le sien. */
+function KeywordScene() {
+  return (
+    <div className="w-[280px] max-w-full rounded-2xl border border-white/10 bg-black p-4">
+      <p className="w-fit rounded-2xl rounded-bl-md bg-white/10 px-3 py-2 text-[14px] text-white">GUIDE</p>
+      <p className="mt-1 text-[12px] text-neutral-400">En commentaire de ton reel</p>
+      <p className="ml-auto mt-4 w-fit max-w-[88%] rounded-2xl rounded-br-md bg-empire px-3 py-2 text-[14px] font-medium leading-snug text-black">Voici mon guide, avec le lien.</p>
+      <p className="mt-1 text-right text-[12px] text-neutral-400">En message privé</p>
+      <p className="mt-3 text-[12px] text-neutral-500">Exemple. Tu choisis ton mot et ton message.</p>
+    </div>
+  )
 }
 
 export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
@@ -842,6 +895,22 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
       more: [{ label: 'Me filmer maintenant', action: 'copy', film }, { label: 'Le cloner sans me filmer', action: 'clone' }],
     })
   }
+
+  // Deux recos du Launchpad de l'app (Kevin, 22 décembre 2026), avec les mêmes mots : chercher un sujet, mettre sa tête sur une image.
+  const niche = (ins?.niche || '').trim()
+  out.push({
+    key: 'subject', proof: 'strategie', tag: TAG.idees,
+    title: <>Trouve ton <b className="text-empire">prochain sujet</b>.</>,
+    sub: niche ? `Cherche «\u00a0${niche}\u00a0» parmi 40 millions de vidéos virales sur TikTok, Instagram et YouTube.` : 'Cherche parmi 40 millions de vidéos virales sur TikTok, Instagram et YouTube.',
+    stage: () => <SubjectScene niche={niche} posts={ideas.map((c) => c.best)} />,
+    btn: { label: 'Chercher mon sujet', action: 'search' },
+  }, {
+    key: 'face', proof: 'excuses', tag: TAG.idees,
+    title: <>Mets <b className="text-empire">ta tête</b> dans un carrousel.</>,
+    sub: 'Colle le lien d’un carrousel Instagram qui te plaît. Empire le refait avec ton visage et ton texte.',
+    stage: () => <FaceScene image={li ? liViral[0]?.image : null} photo={photo} />,
+    btn: { label: 'Choisir un carrousel', action: 'face' },
+  })
 
   // Des idées concrètes, tout de suite (Kevin, 17 décembre 2026 : « reprendre un post d'un concurrent et donner son avis »).
   // Chaque titre est écrit par Empire à partir d'un vrai reel de sa niche ; rien tant qu'il n'y en a pas deux.
@@ -974,10 +1043,32 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (WELCOME_NETS.includes((profile.net || 'instagram') as never)) out.push({
     key: 'welcome', proof: 'clients', tag: TAG.clients,
     title: <>Chaque nouvel abonné <b className="text-empire">reçoit ton message.</b></>,
-    sub: 'Tu écris ton message une fois. Empire l’envoie en message privé à chaque nouvel abonné.',
+    sub: 'Tu écris ton message une fois. Ton assistant Claude ou ChatGPT l’envoie à chaque nouvel abonné.',
     stage: (on) => <WelcomeScene profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Activer', action: 'welcome' },
   })
+  // Son clone, le commentaire vers message privé, puis une ligne par fonction restante, derrière « Voir les autres ».
+  // Mêmes mots que le Launchpad de l'app (empire-tracking, src/lib/launchpad.mjs), où chaque carte mène après le paiement.
+  const cr = remake?.reel
+  out.push({
+    key: 'clone', proof: 'excuses', tag: TAG.idees,
+    title: cr ? <>Rejoue ce reel avec <b className="text-empire">ton clone</b></> : <>Fais une vidéo avec <b className="text-empire">ton clone</b></>,
+    sub: cr ? `Il a fait ${nb(cr.views, 'vue')} chez @${cr.author}. Ton clone le rejoue avec ton visage et ta voix. Tu ne te filmes pas.` : 'Colle le lien d’un reel. Ton clone le rejoue avec ton visage et ta voix.',
+    stage: () => <FaceScene image={cr?.thumb} photo={photo} label="Le reel" />,
+    btn: { label: cr ? 'Le faire avec mon clone' : 'Choisir un reel', action: 'clone' },
+  })
+  if (profile.net === 'instagram') out.push({
+    key: 'keyword', proof: 'clients', tag: TAG.clients,
+    title: <>Envoie <b className="text-empire">ton guide</b> à ceux qui commentent</>,
+    sub: 'Quelqu’un commente ton mot. Il reçoit ton lien en message privé.',
+    stage: () => <KeywordScene />,
+    btn: { label: 'Choisir mon mot', action: 'keyword' },
+  })
+  const more = (key: string, tag: string, title: string, sub: string, label: string, action: ActionKey) => out.push({ key, tag, title, sub, stage: () => null, btn: { label, action }, folded: true })
+  if (profile.net === 'instagram' && (profile.followers || 0) >= 1000) more('trial', TAG.vues, 'Montre tes reels à ceux qui ne te suivent pas', 'Empire les publie en reel d’essai. Instagram ne les montre pas à tes abonnés.', 'Régler mes reels d’essai', 'trial')
+  more('sales', TAG.clients, 'Publie un post de vente chaque semaine', 'Tu l’écris une fois, avec ton lien. Empire le publie chaque semaine.', 'Créer mon post de vente', 'sales')
+  if ((top?.caption || '').trim().length >= 20) more('mail', TAG.clients, 'Fais de ton meilleur post une newsletter', 'Empire l’écrit à partir de ton post. Tu relis avant l’envoi.', 'Écrire ma newsletter', 'mail')
+  more('shoot', TAG.vues, 'Fais des photos de toi sans photographe', 'Écris ton post. Au moment de publier, Empire crée son image avec ton visage.', 'Créer ma photo', 'shoot')
   return out
 }
 
@@ -1038,9 +1129,30 @@ function CardView({ c, i, locked, onGo, onFilm }: { c: Card; i: number; locked: 
 
 /** La liste classée, du plus fort au moins fort. */
 export function WowList({ cards, locked, onGo, onFilm }: { cards: Card[]; locked: boolean; onGo: (label: string, action: ActionKey) => void; onFilm?: (a: FilmAsk) => void }) {
+  const [open, setOpen] = useState(false)
+  const rest = cards.filter((c) => c.folded)
   return (
     <div className="mt-6 grid gap-4">
-      {cards.map((c, i) => <CardView key={c.key} c={c} i={i} locked={locked} onFilm={onFilm} onGo={(b) => onGo(b.label, b.action)} />)}
+      {cards.filter((c) => !c.folded).map((c, i) => <CardView key={c.key} c={c} i={i} locked={locked} onFilm={onFilm} onGo={(b) => onGo(b.label, b.action)} />)}
+      {/* Avant l'email tout est flouté : les cartes en plus attendent, au lieu d'un bouton qui ne mène à rien. */}
+      {!locked && rest.length > 0 && (
+        <div data-more-recos>
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-4 text-[14px] font-medium text-white hover:border-empire/60">{open ? 'Voir moins' : `Voir les ${rest.length} autres`}</button>
+          {open && (
+            <ul className="mt-4 divide-y divide-white/[0.08] rounded-2xl border border-white/[0.08] bg-[#0f1114]">
+              {rest.map((c) => (
+                <li key={c.key} data-more-reco={c.key} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-semibold leading-snug text-white">{c.title}</span>
+                    <span className="mt-1 block max-w-xl text-[15px] leading-relaxed text-neutral-400">{c.sub}</span>
+                  </span>
+                  <button type="button" onClick={() => onGo(c.btn.label, c.btn.action)} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-white/15 px-4 text-left text-sm font-semibold text-white hover:border-empire/60 sm:self-center">{c.btn.label} <ArrowRight className="h-4 w-4 shrink-0" /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   )
 }

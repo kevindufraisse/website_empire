@@ -446,7 +446,7 @@ export default function EmpireQuiz({ hookOverride, onCompleted, onDismiss }: Pro
                   <ArrowRight size={20} className="group-hover:translate-x-0.5 transition-transform" />
                 </button>
                 <p className="text-xs text-neutral-500 mt-2">
-                  {lang === 'fr' ? '10 questions · 90 secondes · Gratuit' : '10 questions · 90 seconds · Free'}
+                  {lang === 'fr' ? '10 questions · 90 secondes' : '10 questions · 90 seconds'}
                 </p>
               </div>
             </motion.div>

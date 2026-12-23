@@ -23,7 +23,7 @@ const ALL_ITEMS = [
   { name: 'Carrousel LinkedIn', credits: 180, section: 'Contenus' },
   { name: 'Newsletter', credits: 115, section: 'Contenus' },
   { name: 'Post LinkedIn / X', credits: 85, section: 'Contenus' },
-  { name: 'Reel sous-titré', credits: 29, section: 'Contenus' },
+  { name: 'Reel sous-titré', credits: 50, section: 'Contenus' },
   { name: 'Best Of compilation', credits: 100, section: 'Extras' },
 ]
 

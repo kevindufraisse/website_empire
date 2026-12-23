@@ -658,17 +658,21 @@ function BlockDetail({ b, profile, feature, onGo, onFilm }: { b: Block; profile:
 }
 
 /** Où il en était dans son analyse : en revenant de la fenêtre des offres, il retrouve la recommandation qu'il lisait. */
-const analysisState = new Map<string, { scroll: number; tab?: OfferId; pick?: string }>()
+const analysisState = new Map<string, { scroll: number; tab?: OfferId; pick?: string; open?: boolean }>()
 function useKeepScroll(key: string) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const box = ref.current?.closest('.overflow-y-auto') as HTMLElement | null
     if (!box) return
     const saved = analysisState.get(key)?.scroll
-    if (saved) requestAnimationFrame(() => { box.scrollTop = saved })
+    // Les cartes finissent parfois de se poser après l'ouverture : on retrouve sa place dès que la page est assez haute.
+    let tries = 0, frame = 0
+    const back = () => { box.scrollTop = saved || 0; if (++tries < 90 && Math.abs(box.scrollTop - (saved || 0)) > 2) frame = requestAnimationFrame(back) }
+    const stop = () => cancelAnimationFrame(frame)
+    if (saved) { frame = requestAnimationFrame(back); box.addEventListener('wheel', stop, { passive: true }); box.addEventListener('touchstart', stop, { passive: true }) }
     const on = () => analysisState.set(key, { ...analysisState.get(key), scroll: box.scrollTop })
     box.addEventListener('scroll', on, { passive: true })
-    return () => box.removeEventListener('scroll', on)
+    return () => { stop(); box.removeEventListener('scroll', on); box.removeEventListener('wheel', stop); box.removeEventListener('touchstart', stop) }
   }, [key])
   return ref
 }
@@ -698,12 +702,14 @@ export function AnalysisSheet({ profile, tagline, feature, onOffer, onFilm, onCl
   const [email, setEmail] = useState(() => known || prefillEmail())
   const [adviceConsent, setAdviceConsent] = useState(false)
   const journey = process.env.NEXT_PUBLIC_SITE_JOURNEY === 'on'
-  const [state, setState] = useState<'idle' | 'busy' | 'going' | 'done'>(known && !OPEN_IN_APP ? 'done' : 'idle')
-  const [err, setErr] = useState('')
   const memo = analysisState.get(profile.handle)
+  // Fermer la fenêtre 49 € revient à l'analyse déjà ouverte, au même endroit, pas à la page floutée.
+  const [state, setState] = useState<'idle' | 'busy' | 'going' | 'done'>((known && !OPEN_IN_APP) || memo?.open ? 'done' : 'idle')
+  useEffect(() => { if (state === 'done') analysisState.set(profile.handle, { scroll: 0, ...analysisState.get(profile.handle), open: true }) }, [state, profile.handle])
+  const [err, setErr] = useState('')
   const [tab, setTabRaw] = useState<OfferId>(() => memo?.tab || contextOffer(profile).offer)
   const [pick, setPickRaw] = useState<string | undefined>(memo?.pick)
-  const remember = (t: OfferId, p?: string) => analysisState.set(profile.handle, { scroll: analysisState.get(profile.handle)?.scroll || 0, tab: t, pick: p })
+  const remember = (t: OfferId, p?: string) => analysisState.set(profile.handle, { ...analysisState.get(profile.handle), scroll: analysisState.get(profile.handle)?.scroll || 0, tab: t, pick: p })
   const setTab = (t: OfferId) => { setTabRaw(t); setPickRaw(undefined); remember(t) }
   const setPick = (k: string) => { setPickRaw(k); remember(tab, k) }
   const detailRef = useRef<HTMLDivElement>(null)

@@ -551,7 +551,7 @@ export function CascadeScene({ post, profile, toLinkedin, video, on }: { post: S
 /* ------------------------------------------------------------------ */
 
 const D_WELCOME = [1200, 1100, 1100, 3600]
-const WELCOME_MSGS = ['Salut, merci pour l’abonnement\u00a0!', 'Je t’envoie ma ressource gratuite\u00a0?']
+const WELCOME_MSGS = ['Salut, merci pour l’abonnement\u00a0!', 'Je t’envoie mon guide\u00a0?']
 /** La couleur de ses messages envoyés, comme dans la messagerie de chaque réseau. */
 const BUBBLE: Partial<Record<NetKey, string>> = { instagram: '#3797f0', twitter: '#1d9bf0', facebook: '#0084ff' }
 

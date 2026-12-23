@@ -641,7 +641,7 @@ export default function QuizResult({ result, email, firstName, answers, onRestar
           )}
 
           {/* ── PREMIUM BANNER (shown to top-tier profiles eligible for full delegation) ── */}
-          {result.premiumEligible && (result.recommendedOffer === 'copilot' || result.recommendedOffer === 'autopilot') && (
+          {!QUIZ_ANALYSE && result.premiumEligible && (result.recommendedOffer === 'copilot' || result.recommendedOffer === 'autopilot') && (
             <div className="mb-6 rounded-xl p-4 sm:p-5 bg-gradient-to-r from-[#d4a574]/15 via-[#d4a574]/8 to-transparent border border-[#d4a574]/30">
               <p className="text-[10px] uppercase tracking-[0.18em] font-bold mb-2 text-[#d4a574]">
                 {lang === 'fr' ? 'Tu veux tout déléguer ?' : 'Want to delegate everything?'}
@@ -656,7 +656,7 @@ export default function QuizResult({ result, email, firstName, answers, onRestar
           )}
 
           {/* ── SECONDARY LINK ── */}
-          {(result.recommendedOffer === 'copilot' || result.recommendedOffer === 'autopilot') && (
+          {!QUIZ_ANALYSE && (result.recommendedOffer === 'copilot' || result.recommendedOffer === 'autopilot') && (
             <Link
               href="/academy"
               className="block text-center text-sm text-neutral-400 hover:text-empire transition mb-6"

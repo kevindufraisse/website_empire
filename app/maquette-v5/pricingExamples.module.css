@@ -82,7 +82,7 @@
 @keyframes talk { from { transform:scaleY(.21) } to { transform:scaleY(1) } }
 .clips b { position:absolute; inset:auto 0 0; background:linear-gradient(transparent,#000e); text-align:center; font-size:clamp(10px,2.9cqw,15px); padding:7cqw 0 1.5cqw }
 .clips span { position:absolute; right:6%; top:6%; border-radius:100%; background:var(--lime); color:black; padding:3px; animation:enter .4s both }
-.examples[data-paused=true] * { animation-play-state:paused }
+.examples[data-paused=true] * { animation-play-state:paused !important }
 .examples[data-still=true] * { animation:none; transition:none }
 .examples[data-still=true] :is(.pointer,.silence,.playhead,.status span:not(:last-child)) { display:none }
 @container (max-width:380px) {
