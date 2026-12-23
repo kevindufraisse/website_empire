@@ -14,7 +14,6 @@ import { Check, Scissors, Mic, AudioLines, Video } from 'lucide-react'
 import { Avatar, Cursor, Detect, Img, KEVIN, Pill, SpeedCtx, card, useAfter, useChainGo, useSeq, useSteps, type SceneProps } from './phone'
 import { shortCaption, useCompetitors, useProfile } from './profile'
 import { BURST5, BURST_ORIGIN, BURST_W, Boom, BurstFrame, ClipCard, Flash } from './chain'
-import { MeMedia } from './mine'
 
 const A = '/maquette-v5'
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/\s/g, ' ')
@@ -449,6 +448,11 @@ export function WatchScene({ play, onDone }: SceneProps) {
 /* Formats                                                             */
 /* ------------------------------------------------------------------ */
 
+/** L'interview est toujours un face caméra : un reel du visiteur à cette place ne se comprend pas (Kevin, 22 décembre 2026). */
+function FaceCam({ play }: { play: boolean }) {
+  return <video src={play ? `${A}/vsl-long.mp4` : undefined} poster={`${A}/vsl-long.jpg`} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover" />
+}
+
 const FANS = [
   { name: 'Classement', img: `${A}/fmt-tier.jpg`, views: 184300, x: -78, y: 12, rot: -9 },
   { name: 'Face caméra', sub: 'Personne ne te dit ça.', img: `${A}/fmt-face.jpg`, views: 92750, x: 0, y: -6, rot: 0 },
@@ -479,7 +483,7 @@ function FanBox({ k, state, boom = false, views = false, run = false }: { k: num
           {'sub' in f && f.sub && <Fade on={!long} className="absolute inset-x-1 bottom-[16%] text-center text-[10px] font-extrabold leading-tight text-[#ffe14d] [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">{f.sub}</Fade>}
           {k === 1 && (
             <Fade on={long} className="absolute inset-0">
-              {long && <MeMedia i={0} src={`${A}/vsl-long.mp4`} poster={`${A}/vsl-long.jpg`} />}
+              {long && <FaceCam play />}
               <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 text-[10.5px] font-semibold text-white">33:12</span>
             </Fade>
           )}
@@ -533,15 +537,14 @@ const CUTS = [12, 30, 48, 66, 84]
 function Interview({play}:{play:boolean}) {
   const answering = useAfter(play, 1650)
   const still = useReducedMotion()
-  const profile = useProfile()
   return <div className="absolute inset-0 bg-[#101114] px-3 pt-12 text-white">
     <div className="mb-4 flex items-center justify-between px-1 text-[14px] font-bold">
       Interview IA <span className="flex items-center gap-1 text-xs font-medium text-red-300"><i className="size-2 rounded-full bg-red-400"/>Enregistrement</span>
     </div>
     <div className="relative h-[260px] overflow-hidden rounded-2xl bg-black">
-      <MeMedia src={play&&!still?A+'/vsl-long.mp4':undefined} poster={A+'/vsl-long.jpg'}/>
+      <FaceCam play={play&&!still}/>
       <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/90 to-transparent px-3 pb-3 pt-9 text-sm font-bold">
-        <Mic size={15} className={answering?'text-empire':''}/>{profile?.firstName||'Toi'}
+        <Mic size={15} className={answering?'text-empire':''}/>Toi
         {answering&&<span className="ml-auto flex h-5 items-center gap-0.5">{[9,15,7,18,14,9,16,5,12,17,11,7].map((h,i)=><motion.i key={i} style={{height:h}} className="block w-0.5 bg-empire" animate={still?{}:{scaleY:[.22,1,.22]}} transition={{repeat:Infinity,duration:.5+i%4*.11,delay:i*.04}}/>)}</span>}
       </div>
     </div>

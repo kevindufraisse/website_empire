@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { visitorHeaders } from '@/lib/site-api'
 
 /**
  * Un reel (Instagram, TikTok, YouTube) lu à partir de son lien, pour les outils de la maquette :
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < hit.ttl) return NextResponse.json({ reel: hit.value, cached: true })
   try {
-    const r = await fetch(`${EMPIRE_API}/api/public/reel-preview?url=${enc(url.href)}`, { headers: { 'x-visitor-ip': ip }, signal: AbortSignal.timeout(25_000), cache: 'no-store' })
+    const r = await fetch(`${EMPIRE_API}/api/public/reel-preview?url=${enc(url.href)}`, { headers: visitorHeaders(ip), signal: AbortSignal.timeout(25_000), cache: 'no-store' })
     if (r.status === 429) return NextResponse.json({ reel: null, reason: 'rate_limited' }, { status: 429 })
     const j = (await r.json().catch(() => ({}))) as { reel?: Record<string, unknown> | null; reason?: string }
     const reel = j.reel ? { ...j.reel, thumb: proxied(j.reel.thumb) || '', authorPhoto: proxied(j.reel.authorPhoto) } : null

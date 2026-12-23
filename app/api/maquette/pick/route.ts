@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { visitorHeaders } from '@/lib/site-api'
 
 /**
  * Parmi les reels trouvés chez ses concurrents, ceux qui parlent vraiment de son sujet, avec une phrase sur ce que dit
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
   const ip = ipOf(req)
   if (tooMany(ip)) return NextResponse.json({ picks: null, reason: 'rate_limited' }, { status: 429 })
   try {
-    const r = await fetch(`${EMPIRE_API}/api/public/reel-pick`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-visitor-ip': ip }, body: JSON.stringify({ niche, audience, reels }), signal: AbortSignal.timeout(55_000), cache: 'no-store' })
+    const r = await fetch(`${EMPIRE_API}/api/public/reel-pick`, { method: 'POST', headers: { 'content-type': 'application/json', ...visitorHeaders(ip) }, body: JSON.stringify({ niche, audience, reels }), signal: AbortSignal.timeout(55_000), cache: 'no-store' })
     const j = (await r.json().catch(() => null)) as { picks?: unknown; reason?: string } | null
     // Pas de réponse lisible, ou une panne du modèle : on ne sait pas trier, le site garde son ancien choix.
     if (!r.ok || !j || !Array.isArray(j.picks) || j.reason) return NextResponse.json({ picks: null, reason: j?.reason || `http_${r.status}` })
