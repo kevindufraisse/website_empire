@@ -117,6 +117,11 @@ export default function Footer() {
 
           {/* CTA */}
           <div className="flex flex-col items-center md:items-end">
+            {!isPartnersPage && !isVslPage && !autopilot && isAcademyPage && !ACADEMY_ACHAT_DIRECT && (
+              <a href="/academy#candidature" className={`${CTA_PRIMARY} !px-6 !text-[15px]`}>
+                {lang === 'fr' ? 'Candidater' : 'Apply'}
+              </a>
+            )}
             {!isPartnersPage && !isVslPage && !autopilot && isAcademyPage && ACADEMY_ACHAT_DIRECT && (
               <OnboardingLink
                 href={partnerPayHref()}
