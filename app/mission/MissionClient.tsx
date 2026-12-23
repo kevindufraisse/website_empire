@@ -44,7 +44,7 @@ const COPY = {
     kevin: 'Le contenu m’a permis de trouver ma liberté et de vendre mes produits. Je veux que tu puisses faire pareil.',
     figures: [
       ['+ 3 M€', 'générés en ligne'],
-      ['+ 100 M', 'de vues en 4 ans'],
+      ['+ 100 M', 'de vues'],
     ],
     ranking: 'Classement Favikon, février 2025 : Kevin Dufraisse, n° 1 en France en growth et lead gen, 55ᵉ créateur LinkedIn en France',
     analyze: 'Analyser mon compte',
@@ -76,7 +76,7 @@ const COPY = {
     kevin: 'Content let me find my freedom and sell my products. I want you to be able to do the same.',
     figures: [
       ['€3M+', 'generated online'],
-      ['100M+', 'views in 4 years'],
+      ['100M+', 'views'],
     ],
     ranking: 'Favikon ranking, February 2025: Kevin Dufraisse, #1 in France for growth and lead gen, #55 LinkedIn creator in France',
     analyze: 'Analyze my account',
