@@ -143,7 +143,7 @@ export default function Footer() {
             <span className="hidden sm:inline text-neutral-400" aria-hidden>
               ·
             </span>
-            <nav className="flex items-center gap-4 text-neutral-400">
+            <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-neutral-400">
               <a href="/terms" className="hover:text-empire transition-colors">
                 {t.footer.termsOfUse}
               </a>
