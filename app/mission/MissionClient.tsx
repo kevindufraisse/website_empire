@@ -4,6 +4,7 @@ import Image from 'next/image'
 import OnboardingLink from '@/components/OnboardingLink'
 import { CTA_PRIMARY, CTA_SECONDARY } from '@/components/ui/cta'
 import { useLanguage } from '@/contexts/LanguageContext'
+import JoinSection from './JoinSection'
 import TeamSection from './TeamSection'
 
 /**
@@ -154,6 +155,7 @@ export default function MissionClient() {
         </section>
 
         <TeamSection fr={fr} />
+        <JoinSection fr={fr} />
 
         <div className="mx-auto mt-20 flex max-w-2xl flex-col gap-3 sm:flex-row md:mt-28">
           <OnboardingLink className={CTA_PRIMARY}>{c.analyze}</OnboardingLink>
