@@ -68,7 +68,7 @@ const FAQ = [
   },
   {
     q: 'Ça me prend combien de temps ?',
-    a: 'Environ 1 heure par semaine : tu choisis tes idées, tu donnes ton avis ou tu filmes une prise. Le texte, le montage et la publication sont faits pour toi.',
+    a: 'Environ 15 minutes par semaine : tu choisis tes idées, tu donnes ton avis ou tu filmes une prise. Le texte, le montage et la publication sont faits pour toi.',
   },
   {
     q: 'Je dois passer devant la caméra ?',
@@ -593,7 +593,7 @@ export default function VslClient() {
         title="Tu n’as pas le temps de regarder la vidéo en entier ?"
         subtitle="La même formule, dans le format qui te va."
         readTitle={`Lire la version texte (${READ_MINUTES} min)`}
-        readSub="Le script complet, scannable : titres, chiffres, mêmes offres."
+        readSub="Le script complet, scannable : titres et chiffres."
         listenTitle="Écouter en podcast"
         listenSub="L’audio continue téléphone verrouillé, et reprend où tu t’arrêtes."
         onPick={pickFormat}
@@ -622,7 +622,7 @@ export default function VslClient() {
           eventPrefix="vsl_text"
           accent="empire"
           heading="La vidéo, en page écrite"
-          intro={`Les mêmes idées, les mêmes chiffres, les mêmes offres, environ ${READ_MINUTES} minutes de lecture. Ta position est retenue : tu reprends où tu t’es arrêté.`}
+          intro={`Les mêmes idées, les mêmes chiffres, environ ${READ_MINUTES} minutes de lecture. Ta position est retenue : tu reprends où tu t’es arrêté.`}
           renderCta={(location) => <Ctas location={location} />}
         />
       )}

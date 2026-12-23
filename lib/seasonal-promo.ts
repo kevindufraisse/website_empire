@@ -6,6 +6,12 @@
 
 import { PROMO_STATUS_URL } from '@/lib/flash-promo'
 
+/**
+ * false : la pastille « -37 % sur Scale » n'est plus affichée (Kevin, 23 décembre 2026). Scale n'existe plus sur le site
+ * et l'offre est déjà à 499 € sur /tarifs. La table promotions continue de tourner toute seule à chaque fête.
+ */
+export const PROMO_SCALE_VISIBLE: boolean = false
+
 export interface SeasonalPromo {
   id: string
   label: string

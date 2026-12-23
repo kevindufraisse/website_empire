@@ -7,6 +7,9 @@ import { OfferQuizGlobal } from '@/components/sections/OfferQuiz'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/LanguageContext'
 
+/** false : la fenêtre « Stats de nos clients » (touche L) affichait un taux d'ouverture et des envois calculés au hasard. */
+const STATS_CLIENTS: boolean = false
+
 export default function ClientWrappers() {
   const { lang } = useLanguage()
   const pathname = usePathname()
@@ -15,7 +18,7 @@ export default function ClientWrappers() {
   return (
     <>
       <GlobalLumaCalendar />
-      <ViralPostsOverlay />
+      {STATS_CLIENTS && <ViralPostsOverlay />}
       <DemoPopup />
       <OfferQuizGlobal fr={lang === 'fr'} />
     </>

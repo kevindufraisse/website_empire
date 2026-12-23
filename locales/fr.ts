@@ -324,7 +324,7 @@ export const fr: Translations = {
     ],
   },
   footer: {
-    tagline: 'Ta machine à contenu. 1 conversation pour être omniprésent.',
+    tagline: 'Transforme tes idées en vues, tes vues en abonnés et tes abonnés en clients.',
     quickLinks: 'Liens Rapides',
     product: 'Produit',
     about: 'À Propos',

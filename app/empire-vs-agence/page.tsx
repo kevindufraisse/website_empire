@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     'Une agence coûte souvent plusieurs milliers d’euros par mois, avec engagement et allers-retours. Empire te donne le message, le format et la diffusion sur 7 réseaux, sans engagement.',
   alternates: { canonical: '/empire-vs-agence' },
-  openGraph: { title: 'Empire vs une agence', description: 'Message × Format × Diffusion : le comparatif terme par terme.' },
+  openGraph: { images: ['/opengraph-image.jpg'], title: 'Empire vs une agence', description: 'Message × Format × Diffusion : le comparatif terme par terme.' },
 }
 
 export default function EmpireVsAgencePage() {
@@ -37,8 +37,8 @@ export default function EmpireVsAgencePage() {
       ]}
       sourceNote="Prix des agences : fourchette constatée pour un accompagnement social media ou personal branding en France ; chaque agence fixe ses tarifs."
       faq={[
-        { q: 'Je suis une agence. Empire peut-il m’aider ?', a: 'Oui : un espace par client, les crédits payés par l’agence, et un lien pour faire filmer ton client à distance. Chaque contenu part sur les comptes de ton client.' },
-        { q: 'Est-ce qu’il y a des humains chez Empire ?', a: 'Oui : une équipe qui monte, relit et anime un live chaque semaine. Mais c’est l’app qui te donne les sujets : pas de réunion de brief.' },
+        { q: 'Je suis une agence. Empire peut-il m’aider ?', a: 'Oui : un espace par client, et un lien pour faire filmer ton client à distance. Chaque contenu part sur les comptes de ton client.' },
+        { q: 'Est-ce qu’il y a des humains chez Empire ?', a: 'Oui : un live chaque semaine avec Kevin dès l’offre à 199 €, et une équipe qui monte tes vidéos longues sous 48 heures avec l’offre à 499 €. Mais c’est l’app qui te donne les sujets : pas de réunion de brief.' },
         { q: 'Y a-t-il un engagement ?', a: 'Non. Mensuel, résiliable en un clic. Le trimestriel et l’annuel existent pour payer moins cher, pas pour te retenir.' },
         { q: 'D’où viennent les formats ?', a: 'Du compte de Kevin Dufraisse. Chaque format est testé chez lui avant d’arriver dans l’app, et continue de l’être.' },
       ]}

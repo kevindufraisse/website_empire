@@ -13,11 +13,11 @@ export const EMPIRE_TERMS: Record<FormulaTermId, string> = {
   diffusion:
     'À partir de l’offre à 199 €, une idée devient 10+ contenus sur 7 réseaux (LinkedIn, Instagram, TikTok, YouTube, Facebook, X, Threads), plus Substack et Skool. Ce qui a marché est republié automatiquement. Agence ou plusieurs comptes : tu crées une fois, ça part partout, et tu peux faire filmer tes clients à distance.',
   time:
-    '20 minutes à 1 heure par semaine : tu filmes (aussi depuis l’app iPhone) ou tu dictes ; on écrit, on monte, on sous-titre et on publie.',
+    '15 minutes par semaine : tu filmes (aussi depuis l’app iPhone) ou tu dictes ; on écrit, on monte, on sous-titre et on publie.',
   cost:
     'À partir de 49 € par mois, sans engagement. Une équipe monteur + rédacteur + community manager coûte 5 000 €+/mois.',
   visibility:
-    'Liens trackés du reel au rendez-vous et à la vente (Tally, Cal.com, Systeme.io). Commentaires et DM de tous tes réseaux dans une seule boîte. L’offre à 199 € ajoute l’API et les webhooks pour tes outils (Make, n8n…). Avec l’offre à 499 €, un setter IA répond à tes DM Instagram et ton lien devient un mot-clé à commenter.',
+    'Commentaires et DM de tous tes réseaux dans une seule boîte. L’offre à 199 € ajoute un lien suivi, du reel au rendez-vous et à la vente (Tally, Cal.com, Systeme.io), et l’API et les webhooks pour tes outils (Make, n8n…). Avec l’offre à 499 €, les liens suivis sont illimités, un setter IA répond à tes DM Instagram et ton lien devient un mot-clé à commenter.',
 }
 
 /** Ce qu'Empire fait en plus, affiché sous la comparaison sur chaque page. */

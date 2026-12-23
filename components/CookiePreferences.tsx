@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useState, type CSSProperties } from 'react'
+import { useLanguage } from '@/contexts/LanguageContext'
 import { Consent, readConsent, saveConsent, clearOptionalStorage, CONSENT_EVENT, OPEN_PREFS_EVENT } from '../lib/marketingConsent'
 
 /**
@@ -9,6 +10,7 @@ import { Consent, readConsent, saveConsent, clearOptionalStorage, CONSENT_EVENT,
  * Tant qu'aucun choix n'est enregistré, les cases reflètent l'état réel : cochées.
  */
 export default function CookiePreferences({ onChange }: { onChange?: (consent: Consent | null) => void }) {
+  const fr = useLanguage().lang === 'fr'
   const [open, setOpen] = useState(false)
   const [details, setDetails] = useState(false)
   const [marketing, setMarketing] = useState(true)
@@ -41,38 +43,38 @@ export default function CookiePreferences({ onChange }: { onChange?: (consent: C
     {open && (
       <section
         role="dialog"
-        aria-label="Tes choix de cookies"
+        aria-label={fr ? 'Tes choix de cookies' : 'Your cookie choices'}
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 9999, padding: '0 10px calc(10px + env(safe-area-inset-bottom, 0px))', pointerEvents: 'none' }}
       >
         <div style={{ pointerEvents: 'auto', maxWidth: 520, margin: '0 auto', background: '#171717', color: '#fff', border: '1px solid #2e2e2e', borderRadius: 14, padding: '10px 12px', boxShadow: '0 8px 30px #0008', fontSize: 12.5, lineHeight: 1.4 }}>
           <p style={{ margin: 0, color: '#c4c4c4' }}>
-            <strong style={{ color: '#fff' }}>Cookies.</strong> Mesure d’audience et des campagnes, active par défaut pour améliorer ton expérience. Refuser ne bloque rien.{' '}
-            <a href="https://www.empire-internet.com/privacy" style={{ color: '#c4c4c4', textDecoration: 'underline' }}>En savoir plus</a>
-            {!details && <>{' · '}<button type="button" style={link} onClick={() => setDetails(true)}>Personnaliser</button></>}
+            <strong style={{ color: '#fff' }}>Cookies.</strong> {fr ? 'Mesure d’audience et des campagnes, active par défaut pour améliorer ton expérience. Refuser ne bloque rien.' : 'Audience and campaign measurement, on by default to improve your experience. Refusing blocks nothing.'}{' '}
+            <a href="https://www.empire-internet.com/privacy" style={{ color: '#c4c4c4', textDecoration: 'underline' }}>{fr ? 'En savoir plus' : 'Learn more'}</a>
+            {!details && <>{' · '}<button type="button" style={link} onClick={() => setDetails(true)}>{fr ? 'Personnaliser' : 'Customize'}</button></>}
           </p>
           {details && (
             <div style={{ display: 'grid', gap: 8, marginTop: 10, color: '#e5e5e5' }}>
               <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 <input type="checkbox" checked={marketing} onChange={e => setMarketing(e.target.checked)} style={{ marginTop: 2 }} />
-                <span>Publicité et mesure des campagnes (Meta, Google)</span>
+                <span>{fr ? 'Publicité et mesure des campagnes (Meta, Google)' : 'Advertising and campaign measurement (Meta, Google)'}</span>
               </label>
               <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 <input type="checkbox" checked={analytics} onChange={e => setAnalytics(e.target.checked)} style={{ marginTop: 2 }} />
-                <span>Statistiques et amélioration (Amplitude, PostHog)</span>
+                <span>{fr ? 'Statistiques et amélioration (Amplitude, PostHog)' : 'Statistics and improvement (Amplitude, PostHog)'}</span>
               </label>
-              <p style={{ margin: 0, fontSize: 12, color: '#8a8a8a' }}>Les cookies nécessaires au fonctionnement et à la mémorisation de ton choix restent actifs. Choix conservé 6 mois sur le site et l’application Empire, modifiable depuis « Cookies » en bas de page.</p>
+              <p style={{ margin: 0, fontSize: 12, color: '#8a8a8a' }}>{fr ? 'Les cookies nécessaires au fonctionnement et à la mémorisation de ton choix restent actifs. Choix conservé 6 mois sur le site et l’application Empire, modifiable depuis « Cookies » en bas de page.' : 'Cookies needed for the site to work and to remember your choice stay on. Your choice is kept for 6 months on the site and the Empire app, and you can change it from “Cookies” at the bottom of the page.'}</p>
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             {details ? (
               <>
-                <button type="button" style={primary} onClick={() => choose(marketing, analytics)}>Enregistrer mes choix</button>
-                <button type="button" style={secondary} onClick={() => setOpen(false)}>Fermer</button>
+                <button type="button" style={primary} onClick={() => choose(marketing, analytics)}>{fr ? 'Enregistrer mes choix' : 'Save my choices'}</button>
+                <button type="button" style={secondary} onClick={() => setOpen(false)}>{fr ? 'Fermer' : 'Close'}</button>
               </>
             ) : (
               <>
-                <button type="button" style={primary} onClick={() => choose(true, true)}>Tout accepter</button>
-                <button type="button" style={secondary} onClick={() => choose(false, false)}>Tout refuser</button>
+                <button type="button" style={primary} onClick={() => choose(true, true)}>{fr ? 'Tout accepter' : 'Accept all'}</button>
+                <button type="button" style={secondary} onClick={() => choose(false, false)}>{fr ? 'Tout refuser' : 'Refuse all'}</button>
               </>
             )}
           </div>

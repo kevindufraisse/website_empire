@@ -311,7 +311,7 @@ export const SCRIPT_SECTIONS: ScriptSection[] = [
           ce temps, l’IA n’attend pas : chaque mois, de nouveaux concurrents se lancent pour
           publier plus, plus vite, partout. La visibilité ne dépend pas du hasard : c’est une
           équation, et aujourd’hui elle se résout. Le système Empire a été conçu pour ça :
-          commence gratuitement, ou demande une démo et viens avec les chiffres de tes 30 derniers
+          fais analyser ton compte, ou demande une démo et viens avec les chiffres de tes 30 derniers
           jours.
         </P>
       </>

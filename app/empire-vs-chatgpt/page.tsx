@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     'ChatGPT écrit ce que tu lui demandes. Empire te dit quoi dire, te donne le format qui se regarde, monte et publie sur 7 réseaux, et suit les leads jusqu’au client.',
   alternates: { canonical: '/empire-vs-chatgpt' },
-  openGraph: { title: 'Empire vs ChatGPT', description: 'Message × Format × Diffusion : le comparatif terme par terme.' },
+  openGraph: { images: ['/opengraph-image.jpg'], title: 'Empire vs ChatGPT', description: 'Message × Format × Diffusion : le comparatif terme par terme.' },
 }
 
 export default function EmpireVsChatGptPage() {

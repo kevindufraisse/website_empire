@@ -42,11 +42,11 @@ function getIntroArchetypes(lang: IconLang) {
     const icon = getArchetypeIcons(ARCHETYPES[meta.id], lang)[0]
     return {
       id: meta.id,
-      label: meta.label,
+      label: lang === 'en' && meta.id === 'educator' ? 'Educator' : meta.label,
       labelClass: meta.labelClass,
       ringClass: meta.ringClass,
       icon,
-      stat: icon.stat ?? meta.fallbackStat,
+      stat: lang === 'en' ? (icon.stat ?? meta.fallbackStat).replace('abonnés', 'followers') : icon.stat ?? meta.fallbackStat,
     }
   })
 }

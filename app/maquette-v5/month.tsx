@@ -1146,7 +1146,7 @@ export function MonthBeforeAfter({ fr = true }: { fr?: boolean }) {
                 aria-hidden
               >
                 <div className="text-[18px] font-bold tracking-[-0.03em] text-white md:text-[26px]">{fr ? 'Ton équipe Empire' : 'Your Empire team'}</div>
-                <div className="mt-0.5 text-[11px] text-zinc-400 md:text-[13px]">{fr ? '9 personnes sur ton compte, toi tu ne fais rien' : '9 people on your account, you do nothing'}</div>
+                <div className="mt-0.5 text-[11px] text-zinc-400 md:text-[13px]">{fr ? 'Empire remplit ton calendrier, tu valides' : 'Empire fills your calendar, you approve'}</div>
               </div>
               {CURSORS.map((c, k) => (
                 <div key={`g${k}`}>

@@ -23,7 +23,7 @@ assert.match(wow, /profile\.net === 'instagram' && \(profile\.followers \|\| 0\)
 const app = path.join(__dirname, '../../empire-tracking/src/lib/launchpad.mjs')
 if (fs.existsSync(app)) {
   const fr = fs.readFileSync(app, 'utf8').split("\n  en: {")[0]
-  for (const text of ['Montre tes reels à ceux qui ne te suivent pas', 'Publie un post de vente chaque semaine', 'Fais de ton meilleur post une newsletter', 'Fais des photos de toi sans photographe', 'Il reçoit ton lien en message privé.', 'Le faire avec mon clone', 'Ton assistant Claude ou ChatGPT l’envoie à chaque nouvel abonné.']) assert.ok(wow.includes(text) && fr.includes(text), 'texte différent de l’app : ' + text)
+  for (const text of ['Montre tes reels à ceux qui ne te suivent pas', 'Publie un post de vente chaque semaine', 'Fais de ton meilleur post une newsletter', 'Fais des photos de toi sans photographe', 'Il reçoit ton lien en message privé.', 'Le faire avec mon clone', 'L’appli Empire l’envoie à chaque nouvel abonné, depuis ton ordinateur.']) assert.ok(wow.includes(text) && fr.includes(text), 'texte différent de l’app : ' + text)
 }
 // Fermer la fenêtre 49 € : l'analyse revient ouverte et au même endroit. Une animation en pause est vraiment en pause.
 const reveal = read('reveal.tsx')

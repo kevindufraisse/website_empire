@@ -201,7 +201,7 @@ export const en = {
     ],
   },
   footer: {
-    tagline: 'Your content machine. One hour of talking to omnipresent.',
+    tagline: 'Turn your ideas into views, your views into followers and your followers into clients.',
     quickLinks: 'Quick Links',
     product: 'Product',
     about: 'About',

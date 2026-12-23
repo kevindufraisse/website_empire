@@ -5,7 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
 import { Mail } from 'lucide-react'
 import OnboardingLink from '@/components/OnboardingLink'
-import { AFFILIATE_URL } from '@/components/Header'
+import { ACADEMY_ACHAT_DIRECT, AFFILIATE_URL } from '@/components/Header'
 import { partnerPayHref } from '@/lib/partner-festival-pricing'
 import JoinPartnersLabel from '@/components/JoinPartnersLabel'
 import { openCookiePreferences } from '@/lib/marketingConsent'
@@ -27,9 +27,11 @@ export default function Footer() {
   const isPartnersPage = pathname === '/partners'
   const isAcademyPage = pathname === '/academy' || pathname?.startsWith('/academy/')
   const isVslPage = pathname === '/vsl'
+  // L'accueil et les tarifs finissent déjà sur leur propre bouton : le bas de page n'y met que les liens.
+  const hasOwnCta = pathname === '/' || pathname === '/tarifs' || pathname?.startsWith('/maquette-v5')
   const isCandidaturePage = pathname === '/candidature' || pathname === '/decouverte' || pathname === '/join-us' || pathname === '/postuler' || pathname?.startsWith('/hire-our-team')
 
-  if (pathname === '/live' || pathname === '/tarifs' || pathname === '/legende') return null
+  if (pathname === '/live' || pathname === '/legende') return null
 
   if (isCandidaturePage || pathname === '/academy/merci' || pathname === '/thank-you' || pathname === '/webinar' || pathname === '/webinar/merci' || pathname === '/live') return null
 
@@ -89,6 +91,9 @@ export default function Footer() {
               <a href="/" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 Empire Internet
               </a>
+              <a href="/tarifs" className="text-sm text-neutral-400 hover:text-empire transition-colors">
+                {lang === 'fr' ? 'Tarifs' : 'Pricing'}
+              </a>
               <a href="/legende" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 {lang === 'fr' ? 'Travailler en 1-to-1' : 'Work 1-to-1'}
               </a>
@@ -96,7 +101,7 @@ export default function Footer() {
                 {lang === 'fr' ? 'Réserver une démo' : 'Book a demo'}
               </a>
               <a href="/academy" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                {lang === 'fr' ? 'Programme partenaire' : 'Partner program'}
+                Empire Academy
               </a>
               <a href="/mission" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 {lang === 'fr' ? 'Notre mission' : 'Our mission'}
@@ -112,7 +117,7 @@ export default function Footer() {
 
           {/* CTA */}
           <div className="flex flex-col items-center md:items-end">
-            {!isPartnersPage && !isVslPage && !autopilot && isAcademyPage && (
+            {!isPartnersPage && !isVslPage && !autopilot && isAcademyPage && ACADEMY_ACHAT_DIRECT && (
               <OnboardingLink
                 href={partnerPayHref()}
                 className="inline-flex flex-col items-start rounded-xl bg-academy px-6 py-3.5 text-left font-bold text-black transition hover:brightness-110"
@@ -122,7 +127,7 @@ export default function Footer() {
               </OnboardingLink>
             )}
             {/* Démo d'abord, essai ensuite (choix de Kevin, 25 novembre 2026). */}
-            {!isPartnersPage && !isVslPage && !autopilot && !isAcademyPage && (
+            {!isPartnersPage && !isVslPage && !autopilot && !isAcademyPage && !hasOwnCta && (
               <div className="flex w-full max-w-[280px] flex-col gap-3">
                 <a href="/join-us" onClick={() => trackAmplitude('empire_call_clicked', { source: 'footer' })} className={`${CTA_PRIMARY} !px-4 !text-[15px]`}>
                   {lang === 'fr' ? 'Réserver ma démo' : 'Book my demo'}

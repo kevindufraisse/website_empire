@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     'Taplio écrit et programme tes posts LinkedIn. Empire te donne le message, le format vidéo qui se regarde et la diffusion sur 7 réseaux. Comparatif terme par terme.',
   alternates: { canonical: '/alternative-taplio' },
-  openGraph: { title: 'Empire vs Taplio', description: 'Message × Format × Diffusion : le comparatif terme par terme.' },
+  openGraph: { images: ['/opengraph-image.jpg'], title: 'Empire vs Taplio', description: 'Message × Format × Diffusion : le comparatif terme par terme.' },
 }
 
 // Faits Taplio relevés sur taplio.com/blog/taplio-pricing (article du 23 juillet
@@ -16,7 +16,7 @@ export default function AlternativeTaplioPage() {
     <ComparePage
       slug="alternative-taplio"
       competitor="Taplio"
-      verdict="Taplio t'aide à écrire, programmer et prospecter sur LinkedIn. Empire te donne le bon message, le format vidéo qui se regarde et la diffusion sur 7 réseaux, pour 1 heure par semaine."
+      verdict="Taplio t'aide à écrire, programmer et prospecter sur LinkedIn. Empire te donne le bon message, le format vidéo qui se regarde et la diffusion sur 7 réseaux, en 15 minutes par semaine."
       rows={[
         { term: 'message', other: 'Inspiration et écriture IA de posts LinkedIn, à partir du plan Growth (le plan Starter n’a pas d’IA).' },
         { term: 'format', other: 'Post texte et carrousel. Pas de vidéo.' },

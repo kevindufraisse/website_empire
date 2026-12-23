@@ -9,12 +9,16 @@ import JoinPartnersLabel from '@/components/JoinPartnersLabel'
 import { trackAmplitude } from '@/lib/amplitude'
 import { startFreeTrial, SITE_CTA_URL } from '@/lib/startTrial'
 import SeasonalPromoPill from '@/components/SeasonalPromoPill'
+import { PROMO_SCALE_VISIBLE } from '@/lib/seasonal-promo'
 
 // Programme d'affiliation : un second compte Instagram qui publie les reels
 // d'Empire, 15 % du premier paiement de chaque client venu du lien en bio.
 export const AFFILIATE_URL = 'https://app.empire-internet.com/affiliate/join/434a8db1'
 
 type NavLink = { key: string; href: string; label: string; external?: boolean }
+
+/** false : l'Academy est sur dossier, plus d'achat direct depuis le site (« Rejoindre Empire Partners · 500 € »). */
+export const ACADEMY_ACHAT_DIRECT: boolean = false
 
 export default function Header() {
   const { lang } = useLanguage()
@@ -93,6 +97,10 @@ export default function Header() {
     >
       {fr ? 'Rejoindre Empire Partners' : 'Join Empire Partners'}
     </a>
+  ) : isAcademyPage && !ACADEMY_ACHAT_DIRECT ? (
+    <a href="/academy#candidature" onClick={() => setIsMenuOpen(false)} className="rounded-lg bg-empire px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110">
+      {fr ? 'Candidater' : 'Apply'}
+    </a>
   ) : isAcademyPage ? (
     <a
       href={partnerPayHref()}
@@ -131,7 +139,7 @@ export default function Header() {
                 promotions : rien en cours = rien affiché. Pas sur les pages
                 Academy / partenaires. Le header n'a plus de lien d'essai
                 (choix de Kevin, 26 novembre 2026) : la démo est le seul bouton. */}
-            {!isAcademyPage && !isPartnersPage && <SeasonalPromoPill />}
+            {PROMO_SCALE_VISIBLE && !isAcademyPage && !isPartnersPage && <SeasonalPromoPill />}
           </div>
 
           <div className="hidden items-center gap-1 lg:flex">

@@ -77,8 +77,8 @@ export const FORMULA_TERMS: Term[] = [
     anchor: 'formula-time',
     fr: 'Temps',
     en: 'Time',
-    hintFr: '20 minutes à une heure par semaine. Une action en crée une autre.',
-    hintEn: '20 minutes to an hour a week. One action triggers the next.',
+    hintFr: '15 minutes par semaine. Une action en crée une autre.',
+    hintEn: '15 minutes a week. One action triggers the next.',
   },
   {
     id: 'cost',

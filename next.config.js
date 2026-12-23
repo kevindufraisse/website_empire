@@ -26,11 +26,21 @@ const nextConfig = {
         destination: '/tarifs',
         permanent: false,
       },
-      {
-        source: '/order',
-        destination: '/decouverte',
-        permanent: false,
-      },
+      // Vieilles pages (Kevin, 23 décembre 2026 : « des trucs partout sur le site qui sont plus à jour »).
+      // Le code reste dans app/ : retirer une ligne ici rouvre la page.
+      // /partenaire reste ouverte : 834 visiteurs en 30 jours (Amplitude), à décider avec Kevin.
+      { source: '/order', destination: '/join-us', permanent: false },
+      { source: '/decouverte', has: [{ type: 'query', key: 'offer', value: 'legende' }], destination: '/legende', permanent: false },
+      { source: '/decouverte', destination: '/join-us', permanent: false },
+      { source: '/partners', destination: 'https://app.empire-internet.com/affiliate/join/434a8db1', permanent: false },
+      { source: '/academy/agence', destination: '/academy', permanent: false },
+      { source: '/academy/ancienne', destination: '/academy', permanent: false },
+      { source: '/candidature', destination: '/academy', permanent: false },
+      { source: '/youtube', destination: '/academy', permanent: false },
+      { source: '/story', destination: '/mission', permanent: false },
+      { source: '/careers', destination: '/mission', permanent: false },
+      { source: '/how-it-works', destination: '/', permanent: false },
+      { source: '/beta', destination: '/', permanent: false },
       // Anciennes pages de prix (paiement à l'usage, cartes crédits d'avant
       // octobre 2026) : les formules à jour sont sur /tarifs.
       {

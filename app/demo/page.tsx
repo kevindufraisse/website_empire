@@ -156,8 +156,8 @@ export default function DemoPage() {
               </h1>
               <p className="mx-auto mt-3 max-w-xl text-balance text-[15px] leading-relaxed text-neutral-300 min-[900px]:mx-0 md:text-lg">
                 {fr
-                  ? 'Sois vu, choisi et recommandé grâce à ton contenu, en 1h par semaine.'
-                  : 'Get seen, chosen and recommended through your content in one hour a week.'}
+                  ? 'Sois vu, choisi et recommandé grâce à ton contenu, en 15 minutes par semaine.'
+                  : 'Get seen, chosen and recommended through your content in 15 minutes a week.'}
               </p>
             </header>
 

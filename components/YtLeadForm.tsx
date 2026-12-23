@@ -100,12 +100,12 @@ export function CalModal({ lead, countryCode, informal = false, onClose }: { lea
             <p className="text-sm font-semibold text-white">
               {informal
                 ? (fr ? `C’est noté, ${lead.firstName}.` : `Got it, ${lead.firstName}.`)
-                : <>C'est noté, {lead.firstName} 👋</>}
+                : <>{fr ? 'C’est noté' : 'Got it'}, {lead.firstName} 👋</>}
             </p>
             <p className="text-xs text-neutral-400">
               {informal
                 ? (fr ? 'Choisis ton créneau. Tes infos sont déjà remplies.' : 'Pick a time. Your details are already filled in.')
-                : 'Étape 2 sur 2 · Choisis ton créneau, tes infos sont pré-remplies.'}
+                : (fr ? 'Étape 2 sur 2 · Choisis ton créneau, tes infos sont pré-remplies.' : 'Step 2 of 2 · Pick a time, your details are pre-filled.')}
             </p>
           </div>
           <button
@@ -143,6 +143,7 @@ export default function YtLeadForm({ eventName = 'ads_conversion_book_appointmen
   prefilledLead?: Pick<Lead, 'firstName' | 'email'>
 }) {
   const { lang } = useLanguage()
+  const fr = lang === 'fr'
   const { autopilot } = useAutopilot()
   const accent = autopilot
     ? {
@@ -248,7 +249,7 @@ export default function YtLeadForm({ eventName = 'ads_conversion_book_appointmen
         {!prefilledLead && <>
         <input
           type="text"
-          placeholder="Ton prénom *"
+          placeholder={fr ? 'Ton prénom *' : 'Your first name *'}
           value={form.firstName}
           onChange={(e) => { setForm({ ...form, firstName: e.target.value }); setErrors({ ...errors, firstName: false }) }}
           className={`w-full px-4 py-3.5 rounded-xl bg-white/[0.06] border text-white placeholder:text-neutral-400 focus:outline-none focus:ring-1 ${accent.ring} transition-all text-sm ${errors.firstName ? 'border-red-500' : `border-white/40 ${accent.border}`}`}
@@ -256,7 +257,7 @@ export default function YtLeadForm({ eventName = 'ads_conversion_book_appointmen
 
         <input
           type="email"
-          placeholder="Ton email *"
+          placeholder={fr ? 'Ton email *' : 'Your email *'}
           value={form.email}
           onChange={(e) => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: false }) }}
           autoComplete="email"
@@ -295,7 +296,7 @@ export default function YtLeadForm({ eventName = 'ads_conversion_book_appointmen
           </div>
           <input
             type="tel"
-            placeholder="Ton téléphone *"
+            placeholder={fr ? 'Ton téléphone *' : 'Your phone *'}
             value={form.phone}
             onChange={(e) => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: false }) }}
             autoComplete="tel"

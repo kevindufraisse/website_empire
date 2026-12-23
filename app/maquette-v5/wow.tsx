@@ -1043,7 +1043,7 @@ export function useWowCards(profile: Profile, blocks: WowBlock[]): Card[] {
   if (WELCOME_NETS.includes((profile.net || 'instagram') as never)) out.push({
     key: 'welcome', proof: 'clients', tag: TAG.clients,
     title: <>Chaque nouvel abonné <b className="text-empire">reçoit ton message.</b></>,
-    sub: 'Tu écris ton message une fois. Ton assistant Claude ou ChatGPT l’envoie à chaque nouvel abonné.',
+    sub: 'Tu écris ton message une fois. L’appli Empire l’envoie à chaque nouvel abonné, depuis ton ordinateur.',
     stage: (on) => <WelcomeScene profile={profile} net={profile.net} on={on} />,
     btn: { label: 'Activer', action: 'welcome' },
   })

@@ -12,6 +12,9 @@ const BOOKING_WELCOME_LOOM_ID = '5bcf1787728447bd9c79406bb2b7e699'
 const WHATSAPP_COMMUNITY_INVITE =
   'https://chat.whatsapp.com/LWopp6vuqCaHzu0k3aTWzU'
 
+/** false : le bouton « Confirmer » ne confirmait rien, et « Comment ça marche » décrivait l'ancienne formule. */
+const ANCIENS_BLOCS: boolean = false
+
 function ThankYouContent() {
   const { lang } = useLanguage()
   const searchParams = useSearchParams()
@@ -159,7 +162,7 @@ function ThankYouContent() {
             </a>
           </motion.div>
 
-          {!fromWaitlist && (
+          {ANCIENS_BLOCS && !fromWaitlist && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -187,8 +190,8 @@ function ThankYouContent() {
           </motion.div>
           )}
 
-          {/* Comment ça marche - aligné sur la formule actuelle */}
-          <motion.div
+          {/* Comment ça marche : l'ancienne formule unique */}
+          {ANCIENS_BLOCS && <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
@@ -225,7 +228,7 @@ function ThankYouContent() {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </motion.div>}
 
         </div>
       </div>

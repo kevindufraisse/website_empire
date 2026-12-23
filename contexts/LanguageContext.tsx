@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
 import type { Translations } from '@/locales/en'
 import { fr } from '@/locales/fr'
 
@@ -14,10 +15,14 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
 
+/** Ces pages n'existent qu'en français : le header et le bas de page y restent en français, même avec un navigateur anglais. */
+const FRENCH_ONLY = /^\/($|tarifs|comparatif|empire-vs-|alternative-|academy|webinar|maquette-v5|verify)/
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   // Server and first client render must match to avoid hydration errors,
   // so we default to 'fr' (main audience) and resolve the real language after mount.
-  const [lang, setLangState] = useState<Language>('fr')
+  const [chosen, setLangState] = useState<Language>('fr')
+  const lang: Language = FRENCH_ONLY.test(usePathname() || '/') ? 'fr' : chosen
   const [enDict, setEnDict] = useState<Translations | null>(null)
 
   useEffect(() => {
@@ -51,6 +56,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLangState(newLang)
     localStorage.setItem('empire-lang', newLang)
   }
+
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
 
   const translations = (lang === 'en' && enDict ? enDict : fr) as Translations
 

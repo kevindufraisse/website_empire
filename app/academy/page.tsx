@@ -16,7 +16,7 @@ const testimonials = [
   { name: 'Léa Marie Lecordier', role: 'Première promotion du bootcamp', id: 'DlhRBPUoRM2dQWaNSaFJlNlzrPjkpQtVdh1S4GaPYbs', time: 5 },
   { name: 'Amélie Faligot', role: 'Bootcamp Empire', id: '8fzR9Inuae1s3l4Z3NTt01OwiJktsvSUGuE5Lx78L9dI', time: 5 },
   { name: 'Sébastien Min', role: 'Bootcamp Empire', id: 'ujvVeDFFJ3MaZm8bsHDd1dfDOZ5KgVm1GXXB7NSamOg', time: 10 },
-  { name: 'Marc Dufraisse', role: 'Programme partenaire · Frère de Kevin', id: 'nxgu0275x00yQe01pECaRLhBs02L6udvY4RiEOblhBSsOdc', time: 10 },
+  { name: 'Marc Dufraisse', role: 'Frère de Kevin', id: 'nxgu0275x00yQe01pECaRLhBs02L6udvY4RiEOblhBSsOdc', time: 10 },
 ]
 
 export default function AcademyPage() {
@@ -67,7 +67,7 @@ export default function AcademyPage() {
               <div className="mt-10 grid max-w-xl grid-cols-2 gap-6 border-t border-white/10 pt-8">
                 {[
                   ['44 Md $', 'Dépenses publicitaires prévues dans la Creator Economy américaine en 2026.'],
-                  ['+26 %', 'Croissance prévue des budgets publicitaires créateurs aux États-Unis en 2025.'],
+                  ['+26 %', 'Croissance estimée des budgets publicitaires créateurs aux États-Unis en 2025.'],
                 ].map(([number, label]) => <div key={number}><strong className="text-3xl font-semibold tracking-tight sm:text-4xl">{number}</strong><p className="mt-2 text-sm leading-relaxed text-neutral-400">{label}</p></div>)}
               </div>
               <p className="mt-4 text-xs text-neutral-600">IAB · Creator Economy Ad Spend &amp; Strategy Report</p>

@@ -3,7 +3,7 @@ import AcademyRegisteredClient from './AcademyRegisteredClient'
 
 export const metadata = {
   title: 'Place réservée - Portes ouvertes Empire Academy',
-  description: 'Ton inscription aux portes ouvertes est confirmée. En attendant, lis la présentation Content Operator (5 min).',
+  description: 'Ton inscription aux portes ouvertes est confirmée. Le lien arrive par email.',
   robots: { index: false, follow: false },
 }
 

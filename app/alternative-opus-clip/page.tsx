@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     'Opus Clip découpe une vidéo longue que tu as déjà. Empire te dit quoi dire, te donne le format qui se regarde, écrit et publie sur 7 réseaux. Comparatif terme par terme.',
   alternates: { canonical: '/alternative-opus-clip' },
-  openGraph: { title: 'Empire vs Opus Clip', description: 'Message × Format × Diffusion : le comparatif terme par terme.' },
+  openGraph: { images: ['/opengraph-image.jpg'], title: 'Empire vs Opus Clip', description: 'Message × Format × Diffusion : le comparatif terme par terme.' },
 }
 
 // Faits Opus Clip relevés sur opus.pro/pricing le 4 octobre 2026.

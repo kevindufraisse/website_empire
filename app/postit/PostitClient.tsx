@@ -252,7 +252,7 @@ export default function PostitClient() {
                 {fr ? 'Comment je repère une idée qui peut exploser.' : 'How I spot an idea that can blow up.'}
               </h3>
               <p className="mt-2 text-[15px] leading-relaxed text-neutral-400">
-                {fr ? 'Le système que j\u2019utilise pour sortir 6 millions de vues par mois.' : 'The system I use to get 6 million views a month.'}
+                {fr ? 'Le système derrière mes + 100 M de vues.' : 'The system behind my 100M+ views.'}
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 {FORMULA_STEPS.map((s) => (

@@ -24,17 +24,20 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const caveat = localFont({ src: '../public/fonts/caveat/Caveat-wght.ttf', weight: '400 700', variable: '--font-caveat', display: 'swap' })
 
 export const metadata = {
-  title: 'Empire Internet - The Content Machine',
-  description: 'One hour of talking per week. Content published everywhere, every day. Empire Internet.',
+  metadataBase: new URL('https://www.empire-internet.com'),
+  title: 'Empire Internet · Transforme tes idées en vues, tes vues en abonnés et tes abonnés en clients',
+  description: 'Empire te montre ce qui marche, crée tes contenus, fait grandir ton audience et transforme l’attention en clients.',
+  openGraph: { siteName: 'Empire Internet', type: 'website', locale: 'fr_FR' },
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: '/icon.svg',
-    apple: '/apple-icon.png',
+    apple: '/apple-icon',
   },
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${caveat.variable}`} suppressHydrationWarning>
+    <html lang="fr" className={`${inter.variable} ${caveat.variable}`} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
