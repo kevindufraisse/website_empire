@@ -1213,7 +1213,10 @@ function FeaturesMenu({ onPick }: { onPick: (tab: TabId, line: string) => void }
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: 6, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 6, x: '-50%' }} transition={{ duration: 0.18, ease }} className="fixed left-1/2 top-[64px] z-50 max-h-[calc(100dvh-80px)] w-[min(64rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#0f0f10] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
-            <a className="mb-4 flex min-h-11 items-center justify-between rounded-lg bg-white/5 px-3 text-sm font-semibold text-empire md:hidden" href="/tarifs">Tarifs <ArrowRight size={16}/></a>
+            <div className="mb-4 grid grid-cols-2 gap-2 md:hidden">
+              <a className="flex min-h-11 items-center justify-between rounded-lg bg-white/5 px-3 text-sm font-semibold text-empire" href="/tarifs">Tarifs <ArrowRight size={16}/></a>
+              <a className="flex min-h-11 items-center justify-between rounded-lg bg-white/5 px-3 text-sm font-semibold text-white" href="/mission">Mission <ArrowRight size={16}/></a>
+            </div>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
               {TABS.map((t) => (
                 <div key={t.id}>
@@ -1503,6 +1506,9 @@ function Shell() {
           <div className="flex items-center gap-1 md:gap-6">
             <a href="#top" className="text-lg font-bold tracking-tight md:text-xl">Empire</a>
             <div className="min-w-0"><FeaturesMenu onPick={(tab, line) => setJump({ tab, line, k: Date.now() })} /></div>
+            {/* Kevin, 23 décembre 2026 : Tarifs était coincé entre « Se connecter » et le bouton. Les pages à gauche, le compte à droite. */}
+            <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
+            <a href="/mission" className={`hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white ${account ? 'xl:inline' : 'md:inline'}`}>Mission</a>
           </div>
           <div className="flex items-center gap-1 min-[390px]:gap-3 sm:gap-4">
             {account && (
@@ -1520,7 +1526,6 @@ function Shell() {
                   <LogIn aria-hidden="true" size={20} className="min-[390px]:hidden" />
                   <span className="hidden min-[390px]:inline">Se connecter</span>
                 </a>
-                <a href="/tarifs" className="hidden whitespace-nowrap text-sm font-medium text-neutral-300 hover:text-white md:inline">Tarifs</a>
                 <button type="button" onClick={takeOffer} className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-empire px-2 text-sm font-bold text-black transition hover:brightness-110 active:scale-[.98] min-[360px]:px-3 sm:px-4">
                   {/* Sur téléphone, le prix ferait sortir le bouton de l'écran : il est dans la fenêtre. */}
                   {preview || trialGone ? <>Démarrer <span className="hidden sm:inline">· {offerById('idees').price}&nbsp;€/mois</span></> : season}

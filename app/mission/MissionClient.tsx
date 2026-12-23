@@ -4,6 +4,7 @@ import Image from 'next/image'
 import OnboardingLink from '@/components/OnboardingLink'
 import { CTA_PRIMARY, CTA_SECONDARY, CtaPair } from '@/components/ui/cta'
 import { useLanguage } from '@/contexts/LanguageContext'
+import TeamSection from './TeamSection'
 
 export default function MissionClient() {
   const { t, lang } = useLanguage()
@@ -39,6 +40,8 @@ export default function MissionClient() {
         <p className="mt-10 border-l-2 border-empire pl-4 text-lg font-semibold text-white">
           {founder.storyTagline}
         </p>
+
+        <TeamSection fr={fr} />
 
         <CtaPair
           fr={fr}

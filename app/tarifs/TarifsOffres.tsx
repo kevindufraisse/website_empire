@@ -208,7 +208,7 @@ function TarifsTable({profile}:{profile:ReturnType<typeof loadProfile>}) {
   }
 
   return (
-    <main className={`relative bg-black pb-24 text-white ${personalized ? "pt-10 md:pt-16" : "pt-24 md:pt-32"}`}>
+    <main className={`relative bg-black pb-24 text-white ${personalized ? "pt-24 md:pt-28" : "pt-24 md:pt-32"}`}>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(218,252,104,0.12),transparent_70%)]" />
       <div className="container relative max-w-6xl">
         {personalized && profile && plan ? (

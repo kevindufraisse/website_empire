@@ -33,7 +33,7 @@ export default function Header() {
   const isAcademyPage = pathname === '/academy' || pathname?.startsWith('/academy/')
 
   if (isCandidaturePage) return null
-  if (pathname === '/live' || pathname === '/tarifs') return null
+  if (pathname === '/live') return null
 
   if (pathname === '/academy/merci' || pathname === '/thank-you' || pathname === '/webinar' || pathname === '/webinar/merci' || pathname === '/final-offer' || pathname === '/vsl' || pathname === '/partenaire') {
     return (
@@ -47,7 +47,13 @@ export default function Header() {
     )
   }
 
+  // Tarifs et Mission : les mêmes liens que l'accueil (Kevin, 23 décembre 2026). Pas sur les pages Academy et partenaires.
+  const site = !isAcademyPage && !isPartnersPage
   const links: NavLink[] = [
+    ...(site ? [
+      { key: 'pricing', href: '/tarifs', label: fr ? 'Tarifs' : 'Pricing' },
+      { key: 'mission', href: '/mission', label: 'Mission' },
+    ] : []),
     { key: 'one-to-one', href: '/legende', label: fr ? 'Travailler en 1-to-1' : 'Work 1-to-1' },
     { key: 'affiliate', href: AFFILIATE_URL, label: fr ? 'Devenir affilié' : 'Become an affiliate', external: true },
   ]
