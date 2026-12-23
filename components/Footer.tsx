@@ -5,7 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
 import { Mail } from 'lucide-react'
 import OnboardingLink from '@/components/OnboardingLink'
-import { AFFILIATE_URL } from '@/components/Header'
+import { ACADEMY_ACHAT_DIRECT, AFFILIATE_URL } from '@/components/Header'
 import { partnerPayHref } from '@/lib/partner-festival-pricing'
 import JoinPartnersLabel from '@/components/JoinPartnersLabel'
 import { openCookiePreferences } from '@/lib/marketingConsent'
@@ -112,7 +112,12 @@ export default function Footer() {
 
           {/* CTA */}
           <div className="flex flex-col items-center md:items-end">
-            {!isPartnersPage && !isVslPage && !autopilot && isAcademyPage && (
+            {!isPartnersPage && !isVslPage && !autopilot && isAcademyPage && !ACADEMY_ACHAT_DIRECT && (
+              <a href="/academy#candidature" className={`${CTA_PRIMARY} !px-6 !text-[15px]`}>
+                {lang === 'fr' ? 'Candidater' : 'Apply'}
+              </a>
+            )}
+            {!isPartnersPage && !isVslPage && !autopilot && isAcademyPage && ACADEMY_ACHAT_DIRECT && (
               <OnboardingLink
                 href={partnerPayHref()}
                 className="inline-flex flex-col items-start rounded-xl bg-academy px-6 py-3.5 text-left font-bold text-black transition hover:brightness-110"

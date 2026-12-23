@@ -26,6 +26,11 @@ const nextConfig = {
         destination: '/tarifs',
         permanent: false,
       },
+      // L'Academy se rejoint sur candidature (Kevin, 23 décembre 2026). Le code
+      // reste dans app/ : retirer une ligne ici rouvre la page.
+      { source: '/partenaire', destination: '/academy', permanent: false },
+      { source: '/academy/agence', destination: '/academy', permanent: false },
+      { source: '/academy/ancienne', destination: '/academy', permanent: false },
       {
         source: '/order',
         destination: '/decouverte',

@@ -12,6 +12,10 @@
  * et `BOOTCAMP_WEEKLY_TIERS` dans empire-tracking/src/lib/waSetter.cjs.
  */
 
+/** Kevin, 23 décembre 2026 : le bootcamp à 200 €, tous les jours, « un moment ».
+ * `null` remet la grille de la semaine. Miroir : `BOOTCAMP_FLAT_CENTS` dans l'app. */
+const BOOTCAMP_FLAT_EUROS: number | null = 200
+
 export type PartnerTierId = 'live' | 'after_live' | 'last_chance'
 
 export type PartnerFestivalTier = {
@@ -28,21 +32,21 @@ export const PARTNER_FESTIVAL_TIERS: PartnerFestivalTier[] = [
   {
     id: 'live',
     price: 500,
-    bootcampPrice: 297,
+    bootcampPrice: BOOTCAMP_FLAT_EUROS ?? 297,
     labelFr: 'Lundi → jeudi',
     labelEn: 'Monday → Thursday',
   },
   {
     id: 'after_live',
     price: 600,
-    bootcampPrice: 397,
+    bootcampPrice: BOOTCAMP_FLAT_EUROS ?? 397,
     labelFr: 'Vendredi et samedi',
     labelEn: 'Friday and Saturday',
   },
   {
     id: 'last_chance',
     price: 700,
-    bootcampPrice: 497,
+    bootcampPrice: BOOTCAMP_FLAT_EUROS ?? 497,
     labelFr: 'Dimanche',
     labelEn: 'Sunday',
   },
