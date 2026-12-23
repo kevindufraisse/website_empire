@@ -1,37 +1,30 @@
-import Image from 'next/image'
+import { ClipboardList, Clapperboard, Code2, Handshake, Lightbulb, Scissors, type LucideIcon } from 'lucide-react'
 
-type Member = { name: string; role: { fr: string; en: string }; photo: string }
-
-/** L'équipe, avec de vraies personnes seulement : nom, rôle et photo donnés par Kevin. */
-const TEAM: readonly Member[] = [
-  { name: 'Kevin Dufraisse', role: { fr: 'Fondateur', en: 'Founder' }, photo: '/founders/kevin.jpg' },
+/** L'équipe, dictée par Kevin le 23 décembre 2026 : des icônes, pas de photos. Un nom seulement quand il l'a donné. */
+const TEAM: readonly { icon: LucideIcon; name?: string; fr: string; en: string }[] = [
+  { icon: ClipboardList, name: 'Manon', fr: 'Chef de projet', en: 'Project manager' },
+  { icon: Lightbulb, fr: 'Content strategist', en: 'Content strategist' },
+  { icon: Clapperboard, fr: 'Monteur vidéo', en: 'Video editor' },
+  { icon: Scissors, fr: 'Assistant monteur', en: 'Assistant editor' },
+  { icon: Code2, fr: 'Développeur', en: 'Developer' },
+  { icon: Handshake, fr: 'Responsable des affiliations', en: 'Affiliate manager' },
 ]
 
-/** En développement, trois places vides montrent la grille. En ligne, le bloc n'apparaît qu'à partir de deux personnes. */
-const EMPTY = process.env.NODE_ENV === 'development' && TEAM.length < 2 ? 3 : 0
-
 export default function TeamSection({ fr }: { fr: boolean }) {
-  if (TEAM.length + EMPTY < 2) return null
   return (
-    <section className="mt-16 border-t border-white/10 pt-12" aria-labelledby="equipe">
-      <h2 id="equipe" className="text-2xl font-bold tracking-tight md:text-3xl">{fr ? 'L’équipe' : 'The team'}</h2>
-      <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4">
-        {TEAM.map((m) => (
-          <li key={m.name}>
-            <div className="relative aspect-square overflow-hidden rounded-2xl bg-neutral-900">
-              <Image src={m.photo} alt={m.name} fill sizes="(min-width: 640px) 150px, 45vw" className="object-cover" />
-            </div>
-            <p className="mt-3 text-[15px] font-semibold leading-snug">{m.name}</p>
-            <p className="mt-0.5 text-[13px] text-neutral-400">{m.role[fr ? 'fr' : 'en']}</p>
-          </li>
-        ))}
-        {Array.from({ length: EMPTY }, (_, i) => (
-          <li key={i}>
-            <div className="grid aspect-square place-items-center rounded-2xl border border-dashed border-white/25 text-[13px] text-neutral-500">Photo</div>
-            <p className="mt-3 text-[15px] font-semibold leading-snug text-neutral-500">Prénom Nom</p>
-            <p className="mt-0.5 text-[13px] text-neutral-500">Rôle</p>
-          </li>
-        ))}
+    <section className="mt-16" aria-labelledby="equipe">
+      <h2 id="equipe" className="text-2xl font-bold tracking-tight md:text-3xl">{fr ? 'L’équipe derrière Empire' : 'The team behind Empire'}</h2>
+      <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {TEAM.map((m) => {
+          const role = fr ? m.fr : m.en
+          return (
+            <li key={m.en} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+              <m.icon aria-hidden className="h-6 w-6 text-empire" strokeWidth={1.75} />
+              <p className="mt-6 text-[15px] font-semibold leading-snug text-white">{m.name ?? role}</p>
+              {m.name && <p className="mt-0.5 text-sm text-neutral-400">{role}</p>}
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

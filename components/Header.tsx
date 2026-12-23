@@ -12,7 +12,7 @@ import SeasonalPromoPill from '@/components/SeasonalPromoPill'
 
 // Programme d'affiliation : un second compte Instagram qui publie les reels
 // d'Empire, 15 % du premier paiement de chaque client venu du lien en bio.
-const AFFILIATE_URL = 'https://app.empire-internet.com/affiliate/join/434a8db1'
+export const AFFILIATE_URL = 'https://app.empire-internet.com/affiliate/join/434a8db1'
 
 type NavLink = { key: string; href: string; label: string; external?: boolean }
 
@@ -47,15 +47,16 @@ export default function Header() {
     )
   }
 
-  // Tarifs et Mission : les mêmes liens que l'accueil (Kevin, 23 décembre 2026). Pas sur les pages Academy et partenaires.
-  const site = !isAcademyPage && !isPartnersPage
+  // Les mêmes liens que l'accueil, sur toutes les pages (Kevin, 23 décembre 2026) : « Travailler en 1-to-1 » et
+  // « Devenir affilié » n'apparaissaient que sur certaines. Ils sont en bas de page. true les remet ici.
+  const anciensLiens: boolean = false
   const links: NavLink[] = [
-    ...(site ? [
-      { key: 'pricing', href: '/tarifs', label: fr ? 'Tarifs' : 'Pricing' },
-      { key: 'mission', href: '/mission', label: 'Mission' },
-    ] : []),
+    { key: 'pricing', href: '/tarifs', label: fr ? 'Tarifs' : 'Pricing' },
+    { key: 'mission', href: '/mission', label: 'Mission' },
+    ...(anciensLiens ? [
     { key: 'one-to-one', href: '/legende', label: fr ? 'Travailler en 1-to-1' : 'Work 1-to-1' },
     { key: 'affiliate', href: AFFILIATE_URL, label: fr ? 'Devenir affilié' : 'Become an affiliate', external: true },
+    ] : []),
   ]
 
   const onLink = (link: NavLink) => {

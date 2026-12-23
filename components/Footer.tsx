@@ -5,6 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { useAutopilot } from '@/contexts/AutopilotContext'
 import { Mail } from 'lucide-react'
 import OnboardingLink from '@/components/OnboardingLink'
+import { AFFILIATE_URL } from '@/components/Header'
 import { partnerPayHref } from '@/lib/partner-festival-pricing'
 import JoinPartnersLabel from '@/components/JoinPartnersLabel'
 import { openCookiePreferences } from '@/lib/marketingConsent'
@@ -98,7 +99,10 @@ export default function Footer() {
                 {lang === 'fr' ? 'Programme partenaire' : 'Partner program'}
               </a>
               <a href="/mission" className="text-sm text-neutral-400 hover:text-empire transition-colors">
-                {lang === 'fr' ? 'Ma mission' : 'My mission'}
+                {lang === 'fr' ? 'Notre mission' : 'Our mission'}
+              </a>
+              <a href={AFFILIATE_URL} target="_blank" rel="noopener noreferrer" className="text-sm text-neutral-400 hover:text-empire transition-colors">
+                {lang === 'fr' ? 'Devenir affilié' : 'Become an affiliate'}
               </a>
               <a href="/comparatif" className="text-sm text-neutral-400 hover:text-empire transition-colors">
                 {lang === 'fr' ? 'Comparatifs' : 'Comparisons'}

@@ -1,12 +1,16 @@
+import MissionAncienne from './MissionAncienne'
 import MissionClient from './MissionClient'
 
+/** true remet l'ancienne page (l'échec scolaire, les obsessions), remplacée le 23 décembre 2026. */
+const ANCIENNE_PAGE: boolean = false
+
 export const metadata = {
-  title: 'Ma mission : pourquoi j’ai créé Empire | Empire Internet',
+  title: 'Notre mission et l’équipe | Empire Internet',
   description:
-    'Kevin Dufraisse, fondateur d’Empire Internet : l’échec scolaire, les obsessions, tout donner à 4 000 personnes, et pourquoi le format fait voir un message.',
+    'Aider ceux qui ont un bon produit ou de vraies compétences à être vus partout, sans devenir influenceur. La mission d’Empire et l’équipe.',
   robots: { index: true, follow: true },
 }
 
 export default function MissionPage() {
-  return <MissionClient />
+  return ANCIENNE_PAGE ? <MissionAncienne /> : <MissionClient />
 }
