@@ -5,6 +5,8 @@
 
 export type OfferId = 'idees' | 'vues' | 'clients'
 export type ClientsTier = 499 | 799
+/** Kevin, 23 décembre 2026 : l'offre à 799 € n'est plus proposée, la page Tarifs et la fenêtre des offres montrent 499 €. true remet le choix. */
+const MONTRER_799: boolean = false
 
 export type OfferRow = { label: string; desc: string }
 export type Offer = {
@@ -47,7 +49,7 @@ export const OFFERS: readonly Offer[] = [
     ],
   },
   {
-    id: 'clients', name: 'Abonnés en clients', tagline: 'Pour transformer ton audience en ventes', price: 499, tiers: [499, 799], heading: 'Tout Vues en abonnés, plus',
+    id: 'clients', name: 'Abonnés en clients', tagline: 'Pour transformer ton audience en ventes', price: 499, tiers: MONTRER_799 ? [499, 799] : undefined, heading: 'Tout Vues en abonnés, plus',
     rows: [
       { label: 'Message automatique aux abonnés', desc: 'Repère les abonnés intéressés grâce à leurs réponses au message de bienvenue.' },
       { label: 'Posts de vente automatiques', desc: 'Remets en avant chaque semaine les stories et les posts qui ont déjà fait vendre.' },

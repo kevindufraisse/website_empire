@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createOrUpdateContact, addTagsToContact } from '@/lib/systemeio'
+import { WEBINAR_CLOSED } from '@/lib/webinar'
 
 export const runtime = 'nodejs'
 
@@ -61,6 +62,8 @@ async function backupToSupabase(args: {
 }
 
 export async function POST(req: NextRequest) {
+  if (WEBINAR_CLOSED) return NextResponse.json({ error: 'Les inscriptions sont fermées : ce webinar a eu lieu le 18 juin 2026.' }, { status: 410 })
+
   let body: WebinarBody
   try {
     body = await req.json()

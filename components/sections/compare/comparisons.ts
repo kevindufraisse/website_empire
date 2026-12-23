@@ -7,17 +7,17 @@ import type { FormulaTermId } from './ComparePage'
  */
 export const EMPIRE_TERMS: Record<FormulaTermId, string> = {
   message:
-    'Tes sujets sont prêts chaque semaine : tes notes envoyées au bot Telegram (vocal, lien, idée), la veille de tes concurrents, les sujets qui font des vues dans ta niche, croisés avec ton positionnement. Tu cliques. Tu peux aussi te faire interviewer à l’oral par une IA.',
+    'Tes sujets sont prêts chaque semaine : tes notes envoyées au bot Telegram (vocal, lien, idée), la veille de tes concurrents, les sujets qui font des vues dans ta niche, croisés avec ton positionnement. Tu cliques. Avec l’offre à 499 €, une IA peut aussi t’interviewer à l’oral.',
   format:
-    'Ton sujet entre dans un format qui se regarde, testé sur le compte de Kevin : réaction à un reel, classement, devine, pour ou contre, citation, questions, actu illustrée, vidéo longue façon podcast, cours en slides, carrousel, newsletter. Et un reel viral refait avec ton visage et ta voix.',
+    'Ton sujet entre dans un format qui se regarde, testé sur le compte de Kevin : réaction à un reel, classement, devine, pour ou contre, citation, questions, actu illustrée, cours en slides, carrousel. Et un reel viral refait avec ton visage et ta voix. L’offre à 499 € ajoute la vidéo longue façon podcast et la newsletter.',
   diffusion:
-    'Une idée devient 10+ contenus sur 7 réseaux (LinkedIn, Instagram, TikTok, YouTube, Facebook, X, Threads), plus Substack et Skool. Ce qui a marché est republié automatiquement. Agence ou plusieurs comptes : tu crées une fois, ça part partout, et tu peux faire filmer tes clients à distance.',
+    'À partir de l’offre à 199 €, une idée devient 10+ contenus sur 7 réseaux (LinkedIn, Instagram, TikTok, YouTube, Facebook, X, Threads), plus Substack et Skool. Ce qui a marché est republié automatiquement. Agence ou plusieurs comptes : tu crées une fois, ça part partout, et tu peux faire filmer tes clients à distance.',
   time:
     '20 minutes à 1 heure par semaine : tu filmes (aussi depuis l’app iPhone) ou tu dictes ; on écrit, on monte, on sous-titre et on publie.',
   cost:
     'À partir de 49 € par mois, sans engagement. Une équipe monteur + rédacteur + community manager coûte 5 000 €+/mois.',
   visibility:
-    'Liens trackés du reel au rendez-vous et à la vente (Tally, Cal.com, Systeme.io). Un setter IA répond à tes DM Instagram. Sur Instagram, ton lien devient un mot-clé à commenter. Commentaires et DM de tous tes réseaux dans une seule boîte. API et webhooks pour tes outils (Make, n8n…).',
+    'Liens trackés du reel au rendez-vous et à la vente (Tally, Cal.com, Systeme.io). Commentaires et DM de tous tes réseaux dans une seule boîte. L’offre à 199 € ajoute l’API et les webhooks pour tes outils (Make, n8n…). Avec l’offre à 499 €, un setter IA répond à tes DM Instagram et ton lien devient un mot-clé à commenter.',
 }
 
 /** Ce qu'Empire fait en plus, affiché sous la comparaison sur chaque page. */
@@ -93,5 +93,5 @@ export const TOOL_STACK = {
     'le suivi des leads jusqu’au rendez-vous',
     'le setter IA Instagram',
   ],
-  empire: 'Empire couvre tout ça : à partir de 49 € par mois, sans engagement.',
+  empire: 'Empire couvre tout ça avec l’offre à 499 € par mois. Les sujets et les formats testés sont déjà dans l’offre à 49 €.',
 }

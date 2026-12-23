@@ -11,7 +11,7 @@ const ANCIENNE_PAGE = false
 export const metadata = {
   title: 'Tarifs Empire : Idées en vues, Vues en abonnés, Abonnés en clients | Empire Internet',
   description:
-    'Idées en vues 49 € par mois. Vues en abonnés 99 € le premier mois, puis 199 € par mois. Abonnés en clients 499 € ou 799 € par mois. Sans engagement.',
+    'Idées en vues 49 € par mois. Vues en abonnés 99 € le premier mois, puis 199 € par mois. Abonnés en clients 499 € par mois. Sans engagement.',
   alternates: { canonical: '/tarifs' },
   robots: { index: true, follow: true },
 }
